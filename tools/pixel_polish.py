@@ -174,7 +174,7 @@ def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
-def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None):
+def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None):
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     mask = a[..., 3] > 0
@@ -198,6 +198,12 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
         mask = drop_debris(a, mask)
     if blobs:
         mask = drop_grey_blobs(a, mask)
+    if erase:                                      # 指定小範圍內的灰色棋盤格方塊清掉（武器、盔甲的顏色不是灰的，不受影響）
+        rgb = a[..., :3].astype(int)
+        grey = ((rgb.max(-1) - rgb.min(-1)) < 30) & (rgb.max(-1) > 100)
+        for x0, y0, x1, y1 in erase:
+            box = np.zeros_like(mask); box[y0:y1, x0:x1] = True
+            mask &= ~(box & grey)
     for pt in patch or []:                         # 補畫被去背吃掉的部位，例如白色帽沿
         cx, cy, rx, ry = pt["ellipse"]
         yy, xx = np.mgrid[0:mask.shape[0], 0:mask.shape[1]]
@@ -251,7 +257,10 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
     if glow.any():                                 # 人和柔光的交界也描一圈，人才不會融進光裡
         g2 = np.zeros((H + 2, W + 2), bool); g2[1:-1, 1:-1] = glow
         pad[ndimage.binary_dilation(b2, CROSS) & g2] = (*INK, 255)
-    return Image.fromarray(pad)
+    out_im = Image.fromarray(pad)
+    if flip:                                       # 面向跟其他角色相反的，左右翻轉
+        out_im = out_im.transpose(Image.FLIP_LEFT_RIGHT)
+    return out_im
 
 
 # 每個種族可以個別調整：sat 彩度、contrast 對比、colors 顏色數
@@ -285,10 +294,11 @@ TUNE = {
     # 惡魔：第 3 階段整片紅色棋盤格蓋在身上、修不回來 → 換新外觀：用第 4 階段的騎士，黑甲染成暗紅甲（地獄領主）
     "demon": {"sat": 1.12, "contrast": 1.1, "debris": True, "min_bit": 24, "holes": True, "stages": {
         # 斧刃、三叉戟、盾牌邊緣是淺灰色：只剝 1 層、不挖灰色破洞，旁邊的灰色方塊另外清
-        1: {"debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30},
-        3: {"source": 4, "contrast": 1.12, "recolor": {"hue": 354, "sat": 165, "max_sat": 70, "darken": 0.82, "max_val": 150},
+        1: {"debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30, "erase": [(63, 35, 84, 59)]},
+        3: {"source": 4, "erase": [(37, 67, 51, 99)], "contrast": 1.12, "recolor": {"hue": 354, "sat": 165, "max_sat": 70, "darken": 0.82, "max_val": 150},
             "debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30},
-        4: {"debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30}}},
+        4: {"debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30, "erase": [(37, 67, 51, 99)]},
+        5: {"flip": True}}},   # 惡魔使節原圖面朝左，翻成跟其他角色一樣面朝右
     # 獸人、哥布林、聖騎士：劍、斧、鎧甲是淺灰色，不能挖灰色破洞也不能多剝 → 只剝 1 層，飄在旁邊的灰色方塊另外清
     "orc": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},
     "goblin": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},

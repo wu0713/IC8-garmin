@@ -1413,33 +1413,33 @@
     {
      "name": "head",
      "file": "/characters/demon/rig/5_head.png",
-     "x": 50,
+     "x": 56,
      "y": 8,
      "w": 50,
      "h": 37,
-     "px": 75,
+     "px": 81,
      "py": 45,
      "motion": "tilt"
     },
     {
      "name": "cape",
      "file": "/characters/demon/rig/5_cape.png",
-     "x": 108,
+     "x": 2,
      "y": 60,
      "w": 46,
      "h": 89,
-     "px": 110,
+     "px": 46,
      "py": 62,
-     "motion": "swayR"
+     "motion": "swayL"
     },
     {
      "name": "torso",
      "file": "/characters/demon/rig/5_torso.png",
-     "x": 44,
+     "x": 48,
      "y": 45,
      "w": 64,
      "h": 43,
-     "px": 76,
+     "px": 80,
      "py": 88,
      "motion": "breath"
     }
