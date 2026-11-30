@@ -193,7 +193,7 @@ def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
-def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None):
+def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None, paint=None):
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     mask = a[..., 3] > 0
@@ -309,6 +309,8 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
     if glow.any():                                 # 人和柔光的交界也描一圈，人才不會融進光裡
         g2 = np.zeros((H + 2, W + 2), bool); g2[1:-1, 1:-1] = glow
         pad[ndimage.binary_dilation(b2, CROSS) & g2] = (*INK, 255)
+    for x, y, hexc in paint or []:                 # 逐格手繪（座標是輸出圖，含外圈描邊）：例如重刻臉部表情
+        pad[y, x] = (int(hexc[1:3], 16), int(hexc[3:5], 16), int(hexc[5:7], 16), 255)
     out_im = Image.fromarray(pad)
     if flip:                                       # 面向跟其他角色相反的，左右翻轉
         out_im = out_im.transpose(Image.FLIP_LEFT_RIGHT)
@@ -379,7 +381,9 @@ TUNE = {
                          (80, 17, 96, 38), (78, 38, 101, 52), (66, 44, 80, 56)], "vmap": (150, 255, 190, 252)},   # 臉、頸部、胸口不染
             # 尾巴上的白色亮點 → 淡紫高光
             {"lo": 0, "hi": 360, "to": 300, "set_sat": 60, "min_val": 225, "max_val": 256, "min_sat": 0,
-             "protect": [(62, 0, 112, 150)], "vmap": (225, 255, 215, 245)}]}}},
+             "protect": [(62, 0, 112, 150)], "vmap": (225, 255, 215, 245)}],
+            # 臉部表情重刻：細長上挑的眼睛、金色瞳孔、紫色眼影、紅唇淺笑、腮紅（座標是輸出圖）
+            "paint": [(82, 24, "#B06AB3"), (83, 24, "#B06AB3"), (84, 24, "#B06AB3"), (91, 24, "#B06AB3"), (92, 24, "#B06AB3"), (93, 24, "#B06AB3"), (81, 25, "#1B1E3C"), (82, 25, "#1B1E3C"), (83, 25, "#1B1E3C"), (84, 25, "#1B1E3C"), (85, 25, "#1B1E3C"), (90, 25, "#1B1E3C"), (91, 25, "#1B1E3C"), (92, 25, "#1B1E3C"), (93, 25, "#1B1E3C"), (94, 25, "#1B1E3C"), (81, 24, "#1B1E3C"), (94, 24, "#1B1E3C"), (82, 26, "#1B1E3C"), (83, 26, "#C98A1A"), (84, 26, "#F2C94C"), (85, 26, "#FBB9B6"), (90, 26, "#FBB9B6"), (91, 26, "#F2C94C"), (92, 26, "#C98A1A"), (93, 26, "#1B1E3C"), (94, 26, "#FBB9B6"), (82, 29, "#F58FA0"), (83, 29, "#F58FA0"), (90, 29, "#F58FA0"), (91, 29, "#F58FA0"), (85, 33, "#DE9EA0"), (86, 32, "#9E2340"), (87, 32, "#D93A55"), (88, 32, "#E8506A"), (89, 32, "#D93A55"), (90, 32, "#B8283F"), (90, 31, "#9E2340"), (86, 33, "#DE9EA0"), (87, 33, "#B8283F"), (88, 33, "#D93A55"), (89, 33, "#B8283F"), (90, 33, "#DE9EA0"), (86, 34, "#FBB9B6"), (87, 34, "#DE9EA0"), (88, 34, "#FBB9B6"), (89, 34, "#DE9EA0")]}}},
     # 魅魔：跟九尾狐的粉紅分開 → 粉紅轉成深紫紅、整體暗一點；翅膀和魔力圈裡夾著背景棋盤格
     "succubus": {"sat": 1.2, "contrast": 1.12, "holes": True, "hue": [(296, 8, -30, 0.84)]},
     # 馴獸師：原圖滿是棋盤格細線殘渣；第 5 階段背後的紫色星空混了棋盤格，整片挖掉改用程式畫光暈
