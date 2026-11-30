@@ -1136,3 +1136,37 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
   @keyframes pb-in { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.1); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { .stage .xp-pop span { opacity: 1; position: static; display: inline-block; transform: none; margin: 2px; } }
+
+
+/* ── 舞台的時間與天氣：疊在專屬背景上 ── */
+.stage .amb-night, .stage .amb-stars, .stage .amb-rain, .stage .amb-snow { position: absolute; inset: 0; pointer-events: none; }
+.stage .amb-stars { z-index: 1; }
+/* 夜晚：整個背景用深藍色相乘壓暗（太陽會變成淡淡的月亮），天空加星星；角色本身不調暗 */
+.stage.t-night .scene { filter: brightness(.62) saturate(.7) hue-rotate(-8deg); }
+.stage.t-night .scene-front { filter: brightness(.55) saturate(.7); }
+.stage .amb-night { z-index: 1; background: linear-gradient(rgba(20, 30, 80, .45), rgba(20, 30, 80, .15) 60%, rgba(10, 15, 40, .25)); mix-blend-mode: multiply; }
+.stage .amb-stars i { position: absolute; width: 2px; height: 2px; background: #FFF8D8; box-shadow: 0 0 3px rgba(255, 248, 216, .9); }
+.stage.t-night::after { --spot: 200, 215, 255; --spot-a: .2; }
+.stage.t-night .pet .wavy, .stage.t-night .pet img { filter: drop-shadow(0 0 1px rgba(210, 225, 255, .8)) drop-shadow(0 0 8px rgba(170, 190, 255, .3)) brightness(.92); }
+/* 下雨：兩層斜斜的雨絲，遠的細、近的粗；背景稍微灰一點 */
+.stage.w-rain .scene { filter: brightness(.82) saturate(.75); }
+.stage.w-rain.t-night .scene { filter: brightness(.55) saturate(.6) hue-rotate(-8deg); }
+.stage .amb-rain { z-index: 4; background: repeating-linear-gradient(105deg, rgba(210, 225, 255, 0) 0 14px, rgba(210, 225, 255, .45) 14px 15px, rgba(210, 225, 255, 0) 15px 31px);
+  background-size: 62px 62px; opacity: .7; }
+.stage .amb-rain.r2 { background: repeating-linear-gradient(105deg, rgba(230, 240, 255, 0) 0 30px, rgba(230, 240, 255, .6) 30px 32px, rgba(230, 240, 255, 0) 32px 60px);
+  background-size: 96px 96px; opacity: .55; }
+/* 下雪：白色方形雪花慢慢飄 */
+.stage .amb-snow { z-index: 4; overflow: hidden; }
+.stage .amb-snow i { position: absolute; top: -6px; width: 3px; height: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(120, 140, 170, .35), 0 0 3px rgba(255, 255, 255, .9); }
+.stage .amb-snow i:nth-child(3n) { width: 2px; height: 2px; opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage .amb-stars i { animation: twinkle-star var(--d, 3s) steps(2) infinite; }
+  @keyframes twinkle-star { 50% { opacity: .35; } }
+  .stage .amb-rain { animation: rain-fall .45s linear infinite; }
+  .stage .amb-rain.r2 { animation-duration: .32s; }
+  @keyframes rain-fall { from { background-position: 0 0; } to { background-position: -17px 62px; } }
+  .stage .amb-rain.r2 { animation-name: rain-fall2; }
+  @keyframes rain-fall2 { from { background-position: 0 0; } to { background-position: -26px 96px; } }
+  .stage .amb-snow i { animation: snow-fall var(--d, 6s) linear var(--w, 0s) infinite; }
+  @keyframes snow-fall { 0% { transform: translate(0, 0); } 50% { transform: translate(8px, 130px); } 100% { transform: translate(-4px, 260px); } }
+}

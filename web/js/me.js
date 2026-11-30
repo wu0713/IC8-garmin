@@ -18,7 +18,8 @@ function menuGroup(title, items) {
 }
 
 async function viewMe() {
-  const [g, lb] = await Promise.all([api("/api/game"), api("/api/leaderboard")]);
+  const [g, lb, amb] = await Promise.all([api("/api/game"), api("/api/leaderboard"), api("/api/ambient").catch(() => null)]);
+  const ambient = ambientNow(amb);
   const sort = S.lbSort || "week_km";
   lb.sort((a, b) => b[sort] - a[sort] || b.xp - a.xp);
   let hero;
@@ -32,7 +33,7 @@ async function viewMe() {
     const sp = species(g.character.species);
     const nextLv = g.next_stage_level;
     hero = `<section class="hero" aria-labelledby="pet">
-      <div class="stage ${sceneCls(sp.id)}" data-scene="${sp.id}">${petScene(sp.id)}${moodBubble(g)}<button class="pet s${g.stage} ${petCls(sp.id, g.stage)} mood-${g.mood?.key || "rest"}" id="pet-btn" data-sp="${sp.id}" style="${petSpark(sp.id) ? `--spark:${petSpark(sp.id)}` : ""}" aria-label="跟${esc(g.character.nickname)}互動">
+      <div class="stage ${sceneCls(sp.id)} ${ambientCls(sp.id, ambient)}" data-scene="${sp.id}">${petScene(sp.id)}${ambientLayers(sp.id, ambient)}${moodBubble(g, ambient)}<button class="pet s${g.stage} ${petCls(sp.id, g.stage)} mood-${g.mood?.key || "rest"}" id="pet-btn" data-sp="${sp.id}" style="${petSpark(sp.id) ? `--spark:${petSpark(sp.id)}` : ""}" aria-label="跟${esc(g.character.nickname)}互動">
         ${petFx(sp.id, g.stage)}<span class="pet-fx" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${petSprite(sp.id, g.stage, 180)}<span class="pet-shadow"></span></button>${petFront(sp.id)}</div>
       <div class="hero-info">
         <p class="sp">${esc(sp.name)}，第 ${g.stage + 1} 階段「${esc(g.character.stage_name)}」</p>
@@ -98,9 +99,13 @@ async function viewMe() {
 
 // 夥伴心情：舞台上的對話框；睡覺時多一串 Zzz
 const MOOD_FACE = { proud: "★", happy: "♪", eager: "!", rest: "～", tired: "…", bored: "?", sleep: "z", hello: "♪" };
-function moodBubble(g) {
-  const m = g.mood;
+function moodBubble(g, amb) {
+  let m = g.mood;
   if (!m) return "";
+  // 下雨、下雪：等著出門或無聊時，提醒一下路況
+  if (amb && amb.weather !== "clear" && ["eager", "bored", "rest"].includes(m.key))
+    m = { key: m.key, line: amb.weather === "rain" ? (m.key === "eager" ? "外面下雨了，出門記得小心路滑！" : "下雨天，在家休息聽雨也不錯～")
+                                                  : "下雪了！好冷，跑步要穿暖一點。" };
   return `<p class="mood-bubble m-${m.key}" role="status"><span class="mf" aria-hidden="true">${MOOD_FACE[m.key] || ""}</span>${esc(m.line)}</p>
     ${m.key === "sleep" ? `<span class="zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>` : ""}`;
 }

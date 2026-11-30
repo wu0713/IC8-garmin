@@ -496,6 +496,37 @@ const PET_SCENE = {
     return `<svg class="scene-art" viewBox="0 0 160 80" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">${s}</svg>${leaves}${birds}`;
   },
 };
+// 舞台的時間和天氣：疊在原本的專屬背景上，不換背景
+// 本來就是晚上、或在室內的場景，晚上不再調暗；室內也不下雨雪
+const SCENE_NIGHT_NATIVE = new Set(["succubus", "necromancer", "spirit", "demon", "goblin", "paladin"]);
+const SCENE_INDOOR = new Set(["goblin", "paladin"]);
+function ambientNow(amb) {
+  // 測試用：網址加上 ?ambient=night,rain 可以直接看效果
+  const q = new URLSearchParams(location.search).get("ambient");
+  const h = new Date().getHours();
+  const a = { night: amb?.is_day === false || (amb?.is_day == null && (h >= 18 || h < 6)), weather: amb?.weather || "clear" };
+  if (q) { a.night = q.includes("night"); a.weather = q.includes("rain") ? "rain" : q.includes("snow") ? "snow" : "clear"; }
+  return a;
+}
+function ambientCls(id, a) {
+  if (!a) return "";
+  const c = [];
+  if (a.night && !SCENE_NIGHT_NATIVE.has(id)) c.push("t-night");
+  if (a.weather !== "clear" && !SCENE_INDOOR.has(id)) c.push(`w-${a.weather}`);
+  return c.join(" ");
+}
+function ambientLayers(id, a) {
+  if (!a) return "";
+  let s = "";
+  if (a.night && !SCENE_NIGHT_NATIVE.has(id))
+    s += `<span class="amb-night" aria-hidden="true"></span><span class="amb-stars" aria-hidden="true">${Array.from({ length: 14 }, (_, i) =>
+      `<i style="left:${(i * 37) % 97}%;top:${3 + ((i * 23) % 36)}%;--d:${2.4 + (i % 5) * 0.6}s"></i>`).join("")}</span>`;
+  if (a.weather === "rain" && !SCENE_INDOOR.has(id)) s += `<span class="amb-rain" aria-hidden="true"></span><span class="amb-rain r2" aria-hidden="true"></span>`;
+  if (a.weather === "snow" && !SCENE_INDOOR.has(id))
+    s += `<span class="amb-snow" aria-hidden="true">${Array.from({ length: 18 }, (_, i) =>
+      `<i style="left:${(i * 41) % 100}%;--d:${5 + (i % 5) * 1.3}s;--w:${-(i * 0.7).toFixed(1)}s"></i>`).join("")}</span>`;
+  return s;
+}
 function petScene(id) {
   const f = PET_SCENE[id];
   return f ? `<span class="scene scene-${id}" aria-hidden="true">${f()}</span>` : "";

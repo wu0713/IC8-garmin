@@ -65,3 +65,10 @@ def test_rest_quest_when_no_long_run():
     # 今天還沒過完，不算休息
     qs = {q["key"]: q for q in game.weekly_quests(MON, MON, [], {}, set())}
     assert not qs["rest"]["done"]
+
+
+def test_ambient_weather_codes():
+    from app import ambient
+    assert ambient.classify(63) == "rain" and ambient.classify(95) == "rain"
+    assert ambient.classify(73) == "snow"
+    assert ambient.classify(0) == "clear" and ambient.classify(None) == "clear"
