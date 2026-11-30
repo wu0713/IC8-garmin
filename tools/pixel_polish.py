@@ -182,6 +182,34 @@ def dye(img, lo, hi, to, max_val=170, min_sat=45, lift=1.35, sat=1.0, min_val=0,
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
+def draw_panther_head(a, mask, x, y, s=1.0):
+    """馴獸師第 3 階段：黑豹的頭在原圖被棋盤格吃光，重畫一顆朝右的頭（深藍黑色系，上緣有火光反射）。"""
+    from PIL import ImageDraw
+    W, H = mask.shape[1], mask.shape[0]
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    def E(cx, cy, rx, ry, c): d.ellipse([x + (cx - rx) * s, y + (cy - ry) * s, x + (cx + rx) * s, y + (cy + ry) * s], fill=c)
+    def P(pts, c): d.polygon([(x + px * s, y + py * s) for px, py in pts], fill=c)
+    BASE, SHADE, LIGHT, GLOW = (46, 50, 74, 255), (30, 33, 50, 255), (78, 84, 114, 255), (214, 128, 60, 255)
+    P([(2, 9), (5, 0), (9, 8)], SHADE)                 # 後面那隻耳朵
+    E(9, 11, 8, 7, BASE)                               # 頭
+    E(17, 14, 5.5, 4, BASE)                            # 嘴部
+    P([(5, 7), (8, -2), (12, 6)], BASE)                # 前面的耳朵
+    P([(7, 5), (8, 1), (10, 5)], (120, 70, 90, 255))   # 耳朵內側
+    E(9, 15, 7, 3, SHADE); E(17, 16.5, 4.5, 1.8, SHADE)  # 下巴陰影
+    E(8, 7, 5, 2, LIGHT)                               # 額頭受光
+    d.line([(x + 4 * s, y + 5 * s), (x + 13 * s, y + 4 * s)], fill=GLOW, width=1)   # 火光照到的上緣
+    a2 = np.array(lay)
+    a2[int(y + 10 * s), int(x + 13 * s):int(x + 15 * s)] = (230, 240, 90, 255)     # 眼睛
+    a2[int(y + 10 * s), int(x + 14 * s)] = (20, 22, 30, 255)                      # 瞳孔
+    a2[int(y + 12 * s), int(x + 21 * s)] = (20, 22, 30, 255)                      # 鼻子
+    a2[int(y + 13 * s), int(x + 21 * s)] = (20, 22, 30, 255)
+    for k in range(5):                                                           # 嘴巴
+        a2[int(y + 16 * s), int(x + (16 + k) * s)] = (20, 22, 30, 255)
+    on = a2[..., 3] > 0
+    a[on] = a2[on]; mask |= on
+    return a, mask
+
+
 def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     """把某段色相（0–360 度）整段轉到別的顏色，例如粉紅轉成紫紅；金髮、膚色不在範圍內就不動。"""
     hsv = np.array(img.convert("HSV")).astype(int)
@@ -193,7 +221,7 @@ def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
-def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None, paint=None):
+def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None, paint=None, head=None):
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     mask = a[..., 3] > 0
@@ -254,6 +282,8 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
         for x0, y0, x1, y1 in erase:
             box = np.zeros_like(mask); box[y0:y1, x0:x1] = True
             mask &= ~(box & grey)
+    if head:                                       # 重畫被棋盤格吃掉的頭
+        a, mask = draw_panther_head(a, mask, **head)
     for pt in patch or []:                         # 補畫被去背吃掉的部位，例如白色帽沿
         cx, cy, rx, ry = pt["ellipse"]
         yy, xx = np.mgrid[0:mask.shape[0], 0:mask.shape[1]]
@@ -388,7 +418,7 @@ TUNE = {
     # 馴獸師：原圖滿是棋盤格細線殘渣；第 5 階段背後的紫色星空混了棋盤格，整片挖掉改用程式畫光暈
     # 第 2 階段：白色帽沿當初被當成背景去掉了，依輪廓補畫回來
     "beast_tamer": {"sat": 1.15, "contrast": 1.08, "debris": True, "min_bit": 24,
-                    "stages": {3: {"fire": {"box": (94, 48, 160, 97), "base": 95, "tongues": [(103, 16, 4), (112, 27, 6), (122, 35, 7), (131, 25, 6), (139, 29, 6), (147, 18, 5), (153, 11, 3)], "lean": 0.35}},
+                    "stages": {3: {"erase": [(138, 84, 174, 122)], "head": {"x": 139, "y": 92, "s": 1.45}, "fire": {"box": (94, 48, 160, 97), "base": 95, "tongues": [(103, 16, 4), (112, 27, 6), (122, 35, 7), (131, 25, 6), (139, 29, 6), (147, 18, 5), (153, 11, 3)], "lean": 0.35}},
                                2: {"patch": [{"ellipse": (70, 21, 18, 6.5), "color": (226, 220, 204), "shade": (176, 166, 148),
                                               "overwrite": True, "keep": [(64, 13, 77, 27)]}]},
                                5: {"aura": {"hue": (150, 300), "boxes": [(0, 45, 51, 122), (51, 34, 57, 94), (118, 12, 200, 62), (122, 62, 192, 74), (88, 14, 118, 30)]}}}},
