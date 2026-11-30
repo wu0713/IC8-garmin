@@ -1066,3 +1066,6 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
   filter: drop-shadow(0 0 1px rgba(20, 30, 60, .9)) drop-shadow(2px 0 0 rgba(255, 236, 190, .6)) drop-shadow(0 0 10px rgba(255, 240, 200, .35)); }
 .stage[data-scene="flame_dragon"] .pet img, .stage[data-scene="flame_dragon"] .pet .wavy {
   filter: drop-shadow(0 0 1px rgba(40, 10, 20, .9)) drop-shadow(-2px 0 0 rgba(255, 200, 120, .6)) drop-shadow(0 0 10px rgba(255, 140, 40, .3)); }
+
+/* 角色按鈕不顯示瀏覽器的選取框（打開預覽時焦點會自動落在角色上，黃框框住角色很突兀） */
+.stage .pet:focus, .stage .pet:focus-visible { outline: none; }

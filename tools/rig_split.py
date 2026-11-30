@@ -181,4 +181,20 @@ if __name__ == "__main__":
         rigs[sp] = {str(st): split(sp, st, parts) for st, parts in RIGS[sp].items()}
         print(f"{sp}: {len(rigs[sp])} 個階段，部位 " + "、".join(
             f"{st}:{'/'.join(p['name'] for p in r['parts'])}" for st, r in rigs[sp].items()))
+    # 檔名不變、內容換了的話瀏覽器可能拿舊圖 → 每個圖片網址後面加內容指紋（?v=…），圖一改網址就跟著變
+    import hashlib
+    def ver(url):
+        f = CHARS.parent / url.split("?")[0].lstrip("/")
+        return url.split("?")[0] + "?v=" + hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else url
+    for sp_rigs in rigs.values():
+        for r in sp_rigs.values():
+            r["base"] = ver(r["base"])
+            for part in r["parts"]:
+                part["file"] = ver(part["file"])
     path.write_text(json.dumps(rigs, ensure_ascii=False, indent=1), encoding="utf-8")
+    mpath = CHARS / "manifest.json"
+    man = json.loads(mpath.read_text(encoding="utf-8"))
+    for s_ in man["species"]:
+        for st in s_["stages"]:
+            st["file"] = ver(st["file"])
+    mpath.write_text(json.dumps(man, ensure_ascii=False, indent=1), encoding="utf-8")

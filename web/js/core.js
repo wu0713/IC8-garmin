@@ -161,9 +161,9 @@ if (localStorage.getItem("ic8_big") === "1") document.documentElement.classList.
 
 // ── 角色圖片（manifest 驅動） ──
 async function loadChars() {
-  S.chars ||= await (await fetch("/characters/manifest.json")).json();
+  S.chars ||= await (await fetch("/characters/manifest.json", { cache: "no-cache" })).json();
   // 部位拆層（tools/rig_split.py 產生）：沒有這個檔也照常運作
-  S.rigs ||= await fetch("/characters/rigs.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  S.rigs ||= await fetch("/characters/rigs.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return S.chars;
 }
 const species = (id) => S.chars?.species.find((s) => s.id === id);

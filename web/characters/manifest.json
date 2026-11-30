@@ -15,35 +15,35 @@
     {
      "name": "小小馴獸者",
      "en": "Beast Fledgling",
-     "file": "/characters/beast_tamer/1.png",
+     "file": "/characters/beast_tamer/1.png?v=a4b5cb97",
      "w": 120,
      "h": 103
     },
     {
      "name": "見習馴獸師",
      "en": "Novice Tamer",
-     "file": "/characters/beast_tamer/2.png",
+     "file": "/characters/beast_tamer/2.png?v=ff198715",
      "w": 155,
      "h": 117
     },
     {
      "name": "野獸大師",
      "en": "Beast Master",
-     "file": "/characters/beast_tamer/3.png",
+     "file": "/characters/beast_tamer/3.png?v=e0429ecd",
      "w": 176,
      "h": 165
     },
     {
      "name": "大馴獸師",
      "en": "Grand Tamer",
-     "file": "/characters/beast_tamer/4.png",
+     "file": "/characters/beast_tamer/4.png?v=e22aaa06",
      "w": 225,
      "h": 157
     },
     {
      "name": "萬獸霸主",
      "en": "Beast Overlord",
-     "file": "/characters/beast_tamer/5.png",
+     "file": "/characters/beast_tamer/5.png?v=eb276601",
      "w": 214,
      "h": 165
     }
@@ -57,35 +57,35 @@
     {
      "name": "精靈學徒",
      "en": "Spirit Initiate",
-     "file": "/characters/spirit/1.png",
+     "file": "/characters/spirit/1.png?v=b020e9f5",
      "w": 77,
      "h": 96
     },
     {
      "name": "元素見習生",
      "en": "Elemental Apprentice",
-     "file": "/characters/spirit/2.png",
+     "file": "/characters/spirit/2.png?v=bf072f5f",
      "w": 125,
      "h": 126
     },
     {
      "name": "精靈召喚師",
      "en": "Spirit Summoner",
-     "file": "/characters/spirit/3.png",
+     "file": "/characters/spirit/3.png?v=be13379b",
      "w": 143,
      "h": 162
     },
     {
      "name": "元素使者",
      "en": "Elemental Envoy",
-     "file": "/characters/spirit/4.png",
+     "file": "/characters/spirit/4.png?v=49209a66",
      "w": 170,
      "h": 158
     },
     {
      "name": "太初精靈賢者",
      "en": "Primordial Spirit Sage",
-     "file": "/characters/spirit/5.png",
+     "file": "/characters/spirit/5.png?v=012ef246",
      "w": 171,
      "h": 162
     }
@@ -99,35 +99,35 @@
     {
      "name": "黑暗學徒",
      "en": "Dark Novice",
-     "file": "/characters/necromancer/1.png",
+     "file": "/characters/necromancer/1.png?v=8dd37c27",
      "w": 106,
      "h": 115
     },
     {
      "name": "盜墓者",
      "en": "Grave Robber",
-     "file": "/characters/necromancer/2.png",
+     "file": "/characters/necromancer/2.png?v=edc89b6c",
      "w": 131,
      "h": 123
     },
     {
      "name": "靈魂收割者",
      "en": "Soul Reaper",
-     "file": "/characters/necromancer/3.png",
+     "file": "/characters/necromancer/3.png?v=7dbaf36d",
      "w": 202,
      "h": 148
     },
     {
      "name": "死亡使者",
      "en": "Death Bringer",
-     "file": "/characters/necromancer/4.png",
+     "file": "/characters/necromancer/4.png?v=7ef8278a",
      "w": 182,
      "h": 175
     },
     {
      "name": "死靈君主",
      "en": "Necromancer Lord",
-     "file": "/characters/necromancer/5.png",
+     "file": "/characters/necromancer/5.png?v=ea942a06",
      "w": 198,
      "h": 175
     }
@@ -141,35 +141,35 @@
     {
      "name": "小石魔像",
      "en": "Pebble Golem",
-     "file": "/characters/golem/1.png",
+     "file": "/characters/golem/1.png?v=91bbb44c",
      "w": 60,
      "h": 61
     },
     {
      "name": "青苔巨石",
      "en": "Mossy Boulder",
-     "file": "/characters/golem/2.png",
+     "file": "/characters/golem/2.png?v=f76cfdd9",
      "w": 113,
      "h": 95
     },
     {
      "name": "樹根魔像",
      "en": "Root Golem",
-     "file": "/characters/golem/3.png",
+     "file": "/characters/golem/3.png?v=8bc36587",
      "w": 158,
      "h": 133
     },
     {
      "name": "遠古守衛",
      "en": "Ancient Sentinel",
-     "file": "/characters/golem/4.png",
+     "file": "/characters/golem/4.png?v=aecf937a",
      "w": 141,
      "h": 152
     },
     {
      "name": "森林王魔像",
      "en": "Forest King Golem",
-     "file": "/characters/golem/5.png",
+     "file": "/characters/golem/5.png?v=c6f0615c",
      "w": 177,
      "h": 165
     }
@@ -183,35 +183,35 @@
     {
      "name": "小惡魔",
      "en": "Imp",
-     "file": "/characters/demon/1.png",
+     "file": "/characters/demon/1.png?v=9c819566",
      "w": 110,
      "h": 96
     },
     {
      "name": "低階惡魔",
      "en": "Lesser Demon",
-     "file": "/characters/demon/2.png",
+     "file": "/characters/demon/2.png?v=4eb24b95",
      "w": 122,
      "h": 117
     },
     {
      "name": "地獄領主",
      "en": "Hell Lord",
-     "file": "/characters/demon/3.png",
+     "file": "/characters/demon/3.png?v=f99e6230",
      "w": 138,
      "h": 156
     },
     {
      "name": "深淵領主",
      "en": "Pit Lord",
-     "file": "/characters/demon/4.png",
+     "file": "/characters/demon/4.png?v=5a34d23c",
      "w": 138,
      "h": 156
     },
     {
      "name": "惡魔使節",
      "en": "Demon Envoy",
-     "file": "/characters/demon/5.png",
+     "file": "/characters/demon/5.png?v=579fd2b5",
      "w": 156,
      "h": 156
     }
@@ -225,35 +225,35 @@
     {
      "name": "誘惑者",
      "en": "Temptress",
-     "file": "/characters/succubus/1.png",
+     "file": "/characters/succubus/1.png?v=860e5d04",
      "w": 83,
      "h": 123
     },
     {
      "name": "見習魅魔",
      "en": "Succubus Initiate",
-     "file": "/characters/succubus/2.png",
+     "file": "/characters/succubus/2.png?v=32554e94",
      "w": 82,
      "h": 142
     },
     {
      "name": "吸血魅魔",
      "en": "Vampiress Succubus",
-     "file": "/characters/succubus/3.png",
+     "file": "/characters/succubus/3.png?v=2ed1070f",
      "w": 112,
      "h": 175
     },
     {
      "name": "緋紅繆思",
      "en": "Crimson Muse",
-     "file": "/characters/succubus/4.png",
+     "file": "/characters/succubus/4.png?v=cf38d8b5",
      "w": 165,
      "h": 168
     },
     {
      "name": "慾望女王",
      "en": "Queen of Desire",
-     "file": "/characters/succubus/5.png",
+     "file": "/characters/succubus/5.png?v=9b2d9695",
      "w": 130,
      "h": 175
     }
@@ -267,35 +267,35 @@
     {
      "name": "獸人步兵",
      "en": "Orc Grunt",
-     "file": "/characters/orc/1.png",
+     "file": "/characters/orc/1.png?v=6952840d",
      "w": 82,
      "h": 83
     },
     {
      "name": "獸人掠奪者",
      "en": "Orc Raider",
-     "file": "/characters/orc/2.png",
+     "file": "/characters/orc/2.png?v=ea05fda0",
      "w": 118,
      "h": 107
     },
     {
      "name": "獸人狂戰士",
      "en": "Orc Berserker",
-     "file": "/characters/orc/3.png",
+     "file": "/characters/orc/3.png?v=00b53aa4",
      "w": 150,
      "h": 124
     },
     {
      "name": "獸人督軍",
      "en": "Orc Warlord",
-     "file": "/characters/orc/4.png",
+     "file": "/characters/orc/4.png?v=5a59b4a9",
      "w": 169,
      "h": 145
     },
     {
      "name": "獸人酋長",
      "en": "Orc Warchief",
-     "file": "/characters/orc/5.png",
+     "file": "/characters/orc/5.png?v=e2697fab",
      "w": 182,
      "h": 156
     }
@@ -309,35 +309,35 @@
     {
      "name": "靈錦鯉",
      "en": "Spirit Koi",
-     "file": "/characters/sea_dragon/1.png",
+     "file": "/characters/sea_dragon/1.png?v=ff0b892f",
      "w": 92,
      "h": 94
     },
     {
      "name": "角河魚",
      "en": "Horned River Fish",
-     "file": "/characters/sea_dragon/2.png",
+     "file": "/characters/sea_dragon/2.png?v=1f03b865",
      "w": 123,
      "h": 79
     },
     {
      "name": "水蛟龍",
      "en": "Water Jiaolong",
-     "file": "/characters/sea_dragon/3.png",
+     "file": "/characters/sea_dragon/3.png?v=ba09a7a0",
      "w": 134,
      "h": 132
     },
     {
      "name": "騰雲龍",
      "en": "Cloud Ascendant Dragon",
-     "file": "/characters/sea_dragon/4.png",
+     "file": "/characters/sea_dragon/4.png?v=360fa504",
      "w": 150,
      "h": 140
     },
     {
      "name": "天海神龍",
      "en": "Celestial Sea Dragon",
-     "file": "/characters/sea_dragon/5.png",
+     "file": "/characters/sea_dragon/5.png?v=854a6f5a",
      "w": 162,
      "h": 152
     }
@@ -351,35 +351,35 @@
     {
      "name": "小狐狸",
      "en": "Fox Kit",
-     "file": "/characters/fox_spirit/1.png",
+     "file": "/characters/fox_spirit/1.png?v=ed0baa06",
      "w": 77,
      "h": 69
     },
     {
      "name": "三尾狐仙",
      "en": "Three-Tailed Fox Spirit",
-     "file": "/characters/fox_spirit/2.png",
+     "file": "/characters/fox_spirit/2.png?v=b2c97e81",
      "w": 87,
      "h": 133
     },
     {
      "name": "六尾魅狐",
      "en": "Six-Tailed Enchantress",
-     "file": "/characters/fox_spirit/3.png",
+     "file": "/characters/fox_spirit/3.png?v=84b4f851",
      "w": 146,
      "h": 160
     },
     {
      "name": "九尾妖狐",
      "en": "Nine-Tailed Seductress",
-     "file": "/characters/fox_spirit/4.png",
+     "file": "/characters/fox_spirit/4.png?v=a8912a8f",
      "w": 161,
      "h": 152
     },
     {
      "name": "九尾天狐",
      "en": "Celestial Nine-Tailed Goddess",
-     "file": "/characters/fox_spirit/5.png",
+     "file": "/characters/fox_spirit/5.png?v=de47e35f",
      "w": 165,
      "h": 164
     }
@@ -393,35 +393,35 @@
     {
      "name": "哥布林幼崽",
      "en": "Goblin Whelp",
-     "file": "/characters/goblin/1.png",
+     "file": "/characters/goblin/1.png?v=b3891b38",
      "w": 82,
      "h": 83
     },
     {
      "name": "哥布林盜賊",
      "en": "Goblin Rogue",
-     "file": "/characters/goblin/2.png",
+     "file": "/characters/goblin/2.png?v=8102c8b3",
      "w": 89,
      "h": 98
     },
     {
      "name": "哥布林戰士",
      "en": "Goblin Warrior",
-     "file": "/characters/goblin/3.png",
+     "file": "/characters/goblin/3.png?v=f7eb1a05",
      "w": 95,
      "h": 117
     },
     {
      "name": "哥布林首領",
      "en": "Goblin Chieftain",
-     "file": "/characters/goblin/4.png",
+     "file": "/characters/goblin/4.png?v=d081b2d2",
      "w": 101,
      "h": 126
     },
     {
      "name": "哥布林王",
      "en": "Goblin King",
-     "file": "/characters/goblin/5.png",
+     "file": "/characters/goblin/5.png?v=2340812d",
      "w": 163,
      "h": 165
     }
@@ -435,35 +435,35 @@
     {
      "name": "見習侍從",
      "en": "Young Squire",
-     "file": "/characters/paladin/1.png",
+     "file": "/characters/paladin/1.png?v=303d7dd3",
      "w": 66,
      "h": 98
     },
     {
      "name": "王國騎士",
      "en": "Kingdom Knight",
-     "file": "/characters/paladin/2.png",
+     "file": "/characters/paladin/2.png?v=3aa116c5",
      "w": 90,
      "h": 105
     },
     {
      "name": "聖殿騎士",
      "en": "Templar Knight",
-     "file": "/characters/paladin/3.png",
+     "file": "/characters/paladin/3.png?v=580f2067",
      "w": 109,
      "h": 113
     },
     {
      "name": "光輝聖騎士",
      "en": "Radiant Paladin",
-     "file": "/characters/paladin/4.png",
+     "file": "/characters/paladin/4.png?v=b3cdf835",
      "w": 135,
      "h": 124
     },
     {
      "name": "熾天使聖騎士",
      "en": "Divine Seraph Paladin",
-     "file": "/characters/paladin/5.png",
+     "file": "/characters/paladin/5.png?v=1966093f",
      "w": 193,
      "h": 146
     }
@@ -477,35 +477,35 @@
     {
      "name": "龍蛋",
      "en": "Hatchling",
-     "file": "/characters/flame_dragon/1.png",
+     "file": "/characters/flame_dragon/1.png?v=124434c2",
      "w": 50,
      "h": 65
     },
     {
      "name": "幼龍",
      "en": "Fledgling Drake",
-     "file": "/characters/flame_dragon/2.png",
+     "file": "/characters/flame_dragon/2.png?v=979e212c",
      "w": 176,
      "h": 83
     },
     {
      "name": "成年火龍",
      "en": "Adult Flame Dragon",
-     "file": "/characters/flame_dragon/3.png",
+     "file": "/characters/flame_dragon/3.png?v=85c75a51",
      "w": 196,
      "h": 133
     },
     {
      "name": "熔岩霸龍",
      "en": "Magma Overlord Dragon",
-     "file": "/characters/flame_dragon/4.png",
+     "file": "/characters/flame_dragon/4.png?v=e5d3e2ab",
      "w": 195,
      "h": 145
     },
     {
      "name": "末日古龍",
      "en": "Apocalypse Ancient Dragon",
-     "file": "/characters/flame_dragon/5.png",
+     "file": "/characters/flame_dragon/5.png?v=aa30ba34",
      "w": 231,
      "h": 134
     }

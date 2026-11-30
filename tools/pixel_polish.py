@@ -174,7 +174,7 @@ def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
-def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None):
+def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None):
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     mask = a[..., 3] > 0
@@ -198,6 +198,37 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
         mask = drop_debris(a, mask)
     if blobs:
         mask = drop_grey_blobs(a, mask)
+    if fire:                                       # 原圖的火焰是半透明、跟棋盤格混在一起修不回來 → 清掉重畫像素火焰
+        x0, y0, x1, y1 = fire["box"]; base = fire["base"]
+        rgb = a[..., :3].astype(int)
+        box = np.zeros_like(mask); box[y0:y1, x0:x1] = True
+        mask &= ~(box & (rgb.max(-1) > fire.get("keep_dark", 105)))   # 只留暗色的身體
+        top = np.zeros_like(mask); top[y0:base - fire.get("body_rows", 6), x0:x1] = True
+        mask &= ~top                               # 背上方的殘線、灰格全部清掉
+        # 一條一條畫火舌：底部寬、往上收細、尖端往後彎；顏色由中心往外：白黃 → 黃 → 橘 → 紅
+        lean = fire.get("lean", 0.3)
+        heat = np.zeros(mask.shape)                # 0~1，越大越靠火焰中心
+        for px, ph, pw in fire["tongues"]:
+            for d in range(int(ph) + 1):
+                f = d / ph
+                half = pw * (1 - f) ** 0.75 + (0.6 if f < 1 else 0)
+                cx = px - lean * ph * f ** 1.6     # 越往上越往後彎
+                y = base - d
+                for x in range(int(cx - half - 1), int(cx + half + 2)):
+                    if not (x0 <= x < x1 and y0 <= y <= base):
+                        continue
+                    r = abs(x - cx) / max(half, 0.5)
+                    if r > 1:
+                        continue
+                    heat[y, x] = max(heat[y, x], (1 - r) * (1 - 0.7 * f))
+        rgb = a[..., :3].astype(int)
+        cols = [(200, 50, 26), (255, 122, 31), (255, 196, 58), (255, 243, 176)]
+        for y, x in zip(*np.nonzero(heat > 0)):
+            if mask[y, x] and rgb[y, x].max() <= fire.get("keep_dark", 105) and base - y < 3:
+                continue                           # 背上那一排保留原本的身體
+            h = heat[y, x]
+            c = cols[3] if h > .62 else cols[2] if h > .4 else cols[1] if h > .18 else cols[0]
+            a[y, x, :3] = c; a[y, x, 3] = 255; mask[y, x] = True
     if erase:                                      # 指定小範圍內的灰色棋盤格方塊清掉（武器、盔甲的顏色不是灰的，不受影響）
         rgb = a[..., :3].astype(int)
         grey = ((rgb.max(-1) - rgb.min(-1)) < 30) & (rgb.max(-1) > 100)
@@ -312,7 +343,8 @@ TUNE = {
     # 馴獸師：原圖滿是棋盤格細線殘渣；第 5 階段背後的紫色星空混了棋盤格，整片挖掉改用程式畫光暈
     # 第 2 階段：白色帽沿當初被當成背景去掉了，依輪廓補畫回來
     "beast_tamer": {"sat": 1.15, "contrast": 1.08, "debris": True, "min_bit": 24,
-                    "stages": {2: {"patch": [{"ellipse": (70, 21, 18, 6.5), "color": (226, 220, 204), "shade": (176, 166, 148),
+                    "stages": {3: {"fire": {"box": (94, 48, 160, 97), "base": 95, "tongues": [(103, 16, 4), (112, 27, 6), (122, 35, 7), (131, 25, 6), (139, 29, 6), (147, 18, 5), (153, 11, 3)], "lean": 0.35}},
+                               2: {"patch": [{"ellipse": (70, 21, 18, 6.5), "color": (226, 220, 204), "shade": (176, 166, 148),
                                               "overwrite": True, "keep": [(64, 13, 77, 27)]}]},
                                5: {"aura": {"hue": (150, 300), "boxes": [(0, 45, 51, 122), (51, 34, 57, 94), (118, 12, 200, 62), (122, 62, 192, 74), (88, 14, 118, 30)]}}}},
 }
