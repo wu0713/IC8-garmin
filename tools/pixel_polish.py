@@ -333,7 +333,9 @@ TUNE = {
     # 獸人、哥布林、聖騎士：劍、斧、鎧甲是淺灰色，不能挖灰色破洞也不能多剝 → 只剝 1 層，飄在旁邊的灰色方塊另外清
     "orc": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},
     "goblin": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},
-    "paladin": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},
+    # 劍尖又細又亮，剝灰邊會被剝掉 → 第 2、4 階段不剝
+    "paladin": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True, "stages": {
+        2: {"peel": 0}, 4: {"peel": 0}, 5: {"erase": [(13, 63, 27, 78)]}}},
     # 天海神龍：雲是灰白色，只剝 2 層灰邊；火龍：沒有灰色部位，照一般方式剝
     "sea_dragon": {"sat": 1.15, "contrast": 1.08, "min_bit": 30, "peel": 2, "blobs": True},
     "flame_dragon": {"sat": 1.15, "contrast": 1.08, "min_bit": 30, "blobs": True},

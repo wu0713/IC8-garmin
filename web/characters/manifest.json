@@ -442,7 +442,7 @@
     {
      "name": "王國騎士",
      "en": "Kingdom Knight",
-     "file": "/characters/paladin/2.png?v=3aa116c5",
+     "file": "/characters/paladin/2.png?v=56972624",
      "w": 90,
      "h": 105
     },
@@ -456,14 +456,14 @@
     {
      "name": "光輝聖騎士",
      "en": "Radiant Paladin",
-     "file": "/characters/paladin/4.png?v=b3cdf835",
+     "file": "/characters/paladin/4.png?v=b1882675",
      "w": 135,
      "h": 124
     },
     {
      "name": "熾天使聖騎士",
      "en": "Divine Seraph Paladin",
-     "file": "/characters/paladin/5.png?v=1966093f",
+     "file": "/characters/paladin/5.png?v=519cfcd6",
      "w": 193,
      "h": 146
     }
