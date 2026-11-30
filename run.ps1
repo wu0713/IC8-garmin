@@ -19,7 +19,7 @@ if (Test-Path .env) {
 }
 New-Item -ItemType Directory -Force data | Out-Null
 $env:PYTHONIOENCODING = "utf-8"
-$uv = "-m uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1"
+$uv = "-m uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-graceful-shutdown 3"
 if ($Log) {
   # 用相對路徑避免 cmd 的引號問題（資料夾路徑有空白也沒關係）；用 cmd 重新導向：PowerShell 5.1 直接導向 stderr 會把正常的 log 當成錯誤而中斷
   cmd /c ".venv\Scripts\python.exe $uv >> data\server.log 2>&1"
