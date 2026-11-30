@@ -409,11 +409,11 @@
   "5": {
    "w": 161,
    "h": 152,
-   "base": "/characters/fox_spirit/rig/5_base.png?v=458629c2",
+   "base": "/characters/fox_spirit/rig/5_base.png?v=b6205629",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/fox_spirit/rig/5_head.png?v=410f3a66",
+     "file": "/characters/fox_spirit/rig/5_head.png?v=3ad08579",
      "x": 70,
      "y": 4,
      "w": 34,
@@ -424,7 +424,7 @@
     },
     {
      "name": "tailL",
-     "file": "/characters/fox_spirit/rig/5_tailL.png?v=1a43e3e3",
+     "file": "/characters/fox_spirit/rig/5_tailL.png?v=2e57a837",
      "x": 6,
      "y": 11,
      "w": 56,
@@ -435,7 +435,7 @@
     },
     {
      "name": "tailR",
-     "file": "/characters/fox_spirit/rig/5_tailR.png?v=ed005741",
+     "file": "/characters/fox_spirit/rig/5_tailR.png?v=c115d60f",
      "x": 112,
      "y": 10,
      "w": 47,
@@ -446,7 +446,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/fox_spirit/rig/5_torso.png?v=3d539957",
+     "file": "/characters/fox_spirit/rig/5_torso.png?v=6626d555",
      "x": 62,
      "y": 58,
      "w": 50,
