@@ -288,7 +288,7 @@ button.card:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(-
   @keyframes idle-hop { 0%, 86%, 100% { translate: 0 0; } 90% { translate: 0 -12px; } 94% { translate: 0 0; } 96% { translate: 0 -5px; } }
   @keyframes shadow { 50% { transform: scaleX(1.06); opacity: .8; } }
   @keyframes twinkle { 0%, 100% { opacity: 0; transform: translateY(0) scale(.6); } 40% { opacity: 1; transform: translateY(-8px) scale(1); } }
-  @keyframes hop { 0% { transform: scale(1.08, .88); } 40% { transform: translateY(-34px) scale(.96, 1.06) rotate(-4deg); } 75% { transform: translateY(0) scale(1.06, .92); } 100% { transform: none; } }
+  @keyframes hop { 0% { transform: scale(1.08, .88); } 40% { transform: translateY(-24px) scale(.97, 1.04) rotate(-3deg); } 75% { transform: translateY(0) scale(1.06, .92); } 100% { transform: none; } }
 }
 .board .row { grid-template-columns: 26px 48px 1fr auto; }
 .board .rank { font-family: var(--pix); font-weight: 700; font-size: 1.25rem; color: var(--ink-3); text-align: center; }
@@ -818,13 +818,13 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
   /* 有專屬動作的夥伴：全部對齊 4 秒一拍。漂浮一格一格（steps，位置剛好落在整數像素），
      上浮時吸氣（身體微微拉長）、下沉時吐氣；彎曲擺動是 8 秒（一半速度），以頭頂為軸，下半身擺得比較多 */
   .pet.sway img, .pet.sway .wavy { animation: idle-hop 8s ease-in-out infinite, breath 4s ease-in-out infinite, bend 8s ease-in-out infinite; }
-  .pet.floaty img, .pet.floaty .wavy { animation: hover 4s steps(15, jump-none) infinite alternate, breath 4s ease-in-out infinite; }
-  .pet.floaty.sway img, .pet.floaty.sway .wavy { animation: hover 4s steps(15, jump-none) infinite alternate, breath 4s ease-in-out infinite, bend 8s ease-in-out infinite; }
-  .pet.floaty .pet-shadow { animation: hover-shadow 4s steps(15, jump-none) infinite alternate; }
+  .pet.floaty img, .pet.floaty .wavy { animation: hover 4s steps(11, jump-none) infinite alternate, breath 4s ease-in-out infinite; }
+  .pet.floaty.sway img, .pet.floaty.sway .wavy { animation: hover 4s steps(11, jump-none) infinite alternate, breath 4s ease-in-out infinite, bend 8s ease-in-out infinite; }
+  .pet.floaty .pet-shadow { animation: hover-shadow 4s steps(11, jump-none) infinite alternate; }
   /* 漂浮加在每一顆上（不要加在整組，不然整組會變成同一層，轉到前面也會被角色擋住） */
-  .pet.floaty .pet-orbit i b { animation: flicker .5s steps(2) infinite, hover 4s steps(15, jump-none) infinite alternate; }
+  .pet.floaty .pet-orbit i b { animation: flicker .5s steps(2) infinite, hover 4s steps(11, jump-none) infinite alternate; }
   .pet.floaty .pet-aura { animation: aura-breathe 4s ease-in-out infinite; }
-  @keyframes hover { from { translate: 0 -8px; } to { translate: 0 -22px; } }
+  @keyframes hover { from { translate: 0 -5px; } to { translate: 0 -16px; } }
   @keyframes hover-shadow { from { transform: scaleX(.78); opacity: .7; } to { transform: scaleX(.6); opacity: .42; } }
   @keyframes breath { 0%, 100% { scale: 1 1; } 50% { scale: .992 1.014; } }
   @keyframes bend { 0%, 100% { transform: skewX(-1.1deg); } 50% { transform: skewX(1.1deg); } }
@@ -837,7 +837,7 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
   @keyframes float-shadow { 0%, 100% { transform: scaleX(.78); opacity: .7; } 50% { transform: scaleX(.6); opacity: .45; } }
   @keyframes float-orbit { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 -22px; } }
   @keyframes sway { 0%, 100% { rotate: -1.4deg; } 50% { rotate: 1.4deg; } }
-  @keyframes lift { 0% { transform: scale(1.06, .9); } 45% { transform: translateY(-30px) scale(.97, 1.05); } 100% { transform: none; } }
+  @keyframes lift { 0% { transform: scale(1.06, .9); } 45% { transform: translateY(-24px) scale(.98, 1.03); } 100% { transform: none; } }
   @keyframes scatter { 0% { scale: 1; } 35% { scale: 2.1; } 100% { scale: 1; } }
   @keyframes wave { 0% { opacity: .9; scale: .35; } 100% { opacity: 0; scale: 1.7; } }
   @keyframes aura-flash { 0% { filter: brightness(1); } 25% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
@@ -1036,7 +1036,7 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 @media (prefers-reduced-motion: no-preference) {
   .pet .wavy.rig { animation: idle-hop 8s ease-in-out infinite; }
   .pet.sway .wavy.rig { animation: idle-hop 8s ease-in-out infinite; }
-  .pet.floaty .wavy.rig, .pet.floaty.sway .wavy.rig { animation: hover 4s steps(15, jump-none) infinite alternate; }
+  .pet.floaty .wavy.rig, .pet.floaty.sway .wavy.rig { animation: hover 4s steps(11, jump-none) infinite alternate; }
   .pet.hop .wavy.rig { animation: hop .6s cubic-bezier(.3, 1.6, .5, 1) 1; }
   .pet.floaty.hop .wavy.rig { animation: lift .7s cubic-bezier(.3, 1.4, .5, 1) 1; }
 }

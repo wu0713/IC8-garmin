@@ -132,10 +132,10 @@ def drop_outside(a, mask, dark=80, grow=1, max_sat=255, protect=(), boxes=None):
     return mask & ~reach
 
 
-def colorize(img, hue, sat=90, max_sat=70, darken=1.0):
+def colorize(img, hue, sat=90, max_sat=70, darken=1.0, max_val=255):
     """把灰黑的盔甲染色（例如黑甲染成暗紅甲）：不鮮豔的像素換成指定色相，亮度不變；原本就鮮豔的火光、寶石不動。"""
     hsv = np.array(img.convert("HSV")).astype(int)
-    sel = hsv[..., 1] <= max_sat
+    sel = (hsv[..., 1] <= max_sat) & (hsv[..., 2] <= max_val)   # 很亮的金屬刃不染
     hsv[..., 0] = np.where(sel, hue * 256 // 360, hsv[..., 0])
     hsv[..., 1] = np.where(sel, np.maximum(hsv[..., 1], sat), hsv[..., 1])
     hsv[..., 2] = np.where(sel, (hsv[..., 2] * darken).clip(0, 255), hsv[..., 2])
@@ -259,6 +259,7 @@ TUNE = {
     # 精靈使：第 3、4 階段的精靈旁邊夾著棋盤格（保護人和精靈，範圍外的暗灰格挖掉）；
     # 第 5 階段的光芒和棋盤格交錯太密 → 換新外觀：抹平成半透明的金白柔光，翅膀和光環的亮線保留
     "spirit": {"sat": 1.15, "contrast": 1.08, "debris": True, "min_bit": 24, "holes": True, "stages": {
+        2: {"holes": False, "peel": 1, "blobs": True, "min_bit": 30},   # 長矛的矛尖是淺灰色
         3: {"tint": {"max_sat": 80, "vmin": 40, "vmax": 215, "protect": [(38, 35, 86, 162), (0, 28, 22, 105), (98, 28, 128, 74)]}},
         4: {"tint": {"hue": (0, 70), "max_sat": 95, "vmin": 40, "vmax": 205, "protect": [(52, 28, 122, 155), (30, 18, 62, 150)]}},
         5: {"holes": False, "smooth": {"protect": [(86, 44, 104, 70), (66, 72, 120, 160)], "max_sat": 95, "vmax": 224, "sigma": 3,
@@ -278,10 +279,16 @@ TUNE = {
              "sigma": 3, "glow": (150, 90, 230), "mix": 0.5, "alpha": 130}]}}},
     # 魔像：第 5 階段綠色光芒裡的棋盤格 → 身體描邊清楚，直接挖乾淨（保護鬍子），光芒改用程式畫
     "golem": {"sat": 1.15, "contrast": 1.08, "debris": True, "min_bit": 24, "holes": True, "stages": {
+        # 第 4 階段手臂、腿上的藍灰石頭會被當成破洞挖掉
+        4: {"holes": False, "debris": False, "peel": 2, "blobs": True, "min_bit": 30},
         5: {"tint": {"hue": (80, 190), "max_sat": 95, "vmin": 85, "vmax": 240, "protect": [(68, 50, 102, 100)]}}}},
     # 惡魔：第 3 階段整片紅色棋盤格蓋在身上、修不回來 → 換新外觀：用第 4 階段的騎士，黑甲染成暗紅甲（地獄領主）
     "demon": {"sat": 1.12, "contrast": 1.1, "debris": True, "min_bit": 24, "holes": True, "stages": {
-        3: {"source": 4, "contrast": 1.12, "recolor": {"hue": 354, "sat": 165, "max_sat": 70, "darken": 0.82}}}},
+        # 斧刃、三叉戟、盾牌邊緣是淺灰色：只剝 1 層、不挖灰色破洞，旁邊的灰色方塊另外清
+        1: {"debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30},
+        3: {"source": 4, "contrast": 1.12, "recolor": {"hue": 354, "sat": 165, "max_sat": 70, "darken": 0.82, "max_val": 150},
+            "debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30},
+        4: {"debris": False, "holes": False, "peel": 1, "blobs": True, "min_bit": 30}}},
     # 獸人、哥布林、聖騎士：劍、斧、鎧甲是淺灰色，不能挖灰色破洞也不能多剝 → 只剝 1 層，飄在旁邊的灰色方塊另外清
     "orc": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},
     "goblin": {"sat": 1.12, "contrast": 1.08, "min_bit": 30, "peel": 1, "blobs": True},
