@@ -163,6 +163,18 @@ def drop_grey_blobs(a, mask, grey_ratio=0.7, fill=0.6):
     return mask
 
 
+def dye(img, lo, hi, to, max_val=170, min_sat=45, lift=1.35, sat=1.0):
+    """只把「暗、又有顏色」的部分染成別的顏色（例如紫紅和服染成金色）；亮的尾巴、頭髮、皮膚不動。"""
+    hsv = np.array(img.convert("HSV")).astype(float)
+    h = hsv[..., 0] * 360 / 256
+    sel = ((h >= lo) | (h < hi)) if lo > hi else ((h >= lo) & (h < hi))
+    sel &= (hsv[..., 1] >= min_sat) & (hsv[..., 2] <= max_val)
+    hsv[..., 0] = np.where(sel, to * 256 / 360, hsv[..., 0])
+    hsv[..., 1] = np.where(sel, (hsv[..., 1] * sat).clip(0, 255), hsv[..., 1])
+    hsv[..., 2] = np.where(sel, (hsv[..., 2] * lift).clip(0, 255), hsv[..., 2])
+    return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
+
+
 def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     """把某段色相（0–360 度）整段轉到別的顏色，例如粉紅轉成紫紅；金髮、膚色不在範圍內就不動。"""
     hsv = np.array(img.convert("HSV")).astype(int)
@@ -174,7 +186,7 @@ def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
-def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None):
+def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None):
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     mask = a[..., 3] > 0
@@ -267,6 +279,8 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
         img = shift_hue(img, *hs)
     if recolor:
         img = colorize(img, **recolor)
+    for d in dyes or []:
+        img = dye(img, **d)
     arr = np.array(img)
     fill = arr[mask]
     arr[~mask] = np.median(fill, axis=0).astype(np.uint8) if len(fill) else 0
@@ -339,7 +353,10 @@ TUNE = {
     # 天海神龍：雲是灰白色，只剝 2 層灰邊；火龍：沒有灰色部位，照一般方式剝
     "sea_dragon": {"sat": 1.15, "contrast": 1.08, "min_bit": 30, "peel": 2, "blobs": True},
     "flame_dragon": {"sat": 1.15, "contrast": 1.08, "min_bit": 30, "blobs": True},
-    "fox_spirit": {"sat": 1.25, "contrast": 1.08},   # 和服的紅、紫、金更華麗
+    # 和服的紅、紫、金更華麗。第 5 階段換新外觀：改用第 4 階段的造型（衣服露出程度跟第 4 階段一樣），
+    # 紫紅和服染成金色、粉紅尾巴保留，跟第 4 階段區分
+    "fox_spirit": {"sat": 1.25, "contrast": 1.08, "stages": {
+        5: {"source": 4, "dyes": [{"lo": 290, "hi": 25, "to": 40, "lift": 1.45, "max_val": 175}]}}},
     # 魅魔：跟九尾狐的粉紅分開 → 粉紅轉成深紫紅、整體暗一點；翅膀和魔力圈裡夾著背景棋盤格
     "succubus": {"sat": 1.2, "contrast": 1.12, "holes": True, "hue": [(296, 8, -30, 0.84)]},
     # 馴獸師：原圖滿是棋盤格細線殘渣；第 5 階段背後的紫色星空混了棋盤格，整片挖掉改用程式畫光暈
