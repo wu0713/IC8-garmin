@@ -32,7 +32,7 @@ async function viewMe() {
     const sp = species(g.character.species);
     const nextLv = g.next_stage_level;
     hero = `<section class="hero" aria-labelledby="pet">
-      <div class="stage ${sceneCls(sp.id)}" data-scene="${sp.id}">${petScene(sp.id)}<button class="pet s${g.stage} ${petCls(sp.id, g.stage)}" id="pet-btn" data-sp="${sp.id}" style="${petSpark(sp.id) ? `--spark:${petSpark(sp.id)}` : ""}" aria-label="跟${esc(g.character.nickname)}互動">
+      <div class="stage ${sceneCls(sp.id)}" data-scene="${sp.id}">${petScene(sp.id)}${moodBubble(g)}<button class="pet s${g.stage} ${petCls(sp.id, g.stage)} mood-${g.mood?.key || "rest"}" id="pet-btn" data-sp="${sp.id}" style="${petSpark(sp.id) ? `--spark:${petSpark(sp.id)}` : ""}" aria-label="跟${esc(g.character.nickname)}互動">
         ${petFx(sp.id, g.stage)}<span class="pet-fx" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${petSprite(sp.id, g.stage, 180)}<span class="pet-shadow"></span></button>${petFront(sp.id)}</div>
       <div class="hero-info">
         <p class="sp">${esc(sp.name)}，第 ${g.stage + 1} 階段「${esc(g.character.stage_name)}」</p>
@@ -42,7 +42,8 @@ async function viewMe() {
         <div class="evo" aria-label="成長階段">${sp.stages.map((st, i) => `<div class="${i > g.stage ? "lock" : ""} ${i === g.stage ? "cur" : ""}">
           <img src="${st.file}" alt="${i > g.stage ? "尚未解鎖" : esc(st.name)}">Lv ${g.rules.stage_levels[i]}</div>`).join("")}</div>
         <div class="btn-row"><button class="btn tonal" data-go="#/me/partner">${ico("trophy")}紀錄與經驗值</button></div>
-      </div></section>`;
+      </div></section>
+      ${questCard(g)}`;
   }
   $app.innerHTML = `
     ${appbar("夥伴與設定")}
@@ -95,12 +96,68 @@ async function viewMe() {
   if (g.character) celebrate(g);
 }
 
-// 升級／進化動畫：只在等級真的變高時播一次
+// 夥伴心情：舞台上的對話框；睡覺時多一串 Zzz
+const MOOD_FACE = { proud: "★", happy: "♪", eager: "!", rest: "～", tired: "…", bored: "?", sleep: "z", hello: "♪" };
+function moodBubble(g) {
+  const m = g.mood;
+  if (!m) return "";
+  return `<p class="mood-bubble m-${m.key}" role="status"><span class="mf" aria-hidden="true">${MOOD_FACE[m.key] || ""}</span>${esc(m.line)}</p>
+    ${m.key === "sleep" ? `<span class="zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>` : ""}`;
+}
+
+// 每週任務卡：三個小任務，完成一個 +30 XP，全部完成再加碼
+function questCard(g) {
+  const qs = g.quests || [];
+  if (!qs.length) return "";
+  const done = qs.filter((q) => q.done).length;
+  const val = (q, v) => (q.unit === "km" ? fmt(v, 1) : v);
+  return `<section class="card quests" aria-labelledby="qh">
+    <div class="section-head" style="margin:0 0 6px"><h2 id="qh">本週任務</h2><span class="muted num">${done} / ${qs.length}${done === qs.length ? "　全部完成！" : `　全完成再 +${g.quest_all_xp} XP`}</span></div>
+    <ul class="list">${qs.map((q) => `<li class="quest-row ${q.done ? "done" : ""}">
+      <span class="qi">${ico(q.done ? "check" : q.icon)}</span>
+      <span class="qt"><b>${esc(q.title)}</b>
+        <span class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="${q.target}" aria-valuenow="${q.progress}" aria-label="${esc(q.title)}進度"><span style="width:${Math.min(100, (q.progress / q.target) * 100)}%"></span></span></span>
+      <span class="qv num">${q.done ? `<b>+${q.xp}</b>` : `${val(q, q.progress)}／${val(q, q.target)}${q.unit === "km" ? " km" : ""}`}</span></li>`).join("")}</ul>
+  </section>`;
+}
+
+// 跑完回來：新拿到的經驗值一筆一筆飄上來，進度條從上次看到的位置推到現在；破 PB 另外大字慶祝
+function xpFeedback(g, prev) {
+  const seen = new Set(prev.seen || []);
+  const fresh = (g.events || []).filter((e) => !seen.has(`${e.date}|${e.label}|${e.xp}`));
+  if (!fresh.length || g.xp <= (prev.xp ?? g.xp)) return;
+  const stage = document.querySelector(".hero .stage"), pet = document.getElementById("pet-btn");
+  if (!stage || !pet) return;
+  const box = document.createElement("div");
+  box.className = "xp-pop"; box.setAttribute("role", "status");
+  box.innerHTML = fresh.slice(0, 4).map((e, i) => `<span class="k-${e.kind}" style="--i:${i}">+${e.xp} ${esc(e.label)}</span>`).join("");
+  stage.append(box);
+  setTimeout(() => box.remove(), 4200);
+  setTimeout(() => { pet.classList.remove("hop"); void pet.offsetWidth; pet.classList.add("hop"); }, 300);
+  // 進度條：同一級才從舊位置動畫過去
+  const bar = document.querySelector(".hero .xp > span");
+  if (bar && prev.level === g.level) {
+    const to = bar.style.width, from = Math.min(100, ((prev.xp - g.level_floor) / Math.max(1, g.level_ceil - g.level_floor)) * 100);
+    bar.style.transition = "none"; bar.style.width = `${from}%`; void bar.offsetWidth;
+    bar.style.transition = "width 1.4s cubic-bezier(.3, 1.2, .5, 1) .4s"; bar.style.width = to;
+  }
+  const pb = fresh.find((e) => e.kind === "pb");
+  if (pb) {
+    const b = document.createElement("div");
+    b.className = "pb-burst"; b.setAttribute("role", "status");
+    b.innerHTML = `<b>${ico("trophy")}破 PB！</b><span>${esc(pb.label.replace(" 破 PB！", ""))}</span>`;
+    stage.append(b); setTimeout(() => b.remove(), 3600);
+  }
+}
+
+// 升級／進化動畫：只在等級真的變高時播一次；沒升級但有新的經驗值，就播跑完回饋
 function celebrate(g) {
   const key = `ic8_lv_${S.me.username}_${g.character.species}`;
   let prev = null;
   try { prev = JSON.parse(localStorage.getItem(key)); } catch {}
-  try { localStorage.setItem(key, JSON.stringify({ level: g.level, stage: g.stage })); } catch {}
+  const seen = (g.events || []).map((e) => `${e.date}|${e.label}|${e.xp}`);
+  try { localStorage.setItem(key, JSON.stringify({ level: g.level, stage: g.stage, xp: g.xp, seen })); } catch {}
+  if (prev && prev.seen) xpFeedback(g, prev);
   if (!prev || g.level <= prev.level) return;
   const evolved = g.stage > prev.stage;
   const ov = document.createElement("div");

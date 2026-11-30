@@ -76,10 +76,117 @@ HATCH_GIFT_RATE = 0.10
 HATCH_GIFT_CAP = 400          # 孵化禮上限（Lv4 需要 480），第一次進化還是要自己跑出來
 
 
+RUN_KINDS_SKIP = (None, "rest", "done", "strength")
+QUEST_XP = 30
+QUEST_ALL_XP = 40            # 三個都完成的額外獎勵
+
+
+def _plan_km(p: dict | None) -> float:
+    return float((p or {}).get("distance_km") or 0)
+
+
+def weekly_quests(week_start: date, today: date, acts: list[dict], plans: dict, planned_done: set) -> list[dict]:
+    """每週三個小任務，依那週的課表產生：照課表完成幾次、累積公里、長跑（沒有長跑課就改成好好休息一天）。
+    回傳每個任務的進度和完成日；完成日拿來當經驗值事件的日期。"""
+    days = [(week_start + timedelta(days=i)).isoformat() for i in range(7)]
+    wk_acts = sorted([a for a in acts if days[0] <= a["date"] <= days[-1] and (a.get("distance_m") or 0) > 0],
+                     key=lambda a: (a["date"], a.get("start_local") or ""))
+    run_days = [d for d in days if (plans.get(d) or {}).get("kind") not in RUN_KINDS_SKIP]
+    quests = []
+
+    # 1. 照課表完成 N 次（沒有課表就是跑 2 次）
+    n = min(len(run_days), 4) if run_days else 2
+    done_days = sorted(d for d in planned_done if d in days) if run_days else sorted({a["date"] for a in wk_acts})
+    quests.append({"key": "plan", "icon": "check", "title": f"照課表完成 {n} 次" if run_days else "這週跑 2 次",
+                   "target": n, "progress": min(len(done_days), n), "unit": "次",
+                   "done_on": done_days[n - 1] if len(done_days) >= n else None})
+
+    # 2. 本週累積 X 公里（課表總量的八成，至少 5 公里）
+    plan_total = sum(_plan_km(plans.get(d)) for d in run_days)
+    target = max(5, round(plan_total * 0.8)) if plan_total else 10
+    cum, done_on = 0.0, None
+    for a in wk_acts:
+        cum += (a.get("distance_m") or 0) / 1000
+        if done_on is None and cum >= target:
+            done_on = a["date"]
+    quests.append({"key": "km", "icon": "run", "title": f"本週累積 {target} 公里", "target": target,
+                   "progress": round(min(cum, target), 1), "unit": "km", "done_on": done_on})
+
+    # 3. 有長跑課 → 完成一次長跑；沒有 → 好好休息一天（休息也是訓練）
+    longs = [d for d in run_days if (plans.get(d) or {}).get("kind") == "long"]
+    if longs:
+        need = max(5, round(max(_plan_km(plans.get(d)) for d in longs) * 0.9, 1))
+        best, done_on = 0.0, None
+        for a in wk_acts:
+            km = (a.get("distance_m") or 0) / 1000
+            best = max(best, km)
+            if done_on is None and km >= need:
+                done_on = a["date"]
+        quests.append({"key": "long", "icon": "flag", "title": f"完成一次 {need:g} 公里長跑", "target": need,
+                       "progress": round(min(best, need), 1), "unit": "km", "done_on": done_on})
+    else:
+        ran = {a["date"] for a in wk_acts}
+        rested = [d for d in days if d < today.isoformat() and d not in ran]
+        quests.append({"key": "rest", "icon": "moon", "title": "好好休息一天", "target": 1,
+                       "progress": 1 if rested else 0, "unit": "天", "done_on": rested[0] if rested else None})
+    for q in quests:
+        q["done"] = q["done_on"] is not None
+        q["xp"] = QUEST_XP
+    return quests
+
+
+MOOD_LINES = {
+    "proud":  ["今天的課完成了，好帥！", "照課表跑完了，我們好棒！", "今天這趟跑得漂亮！"],
+    "happy":  ["昨天跑得很開心，今天也一起加油！", "腿還熱熱的，好有精神！", "身體越來越輕盈了～"],
+    "eager":  ["今天有課表喔，什麼時候出發？", "我已經準備好了，等你換鞋！", "今天的課表在等我們～"],
+    "rest":   ["今天是休息日，一起放鬆一下。", "休息也是訓練的一部分喔。", "好好休息，明天跑更快！"],
+    "tired":  ["最近跑好多，今天讓我休息一下好嗎？", "腿有點痠…今天輕鬆就好。", "跑太多會受傷，今天先休息吧。"],
+    "bored":  ["好幾天沒出門了，好無聊…", "鞋子在門口等你喔。", "要不要去跑個輕鬆的 3 公里？"],
+    "sleep":  ["Zzz……", "（睡得很熟，跑一趟就會醒來）", "Zzz…夢到在跑步…"],
+    "hello":  ["你好！我們一起開始跑步吧！", "跑完第一趟，我就會長大喔！"],
+}
+
+
+def mood_for(acts: list[dict], plans: dict, today: date, pb_today: bool) -> dict:
+    """依最近的訓練決定夥伴今天的心情。跑太多會叫你休息，休息日也會開心，不鼓勵過度訓練。"""
+    runs = [a for a in acts if (a.get("distance_m") or 0) > 0]
+    ts = today.isoformat()
+    kind_today = (plans.get(ts) or {}).get("kind")
+    planned_today = kind_today not in RUN_KINDS_SKIP
+    ran_today = any(a["date"] == ts for a in runs)
+    last = max((a["date"] for a in runs), default=None)
+    idle = (today - date.fromisoformat(last)).days if last else None
+
+    def km(d0, d1):
+        return sum((a.get("distance_m") or 0) for a in runs if d0 <= a["date"] <= d1) / 1000
+    acute = km((today - timedelta(days=6)).isoformat(), ts)
+    chronic = km((today - timedelta(days=34)).isoformat(), (today - timedelta(days=7)).isoformat()) / 4
+    run_days_6 = len({a["date"] for a in runs if a["date"] >= (today - timedelta(days=5)).isoformat()})
+
+    if last is None:
+        key = "hello"
+    elif (chronic >= 5 and acute > chronic * 1.5) or run_days_6 >= 6:
+        key = "tired"
+    elif ran_today:
+        key = "proud" if planned_today or pb_today else "happy"
+    elif idle is not None and idle >= 7:
+        key = "sleep"
+    elif planned_today:
+        key = "eager"
+    elif idle is not None and idle >= 3:
+        key = "bored"
+    elif idle == 1:
+        key = "happy"
+    else:
+        key = "rest"
+    lines = MOOD_LINES[key]
+    return {"key": key, "line": lines[today.toordinal() % len(lines)]}
+
+
 def compute(user_id: int) -> dict:
     acts = db.q("SELECT * FROM activities WHERE user_id=? ORDER BY start_local, date", (user_id,))
-    plans = {r["date"]: json.loads(r["data"]).get("kind")
-             for r in db.q("SELECT date, data FROM plan WHERE user_id=?", (user_id,))}
+    plan_rows = {r["date"]: json.loads(r["data"]) for r in db.q("SELECT date, data FROM plan WHERE user_id=?", (user_id,))}
+    plans = {d: p.get("kind") for d, p in plan_rows.items()}
     records, rec_source = records_for(user_id, acts)
     ch = db.q1("SELECT * FROM character WHERE user_id=?", (user_id,))
     # 經驗值從「選角色那天」開始算；之前的紀錄只當 PB 基準和孵化禮
@@ -127,6 +234,20 @@ def compute(user_id: int) -> dict:
     for r in db.q("SELECT date, routine FROM strength_log WHERE user_id=?", (user_id,)):
         raw.append((r["date"], XP_STRENGTH, f"休息日{ROUTINES.get(r['routine'], {}).get('title', '肌力')}", "strength"))
 
+    # 每週任務：從孵化那週開始，每週三個，完成一個 +30，三個都完成再 +40
+    today = today_local()
+    quests_now = []
+    wk = date.fromisoformat(hatch) - timedelta(days=date.fromisoformat(hatch).weekday())
+    while wk <= today:
+        qs = weekly_quests(wk, today, acts, plan_rows, planned_done)
+        for q in qs:
+            if q["done"]:
+                raw.append((q["done_on"], QUEST_XP, f"每週任務：{q['title']}", "quest"))
+        if all(q["done"] for q in qs):
+            raw.append((max(q["done_on"] for q in qs), QUEST_ALL_XP, "每週任務全部完成", "quest"))
+        quests_now = qs
+        wk += timedelta(days=7)
+
     history_xp = sum(x for d, x, _, _ in raw if d < hatch)
     events = [e for e in raw if e[0] >= hatch]
     gift = min(HATCH_GIFT_CAP, round(history_xp * HATCH_GIFT_RATE))
@@ -142,7 +263,6 @@ def compute(user_id: int) -> dict:
     if ch and not sp:   # 舊版角色已移除 → 請使用者重選
         ch, sp = None, None
 
-    today = today_local()
     week_start = today - timedelta(days=today.weekday())
     week_km = sum((a.get("distance_m") or 0) for a in acts if a["date"] >= week_start.isoformat()) / 1000
     month_km = sum((a.get("distance_m") or 0) for a in acts if a["date"][:7] == today.isoformat()[:7]) / 1000
@@ -166,6 +286,9 @@ def compute(user_id: int) -> dict:
         "total_km": round(total_km, 1),
         "last_run": acts[-1]["date"] if acts else None,
         "hatch_date": hatch,
+        "mood": mood_for(acts, plan_rows, today, any(e[0] == today.isoformat() and e[3] == "pb" for e in events)),
+        "quests": quests_now,
+        "quest_all_xp": QUEST_ALL_XP,
         "xp_by_day": {d: sum(e[1] for e in events if e[0] == d) for d in {e[0] for e in events}},
     }
 

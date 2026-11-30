@@ -1070,3 +1070,69 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 
 /* 角色按鈕不顯示瀏覽器的選取框（打開預覽時焦點會自動落在角色上，黃框框住角色很突兀） */
 .stage .pet:focus, .stage .pet:focus-visible { outline: none; }
+
+
+/* ── 夥伴心情：對話框＋待機動作 ── */
+.stage .mood-bubble { position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%); max-width: 82%; margin: 0;
+  padding: 5px 10px 5px 8px; background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.35; display: flex; gap: 6px; align-items: center; width: max-content; }
+.stage .mood-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 8px; height: 8px; margin-left: -4px;
+  background: var(--surface); border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); }
+.mood-bubble .mf { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; background: var(--pill); color: var(--ink); font-size: .75rem; flex: none; }
+.mood-bubble.m-tired .mf, .mood-bubble.m-bored .mf, .mood-bubble.m-sleep .mf { background: var(--surface-hi); }
+.mood-bubble.m-proud .mf { background: #FFD24A; }
+.stage .zzz { position: absolute; z-index: 5; left: 58%; top: 34%; pointer-events: none; }
+.stage .zzz i { position: absolute; font-style: normal; font-weight: 800; color: #fff; text-shadow: 1px 1px 0 var(--ink); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage .mood-bubble { animation: bubble-in .5s cubic-bezier(.3, 1.5, .5, 1) both .3s; }
+  @keyframes bubble-in { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.9); } }
+  .stage .zzz i { animation: zzz 3s linear infinite; }
+  .stage .zzz i:nth-child(2) { animation-delay: 1s; font-size: 1.1em; }
+  .stage .zzz i:nth-child(3) { animation-delay: 2s; font-size: 1.3em; }
+  @keyframes zzz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(18px, -40px); } }
+  /* 睡覺：漂浮和呼吸都放慢、身體壓低一點；累了：呼吸變慢；開心：偶爾跳一下；等出門：小小原地踏步 */
+  .pet.mood-sleep .wavy, .pet.mood-sleep img { filter: saturate(.75) brightness(.9); }
+  .pet.mood-sleep .wavy, .pet.mood-sleep img, .pet.mood-sleep .rig .rp { animation-duration: 9s !important; }
+  .pet.mood-sleep .pet-orbit, .pet.mood-sleep .pet-aura { opacity: .35; }
+  .pet.mood-tired .rig .rp, .pet.mood-tired .wavy { animation-duration: 6.5s !important; }
+  .pet.mood-tired .pet-orbit { opacity: .6; }
+  .pet.mood-proud:not(.hop), .pet.mood-happy:not(.hop) { animation: joy 5s ease-in-out infinite 1.5s; }
+  @keyframes joy { 0%, 86%, 100% { translate: 0 0; } 90% { translate: 0 -10px; } 94% { translate: 0 0; } 97% { translate: 0 -4px; } }
+  .pet.mood-eager:not(.hop) { animation: eager 1.6s steps(2) infinite; }
+  @keyframes eager { 50% { translate: 0 -2px; } }
+}
+
+/* ── 每週任務 ── */
+.quests { margin-top: 12px; }
+.quests .list { margin: 0; padding: 0; list-style: none; }
+.quest-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px dashed var(--line); }
+.quest-row:first-child { border-top: 0; }
+.quest-row .qi { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--ink); background: var(--surface-hi); }
+.quest-row .qi svg { width: 18px; height: 18px; }
+.quest-row.done .qi { background: var(--pill); }
+.quest-row .qt b { display: block; font-size: .9375rem; }
+.quest-row.done .qt b { color: var(--ink-2); }
+.qbar { display: block; height: 8px; margin-top: 5px; border: 1px solid var(--ink); border-radius: 2px; background: var(--surface-hi); overflow: hidden; }
+.qbar > span { display: block; height: 100%; background: var(--c-run, #2E7D32); }
+.quest-row.done .qbar > span { background: var(--pill); }
+.quest-row .qv { font-size: .8125rem; color: var(--ink-2); white-space: nowrap; }
+.quest-row .qv b { color: var(--c-run, #2E7D32); font-size: .9375rem; }
+
+/* ── 跑完回饋：經驗值飄上來、破 PB ── */
+.stage .xp-pop { position: absolute; z-index: 6; left: 50%; bottom: 46%; transform: translateX(-50%); pointer-events: none; width: 90%; }
+.stage .xp-pop span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; padding: 3px 8px;
+  background: var(--surface); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 2px 2px 0 var(--ink); font-weight: 800; font-size: .8125rem; opacity: 0; }
+.stage .xp-pop .k-pb, .stage .xp-pop .k-first { background: #FFD24A; }
+.stage .xp-pop .k-quest { background: var(--pill); }
+.stage .pb-burst { position: absolute; z-index: 7; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 220, 90, .45), rgba(255, 220, 90, 0) 60%); }
+.stage .pb-burst b { display: inline-flex; gap: 6px; align-items: center; justify-content: center; font-size: 1.75rem; color: #fff; text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink); }
+.stage .pb-burst span { color: #fff; font-weight: 800; text-shadow: 1px 1px 0 var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .stage .xp-pop span { animation: xp-rise 2.6s ease-out forwards; animation-delay: calc(.5s + var(--i) * .55s); }
+  @keyframes xp-rise { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+    20% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70px); } }
+  .stage .pb-burst { animation: pb-in 3.4s ease-out forwards; }
+  @keyframes pb-in { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.1); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .stage .xp-pop span { opacity: 1; position: static; display: inline-block; transform: none; margin: 2px; } }
