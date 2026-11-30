@@ -1450,7 +1450,7 @@
   "1": {
    "w": 82,
    "h": 83,
-   "base": "/characters/orc/rig/1_base.png?v=c2702774",
+   "base": "/characters/orc/rig/1_base.png?v=9fecc585",
    "parts": [
     {
      "name": "head",
@@ -1465,18 +1465,18 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/1_weapon.png?v=831bc912",
-     "x": 46,
+     "file": "/characters/orc/rig/1_weapon.png?v=70309574",
+     "x": 44,
      "y": 18,
-     "w": 26,
-     "h": 34,
+     "w": 28,
+     "h": 42,
      "px": 47,
-     "py": 50,
+     "py": 54,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/1_torso.png?v=be84c966",
+     "file": "/characters/orc/rig/1_torso.png?v=eb837d42",
      "x": 8,
      "y": 38,
      "w": 42,
@@ -1490,7 +1490,7 @@
   "2": {
    "w": 118,
    "h": 107,
-   "base": "/characters/orc/rig/2_base.png?v=bba6bc55",
+   "base": "/characters/orc/rig/2_base.png?v=1d630722",
    "parts": [
     {
      "name": "head",
@@ -1505,18 +1505,18 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/2_weapon.png?v=0a43001e",
-     "x": 72,
+     "file": "/characters/orc/rig/2_weapon.png?v=0f0cffd9",
+     "x": 60,
      "y": 37,
-     "w": 40,
-     "h": 35,
-     "px": 73,
-     "py": 62,
+     "w": 52,
+     "h": 37,
+     "px": 64,
+     "py": 64,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/2_torso.png?v=56959515",
+     "file": "/characters/orc/rig/2_torso.png?v=978b4145",
      "x": 12,
      "y": 42,
      "w": 60,
@@ -1530,7 +1530,7 @@
   "3": {
    "w": 150,
    "h": 124,
-   "base": "/characters/orc/rig/3_base.png?v=be40c728",
+   "base": "/characters/orc/rig/3_base.png?v=fad880db",
    "parts": [
     {
      "name": "head",
@@ -1545,21 +1545,21 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/3_weapon.png?v=b015d533",
-     "x": 100,
-     "y": 43,
-     "w": 47,
-     "h": 46,
-     "px": 100,
-     "py": 72,
+     "file": "/characters/orc/rig/3_weapon.png?v=fa9a1387",
+     "x": 82,
+     "y": 40,
+     "w": 65,
+     "h": 54,
+     "px": 86,
+     "py": 74,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/3_torso.png?v=aca291c1",
+     "file": "/characters/orc/rig/3_torso.png?v=64bf0d3f",
      "x": 14,
      "y": 42,
-     "w": 86,
+     "w": 68,
      "h": 48,
      "px": 60,
      "py": 90,
@@ -1621,7 +1621,7 @@
   "5": {
    "w": 182,
    "h": 156,
-   "base": "/characters/orc/rig/5_base.png?v=9dc89e3d",
+   "base": "/characters/orc/rig/5_base.png?v=714f158f",
    "parts": [
     {
      "name": "head",
@@ -1636,18 +1636,18 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/5_weapon.png?v=63c4d9cb",
-     "x": 118,
+     "file": "/characters/orc/rig/5_weapon.png?v=04e51950",
+     "x": 114,
      "y": 1,
-     "w": 60,
-     "h": 91,
-     "px": 124,
-     "py": 90,
+     "w": 64,
+     "h": 107,
+     "px": 120,
+     "py": 98,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/5_torso.png?v=d503113e",
+     "file": "/characters/orc/rig/5_torso.png?v=4b872532",
      "x": 20,
      "y": 58,
      "w": 98,
@@ -1743,7 +1743,7 @@
   "3": {
    "w": 95,
    "h": 117,
-   "base": "/characters/goblin/rig/3_base.png?v=5ac1d0ba",
+   "base": "/characters/goblin/rig/3_base.png?v=c7d134f8",
    "parts": [
     {
      "name": "head",
@@ -1758,21 +1758,21 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/3_weapon.png?v=1391a232",
-     "x": 66,
-     "y": 48,
-     "w": 25,
-     "h": 30,
-     "px": 66,
-     "py": 64,
+     "file": "/characters/goblin/rig/3_weapon.png?v=dcc09fd8",
+     "x": 56,
+     "y": 44,
+     "w": 35,
+     "h": 36,
+     "px": 60,
+     "py": 66,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/3_torso.png?v=d7a5149f",
+     "file": "/characters/goblin/rig/3_torso.png?v=3d66f52f",
      "x": 8,
      "y": 42,
-     "w": 58,
+     "w": 56,
      "h": 40,
      "px": 36,
      "py": 82,
@@ -1783,7 +1783,7 @@
   "4": {
    "w": 101,
    "h": 126,
-   "base": "/characters/goblin/rig/4_base.png?v=861d4f86",
+   "base": "/characters/goblin/rig/4_base.png?v=d7483ca2",
    "parts": [
     {
      "name": "head",
@@ -1798,21 +1798,21 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/4_weapon.png?v=0283fbf0",
-     "x": 70,
-     "y": 49,
-     "w": 30,
-     "h": 33,
-     "px": 70,
-     "py": 66,
+     "file": "/characters/goblin/rig/4_weapon.png?v=d9272908",
+     "x": 58,
+     "y": 44,
+     "w": 42,
+     "h": 40,
+     "px": 62,
+     "py": 68,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/4_torso.png?v=b46ead78",
+     "file": "/characters/goblin/rig/4_torso.png?v=f5c73435",
      "x": 8,
      "y": 42,
-     "w": 62,
+     "w": 55,
      "h": 44,
      "px": 36,
      "py": 86,
@@ -1927,15 +1927,15 @@
   "2": {
    "w": 90,
    "h": 105,
-   "base": "/characters/paladin/rig/2_base.png?v=d2352055",
+   "base": "/characters/paladin/rig/2_base.png?v=ae781750",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/2_weapon.png?v=a6e0dea8",
+     "file": "/characters/paladin/rig/2_weapon.png?v=bf235e5a",
      "x": 50,
-     "y": 10,
+     "y": 4,
      "w": 40,
-     "h": 56,
+     "h": 62,
      "px": 56,
      "py": 58,
      "motion": "swing"
@@ -1967,22 +1967,22 @@
   "3": {
    "w": 109,
    "h": 113,
-   "base": "/characters/paladin/rig/3_base.png?v=33fabde1",
+   "base": "/characters/paladin/rig/3_base.png?v=2e6d3eda",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/3_weapon.png?v=17da7b29",
-     "x": 50,
+     "file": "/characters/paladin/rig/3_weapon.png?v=8fa56055",
+     "x": 44,
      "y": 8,
-     "w": 58,
-     "h": 62,
-     "px": 56,
-     "py": 62,
+     "w": 64,
+     "h": 64,
+     "px": 50,
+     "py": 64,
      "motion": "swing"
     },
     {
      "name": "head",
-     "file": "/characters/paladin/rig/3_head.png?v=9a7c3703",
+     "file": "/characters/paladin/rig/3_head.png?v=2f594fca",
      "x": 34,
      "y": 2,
      "w": 22,
@@ -1993,10 +1993,10 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/3_torso.png?v=f35ec92f",
+     "file": "/characters/paladin/rig/3_torso.png?v=aa0fb74c",
      "x": 18,
      "y": 34,
-     "w": 32,
+     "w": 26,
      "h": 36,
      "px": 34,
      "py": 70,
@@ -2007,17 +2007,17 @@
   "4": {
    "w": 135,
    "h": 124,
-   "base": "/characters/paladin/rig/4_base.png?v=a1d4d7f0",
+   "base": "/characters/paladin/rig/4_base.png?v=8f6b3fed",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/4_weapon.png?v=a0f7141c",
-     "x": 84,
+     "file": "/characters/paladin/rig/4_weapon.png?v=b3b3987e",
+     "x": 70,
      "y": 62,
-     "w": 51,
-     "h": 46,
-     "px": 88,
-     "py": 72,
+     "w": 65,
+     "h": 48,
+     "px": 78,
+     "py": 74,
      "motion": "swing"
     },
     {
@@ -2044,12 +2044,12 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/4_torso.png?v=dde77d83",
+     "file": "/characters/paladin/rig/4_torso.png?v=f2723497",
      "x": 40,
      "y": 46,
-     "w": 44,
+     "w": 30,
      "h": 32,
-     "px": 62,
+     "px": 58,
      "py": 78,
      "motion": "breath"
     }
