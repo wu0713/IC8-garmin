@@ -564,11 +564,11 @@
   "3": {
    "w": 176,
    "h": 165,
-   "base": "/characters/beast_tamer/rig/3_base.png?v=f25fc614",
+   "base": "/characters/beast_tamer/rig/3_base.png?v=0527c54a",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/beast_tamer/rig/3_head.png?v=c3b44262",
+     "file": "/characters/beast_tamer/rig/3_head.png?v=1dc51857",
      "x": 58,
      "y": 37,
      "w": 32,
@@ -579,7 +579,7 @@
     },
     {
      "name": "mane",
-     "file": "/characters/beast_tamer/rig/3_mane.png?v=b8945b83",
+     "file": "/characters/beast_tamer/rig/3_mane.png?v=6bc6bc7b",
      "x": 98,
      "y": 60,
      "w": 59,
@@ -590,7 +590,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/beast_tamer/rig/3_torso.png?v=dc78e495",
+     "file": "/characters/beast_tamer/rig/3_torso.png?v=40233d2f",
      "x": 40,
      "y": 68,
      "w": 55,

@@ -210,6 +210,24 @@ def draw_panther_head(a, mask, x, y, s=1.0):
     return a, mask
 
 
+def draw_shapes(a, mask, polys=(), fill_holes=(), fill_color=(40, 44, 66)):
+    """補畫被棋盤格吃掉的身體：polys 是多邊形（點列、顏色），fill_holes 把框內只剩外框的空心部位填滿。"""
+    from PIL import ImageDraw
+    H, W = mask.shape
+    for x0, y0, x1, y1 in fill_holes:
+        sub = mask[y0:y1, x0:x1]
+        filled = ndimage.binary_fill_holes(ndimage.binary_closing(sub, np.ones((3, 3)), iterations=2))
+        new = filled & ~sub
+        a[y0:y1, x0:x1][new] = (*fill_color, 255)
+        mask[y0:y1, x0:x1] |= new
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    for pts, col in polys:
+        d.polygon([tuple(p) for p in pts], fill=tuple(col) + ((255,) if len(col) == 3 else ()))
+    a2 = np.array(lay); on = a2[..., 3] > 0
+    a[on] = a2[on]; mask |= on
+    return a, mask
+
+
 def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     """把某段色相（0–360 度）整段轉到別的顏色，例如粉紅轉成紫紅；金髮、膚色不在範圍內就不動。"""
     hsv = np.array(img.convert("HSV")).astype(int)
@@ -221,7 +239,7 @@ def shift_hue(img, lo, hi, by, darken=1.0, min_sat=40):
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
-def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None, paint=None, head=None):
+def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debris=False, aura=None, min_bit=8, tint=None, smooth=None, outside=None, recolor=None, peel=8, blobs=False, patch=None, flip=False, erase=None, fire=None, dyes=None, paint=None, head=None, shapes=None):
     im = Image.open(path).convert("RGBA")
     a = np.array(im)
     mask = a[..., 3] > 0
@@ -282,6 +300,8 @@ def polish(path, colors=96, sat=1.12, contrast=1.06, holes=False, hue=None, debr
         for x0, y0, x1, y1 in erase:
             box = np.zeros_like(mask); box[y0:y1, x0:x1] = True
             mask &= ~(box & grey)
+    if shapes:                                     # 補畫被棋盤格吃掉的腳
+        a, mask = draw_shapes(a, mask, **shapes)
     if head:                                       # 重畫被棋盤格吃掉的頭
         a, mask = draw_panther_head(a, mask, **head)
     for pt in patch or []:                         # 補畫被去背吃掉的部位，例如白色帽沿
@@ -418,7 +438,10 @@ TUNE = {
     # 馴獸師：原圖滿是棋盤格細線殘渣；第 5 階段背後的紫色星空混了棋盤格，整片挖掉改用程式畫光暈
     # 第 2 階段：白色帽沿當初被當成背景去掉了，依輪廓補畫回來
     "beast_tamer": {"sat": 1.15, "contrast": 1.08, "debris": True, "min_bit": 24,
-                    "stages": {3: {"erase": [(138, 84, 174, 122)], "head": {"x": 139, "y": 92, "s": 1.45}, "fire": {"box": (94, 48, 160, 97), "base": 95, "tongues": [(103, 16, 4), (112, 27, 6), (122, 35, 7), (131, 25, 6), (139, 29, 6), (147, 18, 5), (153, 11, 3)], "lean": 0.35}},
+                    "stages": {3: {"erase": [(138, 84, 174, 122)], "shapes": {"fill_holes": [(110, 132, 140, 163)], "polys": [
+                            ([(139, 110), (157, 110), (156, 118), (151, 128), (147, 138), (141, 137), (138, 124)], (40, 44, 66)),   # 胸口：頭接到斜伸的前腳
+                            ([(146, 114), (152, 114), (148, 126), (145, 133), (143, 132), (144, 124)], (66, 72, 100))]},           # 胸口受光                          # 腳掌
+                         "head": {"x": 139, "y": 92, "s": 1.45}, "fire": {"box": (94, 48, 160, 97), "base": 95, "tongues": [(103, 16, 4), (112, 27, 6), (122, 35, 7), (131, 25, 6), (139, 29, 6), (147, 18, 5), (153, 11, 3)], "lean": 0.35}},
                                2: {"patch": [{"ellipse": (70, 21, 18, 6.5), "color": (226, 220, 204), "shade": (176, 166, 148),
                                               "overwrite": True, "keep": [(64, 13, 77, 27)]}]},
                                5: {"aura": {"hue": (150, 300), "boxes": [(0, 45, 51, 122), (51, 34, 57, 94), (118, 12, 200, 62), (122, 62, 192, 74), (88, 14, 118, 30)]}}}},
