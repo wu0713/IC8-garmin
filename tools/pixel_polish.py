@@ -163,15 +163,22 @@ def drop_grey_blobs(a, mask, grey_ratio=0.7, fill=0.6):
     return mask
 
 
-def dye(img, lo, hi, to, max_val=170, min_sat=45, lift=1.35, sat=1.0):
+def dye(img, lo, hi, to, max_val=170, min_sat=45, lift=1.35, sat=1.0, min_val=0, protect=(), set_sat=None, vmap=None):
     """只把「暗、又有顏色」的部分染成別的顏色（例如紫紅和服染成金色）；亮的尾巴、頭髮、皮膚不動。"""
     hsv = np.array(img.convert("HSV")).astype(float)
     h = hsv[..., 0] * 360 / 256
     sel = ((h >= lo) | (h < hi)) if lo > hi else ((h >= lo) & (h < hi))
-    sel &= (hsv[..., 1] >= min_sat) & (hsv[..., 2] <= max_val)
+    sel &= (hsv[..., 1] >= min_sat) & (hsv[..., 2] <= max_val) & (hsv[..., 2] >= min_val)
+    for x0, y0, x1, y1 in protect:
+        sel[y0:y1, x0:x1] = False
     hsv[..., 0] = np.where(sel, to * 256 / 360, hsv[..., 0])
-    hsv[..., 1] = np.where(sel, (hsv[..., 1] * sat).clip(0, 255), hsv[..., 1])
-    hsv[..., 2] = np.where(sel, (hsv[..., 2] * lift).clip(0, 255), hsv[..., 2])
+    hsv[..., 1] = np.where(sel, (hsv[..., 1] * sat).clip(0, 255) if set_sat is None else set_sat, hsv[..., 1])
+    if vmap:                                       # 亮度重新對應到新的範圍，保留明暗層次（淺粉紅 → 深藍紫）
+        lo_in, hi_in, lo_out, hi_out = vmap
+        v = (hsv[..., 2] - lo_in) / max(hi_in - lo_in, 1)
+        hsv[..., 2] = np.where(sel, (lo_out + v.clip(0, 1) * (hi_out - lo_out)), hsv[..., 2])
+    else:
+        hsv[..., 2] = np.where(sel, (hsv[..., 2] * lift).clip(0, 255), hsv[..., 2])
     return Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
 
 
@@ -354,9 +361,14 @@ TUNE = {
     "sea_dragon": {"sat": 1.15, "contrast": 1.08, "min_bit": 30, "peel": 2, "blobs": True},
     "flame_dragon": {"sat": 1.15, "contrast": 1.08, "min_bit": 30, "blobs": True},
     # 和服的紅、紫、金更華麗。第 5 階段換新外觀：改用第 4 階段的造型（衣服露出程度跟第 4 階段一樣），
-    # 紫紅和服染成深紫色、粉紅尾巴保留，跟第 4 階段區分
+    # 深藍紫尾巴、金色和服、白髮，配紫色狐火，跟第 4 階段區分
     "fox_spirit": {"sat": 1.25, "contrast": 1.08, "stages": {
-        5: {"source": 4, "dyes": [{"lo": 290, "hi": 25, "to": 275, "lift": 1.25, "sat": 1.15, "max_val": 175}]}}},
+        5: {"source": 4, "dyes": [
+            {"lo": 300, "hi": 8, "to": 46, "lift": 1.6, "sat": 1.1, "max_val": 170, "min_val": 55},          # 和服、絲襪 → 金色
+            {"lo": 312, "hi": 360, "to": 250, "set_sat": 150, "min_val": 150, "max_val": 255, "min_sat": 0,  # 粉紅尾巴 → 深藍紫（頭髮保留白色）
+             "protect": [(70, 0, 104, 62)], "vmap": (150, 255, 45, 175)},
+            {"lo": 0, "hi": 360, "to": 250, "set_sat": 90, "min_val": 225, "max_val": 256, "min_sat": 0,     # 尾巴上剩下的白色亮點
+             "protect": [(62, 0, 112, 150)], "vmap": (225, 255, 150, 190)}]}}},
     # 魅魔：跟九尾狐的粉紅分開 → 粉紅轉成深紫紅、整體暗一點；翅膀和魔力圈裡夾著背景棋盤格
     "succubus": {"sat": 1.2, "contrast": 1.12, "holes": True, "hue": [(296, 8, -30, 0.84)]},
     # 馴獸師：原圖滿是棋盤格細線殘渣；第 5 階段背後的紫色星空混了棋盤格，整片挖掉改用程式畫光暈
