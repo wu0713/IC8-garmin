@@ -20,6 +20,13 @@ function menuGroup(title, items) {
 async function viewMe() {
   const [g, lb, amb] = await Promise.all([api("/api/game"), api("/api/leaderboard"), api("/api/ambient").catch(() => null)]);
   const ambient = ambientNow(amb);
+  // 測試用：網址加 ?trait=gym,2,run 可以直接看某個運動型態（型態、強度、副型態）
+  const tq = new URLSearchParams(location.search).get("trait");
+  if (tq) {
+    const [k, lv, sub] = tq.split(",");
+    const N = { run: "跑步型", gym: "健身型", swim: "游泳型", bike: "單車型", tri: "鐵人型" }, SN = { run: "跑步", gym: "健身", swim: "游泳", bike: "單車" };
+    if (N[k]) g.trait = { key: k, name: N[k], level: +lv || 3, sub: sub || null, sub_name: SN[sub] || null, summary: "（測試預覽）" };
+  }
   const sort = S.lbSort || "week_km";
   lb.sort((a, b) => b[sort] - a[sort] || b.xp - a.xp);
   let hero;
@@ -33,11 +40,12 @@ async function viewMe() {
     const sp = species(g.character.species);
     const nextLv = g.next_stage_level;
     hero = `<section class="hero" aria-labelledby="pet">
-      <div class="stage ${sceneCls(sp.id)} ${ambientCls(sp.id, ambient)}" data-scene="${sp.id}">${petScene(sp.id)}${ambientLayers(sp.id, ambient)}${moodBubble(g, ambient)}<button class="pet s${g.stage} ${petCls(sp.id, g.stage)} mood-${g.mood?.key || "rest"}" id="pet-btn" data-sp="${sp.id}" style="${petSpark(sp.id) ? `--spark:${petSpark(sp.id)}` : ""}" aria-label="跟${esc(g.character.nickname)}互動">
+      <div class="stage ${sceneCls(sp.id)} ${ambientCls(sp.id, ambient)} ${traitCls(g.trait)}" data-scene="${sp.id}">${petScene(sp.id)}${ambientLayers(sp.id, ambient)}${traitLayers(g.trait)}${moodBubble(g, ambient)}<button class="pet s${g.stage} ${petCls(sp.id, g.stage)} mood-${g.mood?.key || "rest"}" id="pet-btn" data-sp="${sp.id}" style="${petSpark(sp.id) ? `--spark:${petSpark(sp.id)}` : ""}" aria-label="跟${esc(g.character.nickname)}互動">
         ${petFx(sp.id, g.stage)}<span class="pet-fx" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${petSprite(sp.id, g.stage, 180)}<span class="pet-shadow"></span></button>${petFront(sp.id)}</div>
       <div class="hero-info">
         <p class="sp">${esc(sp.name)}，第 ${g.stage + 1} 階段「${esc(g.character.stage_name)}」</p>
         <h2 id="pet">${esc(g.character.nickname)}</h2>
+        ${g.trait ? `<p class="trait-chip t-${g.trait.key}">${ico(TRAIT_ICON[g.trait.key])}<b>${esc(g.trait.name)}</b><span class="lvdots" aria-label="強度 ${g.trait.level} 級">${"●".repeat(g.trait.level)}${"○".repeat(3 - g.trait.level)}</span><span class="muted">${esc(g.trait.summary)}${g.trait.sub_name ? `，帶一點${esc(g.trait.sub_name)}` : ""}</span></p>` : ""}
         <p class="lv">Lv <b class="num">${g.level}</b><span class="muted">${nextLv ? `Lv ${nextLv} 進化成「${esc(sp.stages[g.stage + 1].name)}」` : "已經是最終型態"}</span></p>
         ${xpLine(g)}
         <div class="evo" aria-label="成長階段">${sp.stages.map((st, i) => `<div class="${i > g.stage ? "lock" : ""} ${i === g.stage ? "cur" : ""}">
@@ -93,6 +101,9 @@ async function viewMe() {
   if (pet) pet.onclick = () => {
     pet.classList.remove("hop", "react"); void pet.offsetWidth; pet.classList.add("hop");
     if (pet.querySelector(".pet-orbit, .rig")) { pet.classList.add("react"); clearTimeout(pet._r); pet._r = setTimeout(() => pet.classList.remove("react"), 1300); }
+    // 運動型態的點擊反應（衝刺、衝擊波、水花、緞帶加速、鐵人三段連續技）
+    const st = pet.closest(".stage");
+    if (st && g.trait) { st.classList.remove("tr-hit"); void st.offsetWidth; st.classList.add("tr-hit"); clearTimeout(st._t); st._t = setTimeout(() => st.classList.remove("tr-hit"), 1800); }
   };
   if (g.character) celebrate(g);
 }

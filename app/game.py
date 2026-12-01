@@ -135,6 +135,42 @@ def weekly_quests(week_start: date, today: date, acts: list[dict], plans: dict, 
     return quests
 
 
+SPORT_NAMES = {"run": "跑步", "gym": "健身", "swim": "游泳", "bike": "單車"}
+TRAIT_NAMES = {"run": "跑步型", "gym": "健身型", "swim": "游泳型", "bike": "單車型", "tri": "鐵人型"}
+
+
+def sport_trait(runs: list[dict], cross: list[dict], today: date, weeks: int = 6) -> dict | None:
+    """依近 6 週各項運動的時數，決定夥伴的運動型態：主型態（最多的那項）、副型態（第二多且佔 15% 以上）、
+    強度 1~3 級（主型態佔比 <45% / <70% / 以上）。游泳、單車、跑步三項都佔 15% 以上 → 鐵人型。"""
+    since = (today - timedelta(days=weeks * 7)).isoformat()
+    hours = {k: 0.0 for k in SPORT_NAMES}
+    for a in runs:
+        if a["date"] >= since:
+            hours["run"] += (a.get("duration_s") or 0) / 3600
+    for c in cross:
+        g = c.get("sport_group")
+        if c["date"] >= since and g in hours:
+            hours[g] += (c.get("duration_s") or 0) / 3600
+    total = sum(hours.values())
+    if total < 1:                                   # 6 週不到 1 小時，還看不出型態
+        return None
+    share = {k: v / total for k, v in hours.items()}
+    order = sorted(share, key=share.get, reverse=True)
+    if all(share[k] >= 0.15 for k in ("swim", "bike", "run")):
+        key, top, sub = "tri", share["swim"] + share["bike"] + share["run"], None
+    else:
+        key, top = order[0], share[order[0]]
+        sub = order[1] if share[order[1]] >= 0.15 else None
+    level = 1 if top < 0.45 else 2 if top < 0.7 else 3
+    if key == "tri":
+        level = 3 if min(share["swim"], share["bike"], share["run"]) >= 0.25 else 2
+    parts = [f"{SPORT_NAMES[k]} {round(share[k] * 100)}%" for k in order if share[k] >= 0.05]
+    return {"key": key, "name": TRAIT_NAMES[key], "level": level, "sub": sub,
+            "sub_name": SPORT_NAMES.get(sub) if sub else None,
+            "shares": {k: round(v, 3) for k, v in share.items()}, "hours": round(total, 1),
+            "summary": f"近 {weeks} 週：" + "、".join(parts)}
+
+
 MOOD_LINES = {
     "proud":  ["今天的課完成了，好帥！", "照課表跑完了，我們好棒！", "今天這趟跑得漂亮！"],
     "happy":  ["昨天跑得很開心，今天也一起加油！", "腿還熱熱的，好有精神！", "身體越來越輕盈了～"],
@@ -286,6 +322,7 @@ def compute(user_id: int) -> dict:
         "total_km": round(total_km, 1),
         "last_run": acts[-1]["date"] if acts else None,
         "hatch_date": hatch,
+        "trait": sport_trait(acts, [dict(r) for r in db.q("SELECT date, sport_group, duration_s FROM cross_activities WHERE user_id=?", (user_id,))], today),
         "mood": mood_for(acts, plan_rows, today, any(e[0] == today.isoformat() and e[3] == "pb" for e in events)),
         "quests": quests_now,
         "quest_all_xp": QUEST_ALL_XP,

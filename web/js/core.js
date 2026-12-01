@@ -118,6 +118,9 @@ const ICON = {
   shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
+  dumbbell: '<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',
+  drop: '<path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/>',
+  triad: '<circle cx="7" cy="9" r="3.2"/><circle cx="17" cy="9" r="3.2"/><circle cx="12" cy="17" r="3.2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
   share: '<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
@@ -527,6 +530,34 @@ function ambientLayers(id, a) {
       `<i style="left:${(i * 41) % 100}%;--d:${5 + (i % 5) * 1.3}s;--w:${-(i * 0.7).toFixed(1)}s"></i>`).join("")}</span>`;
   return s;
 }
+// 運動型態：依近 6 週最常做的運動，夥伴身上長出不同的特效（不改角色本身的圖）
+// 主型態 + 副型態（淡淡一點）+ 強度 1~3 級；點擊時各型態有自己的反應
+const T_SPLASH = `<span class="tr splash">${[[-40, -30], [-24, -48], [-8, -58], [10, -56], [26, -46], [40, -26], [-32, -10], [34, -8]]
+  .map(([x, y]) => `<i style="--dx:${x}px;--dy:${y}px"></i>`).join("")}</span>`;
+const tBubbles = (n, seed = 0) => `<span class="tr bub">${Array.from({ length: n }, (_, i) =>
+  `<i style="left:${22 + ((i * 29 + seed) % 56)}%;--d:${(2.6 + (i % 4) * 0.5).toFixed(1)}s;--w:${(-i * 0.45).toFixed(2)}s;--s:${5 + (i % 3) * 2}px"></i>`).join("")}</span>`;
+const tRibbons = (all = true) => `<span class="tr ribbons"><svg viewBox="0 0 100 100" preserveAspectRatio="none">
+  <path d="M5,70 C25,95 75,95 95,70 C80,30 20,30 5,70" class="a"/>${all ? `<path d="M10,55 C30,85 70,85 90,55 C75,20 25,20 10,55" class="b"/>
+  <path d="M2,85 C30,105 70,105 98,85" class="c"/>` : ""}</svg></span>`;
+const TRAIT_LAYERS = {
+  run: () => `<span class="tr lines"></span>`,
+  gym: () => `<span class="tr power"></span><span class="tr shock"></span>`,
+  swim: () => `<span class="tr ripple"></span>${tBubbles(12)}${T_SPLASH}`,
+  bike: () => tRibbons(true),
+  tri: () => `<span class="tr triglow"></span>${T_SPLASH}<span class="tr gust"></span><span class="tr lines2"></span>`,
+};
+const TRAIT_SUB = {
+  run: () => `<span class="tr lines sub"></span>`,
+  gym: () => `<span class="tr power sub"></span>`,
+  swim: () => tBubbles(5, 7).replace('class="tr bub"', 'class="tr bub sub"'),
+  bike: () => tRibbons(false).replace('class="tr ribbons"', 'class="tr ribbons sub"'),
+};
+function traitCls(t) { return t ? `tr-${t.key} tr-lv${t.level}` : ""; }
+function traitLayers(t) {
+  if (!t) return "";
+  return (TRAIT_LAYERS[t.key]?.() || "") + (t.sub ? TRAIT_SUB[t.sub]?.() || "" : "");
+}
+const TRAIT_ICON = { run: "run", gym: "dumbbell", swim: "drop", bike: "bike", tri: "triad" };
 function petScene(id) {
   const f = PET_SCENE[id];
   return f ? `<span class="scene scene-${id}" aria-hidden="true">${f()}</span>` : "";

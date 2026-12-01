@@ -72,3 +72,31 @@ def test_ambient_weather_codes():
     assert ambient.classify(63) == "rain" and ambient.classify(95) == "rain"
     assert ambient.classify(73) == "snow"
     assert ambient.classify(0) == "clear" and ambient.classify(None) == "clear"
+
+
+def _h(d, hours, group=None):
+    r = {"date": d.isoformat(), "duration_s": hours * 3600}
+    if group:
+        r["sport_group"] = group
+    return r
+
+
+def test_trait_run_dominant_with_gym_sub():
+    runs = [_h(MON - timedelta(days=i), 1) for i in range(1, 15)]          # 14 小時跑步
+    cross = [_h(MON - timedelta(days=i), 1, "gym") for i in range(1, 5)]   # 4 小時健身
+    t = game.sport_trait(runs, cross, MON)
+    assert t["key"] == "run" and t["level"] == 3 and t["sub"] == "gym"     # 78%、22%
+
+
+def test_trait_triathlon_needs_all_three():
+    runs = [_h(MON - timedelta(days=i), 1) for i in range(1, 5)]
+    cross = [_h(MON - timedelta(days=i), 1, "swim") for i in range(1, 4)] + [_h(MON - timedelta(days=i), 1, "bike") for i in range(1, 4)]
+    assert game.sport_trait(runs, cross, MON)["key"] == "tri"
+    # 沒有游泳就不是鐵人
+    assert game.sport_trait(runs, [c for c in cross if c["sport_group"] == "bike"], MON)["key"] == "run"
+
+
+def test_trait_needs_enough_data_and_ignores_old():
+    assert game.sport_trait([_h(MON, 0.5)], [], MON) is None
+    old = [_h(MON - timedelta(days=60), 10)]
+    assert game.sport_trait(old, [_h(MON - timedelta(days=2), 2, "swim")], MON)["key"] == "swim"
