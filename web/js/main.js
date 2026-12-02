@@ -12,6 +12,7 @@ route(/^#\/season$/, viewSeason, "activity");
 route(/^#\/analysis$/, viewAnalysis, "analysis");
 route(/^#\/me$/, viewMe, "me");
 route(/^#\/me\/partner$/, viewPartner, "me");
+route(/^#\/me\/badges$/, viewBadges, "me");
 route(/^#\/me\/pick$/, viewPick, "me");
 route(/^#\/me\/settings$/, viewSettings, "me");
 route(/^#\/me\/health$/, viewHealth, "me");

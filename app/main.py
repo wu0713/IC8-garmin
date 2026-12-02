@@ -975,6 +975,27 @@ def get_health(user=Depends(auth.current_user)):
     return views.health_ranges(user["id"])
 
 
+@app.get("/api/badges")
+def get_badges(user=Depends(auth.current_user)):
+    from . import badges
+    return badges.compute(user["id"])
+
+
+@app.put("/api/title")
+def put_title(body: dict, user=Depends(auth.current_user)):
+    """選一個已解鎖的徽章當稱號（掛在夥伴名字上、排行榜看得到）；id 給空值就是不掛稱號"""
+    from . import badges
+    tid = body.get("id") or None
+    if tid:
+        r = badges.compute(user["id"], weather=tid == "rain")
+        if not any(b["id"] == tid and b["unlocked"] for b in r["badges"]):
+            raise HTTPException(400, "這個稱號還沒解鎖")
+    prefs = db.get_prefs(user["id"])
+    prefs["title"] = tid
+    db.save_prefs(user["id"], prefs)
+    return {"title": tid, "title_name": badges.BY_ID[tid][2] if tid else None}
+
+
 @app.get("/api/leaderboard")
 def get_leaderboard(user=Depends(auth.current_user)):
     rows = game.leaderboard()
