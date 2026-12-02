@@ -48,7 +48,7 @@ async function viewMe() {
         ${petFx(sp.id, g.stage)}<span class="pet-fx" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${petSprite(sp.id, g.stage, 180)}<span class="pet-shadow"></span></button>${petFront(sp.id)}</div>
       <div class="hero-info">
         <p class="sp">${esc(sp.name)}，第 ${g.stage + 1} 階段「${esc(g.character.stage_name)}」</p>
-        ${g.title ? `<button class="title-chip" data-go="#/me/badges" aria-label="稱號：${esc(g.title.name)}，看成就牆">《${esc(g.title.name)}》</button>` : ""}
+        ${g.title ? `<button class="title-chip ${g.title.hidden ? "rb" : ""}" data-go="#/me/badges" aria-label="稱號：${esc(g.title.name)}，看成就牆">《${esc(g.title.name)}》</button>` : ""}
         <h2 id="pet">${esc(g.character.nickname)}</h2>
         ${g.trait ? `<p class="trait-chip t-${g.trait.key}">${ico(TRAIT_ICON[g.trait.key])}<b>${esc(g.trait.name)}</b><span class="lvdots" aria-label="強度 ${g.trait.level} 級">${"●".repeat(g.trait.level)}${"○".repeat(3 - g.trait.level)}</span><span class="muted">${esc(g.trait.summary)}${g.trait.sub_name ? `，帶一點${esc(g.trait.sub_name)}` : ""}</span></p>` : ""}
         <p class="lv">Lv <b class="num">${g.level}</b><span class="muted">${nextLv ? `Lv ${nextLv} 進化成「${esc(sp.stages[g.stage + 1].name)}」` : "已經是最終型態"}</span></p>
@@ -70,7 +70,7 @@ async function viewMe() {
         ${lb.map((p, i) => `<div class="row ${p.me ? "me" : ""}" style="cursor:default">
           <span class="rank num">${i + 1}</span>
           <span>${p.character ? charThumb(p.character.species, p.stage) : `<span class="ri">${ico("paw")}</span>`}</span>
-          <span><b>${esc(p.name)}</b>${p.title ? `<em class="lb-title">《${esc(p.title)}》</em>` : ""}<small>${p.character ? `${esc(p.character.nickname)}，Lv ${p.level}` : "還沒選夥伴"}</small></span>
+          <span><b>${esc(p.name)}</b>${p.title ? `<em class="lb-title ${p.title_hidden ? "rb" : ""}">《${esc(p.title)}》</em>` : ""}<small>${p.character ? `${esc(p.character.nickname)}，Lv ${p.level}` : "還沒選夥伴"}</small></span>
           <span class="rv"><b class="num">${sort === "xp" ? `Lv ${p.level}` : fmt(p[sort], 1)}</b>${sort === "xp" ? "" : " km"}</span></div>`).join("") || `<p class="muted" style="padding:12px">還沒有人上榜。</p>`}
       </div>
       ${lb.length < 2 ? `<p class="muted" style="margin-top:6px">把網址和邀請碼傳給朋友，他們註冊後就會出現在這裡。</p>` : ""}
@@ -136,7 +136,9 @@ async function viewMe() {
 // 稱號與成就牆
 const TIER = ["", "銅", "銀", "金"];
 function medal(b, big = false) {
-  return `<span class="medal t${b.tier} ${b.unlocked ? "" : "lock"} ${big ? "big" : ""}" aria-hidden="true">${ico(b.icon)}</span>`;
+  // 隱藏稱號解鎖後是彩虹獎牌，不分銅銀金
+  const tier = b.hidden ? "rb" : `t${b.tier}`;
+  return `<span class="medal ${tier} ${b.unlocked ? "" : "lock"} ${big ? "big" : ""}" aria-hidden="true">${b.hidden && b.unlocked ? '<i class="spk"></i><i class="spk"></i><i class="spk"></i>' : ""}${ico(b.icon)}</span>`;
 }
 async function viewBadges() {
   const r = await api("/api/badges");
@@ -148,7 +150,7 @@ async function viewBadges() {
       <p class="muted">已解鎖</p><p class="num"><b>${r.unlocked}</b> / ${r.total}</p>
       <p class="muted" style="margin:-4px 0 8px">其中隱藏稱號 ${r.hidden_unlocked} / ${r.hidden_total}</p>
       <div class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.total}" aria-valuenow="${r.unlocked}" aria-label="成就進度"><span style="width:${(r.unlocked / r.total) * 100}%"></span></div>
-      <p style="margin-top:10px">目前稱號：${r.title_name ? `<b class="title-chip static">《${esc(r.title_name)}》</b>` : `<span class="muted">還沒掛稱號，點一個已解鎖的徽章就能掛上</span>`}</p>
+      <p style="margin-top:10px">目前稱號：${r.title_name ? `<b class="title-chip static ${r.badges.find((b) => b.id === r.title)?.hidden ? "rb" : ""}">《${esc(r.title_name)}》</b>` : `<span class="muted">還沒掛稱號，點一個已解鎖的徽章就能掛上</span>`}</p>
     </section>
     ${cats.map((c) => `<section class="section"><h2 class="section-head" style="margin-bottom:8px">${esc(c)}</h2>
       <div class="badge-grid">${r.badges.filter((b) => b.cat === c).map((b) => `<button class="badge ${b.unlocked ? "on" : ""} ${b.hidden ? "hid" : ""} ${r.title === b.id ? "cur" : ""}" data-b="${b.id}">
@@ -161,7 +163,7 @@ async function viewBadges() {
   $app.querySelectorAll("[data-b]").forEach((el) => el.onclick = () => {
     const b = r.badges.find((x) => x.id === el.dataset.b), isCur = r.title === b.id;
     sheet(`<div class="badge-sheet">${medal(b, true)}
-      <p class="muted">${b.hidden && !b.unlocked ? "隱藏稱號" : `${TIER[b.tier]}牌・${esc(b.cat)}`}</p><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p>
+      <p class="muted">${b.hidden ? (b.unlocked ? "隱藏稱號・彩虹牌" : "隱藏稱號") : `${TIER[b.tier]}牌・${esc(b.cat)}`}</p><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p>
       <p class="muted">${b.unlocked ? `${b.date.replaceAll("-", "/")} 解鎖` : b.hidden ? "解鎖後才會知道條件" : `進度 ${fmtP(b)} / ${b.target.toLocaleString()}`}</p>
       ${b.unlocked ? `<button class="btn block" id="set-title">${isCur ? "取消稱號" : "掛上這個稱號"}</button>` : `<button class="btn outline block" id="close-b">繼續加油</button>`}</div>`,
       (panel, close) => {

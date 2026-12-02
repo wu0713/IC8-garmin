@@ -601,10 +601,12 @@ def get_summary(user=Depends(auth.current_user)):
 
 
 @app.get("/api/progress")
-def get_progress(user=Depends(auth.current_user)):
+def get_progress(dist: str | None = None, user=Depends(auth.current_user)):
     if user["provider"] == "none":
         return {"points": []}
-    return progress.prediction(user["id"])
+    if dist and dist not in progress.DISTANCES:
+        raise HTTPException(400, "距離只能是 5k、10k、half、full")
+    return progress.prediction(user["id"], dist=dist)
 
 
 @app.get("/api/metric/{key}")

@@ -231,9 +231,9 @@ def mood_for(acts: list[dict], plans: dict, today: date, pb_today: bool) -> dict
 
 def title_of(user_id: int) -> dict | None:
     """掛在夥伴名字上的稱號（已解鎖的徽章名稱）"""
-    from .badges import BY_ID
+    from .badges import BY_ID, HIDDEN
     t = db.get_prefs(user_id).get("title")
-    return {"id": t, "name": BY_ID[t][2]} if t in BY_ID else None
+    return {"id": t, "name": BY_ID[t][2], "hidden": t in HIDDEN} if t in BY_ID else None
 
 
 def compute(user_id: int) -> dict:
@@ -362,8 +362,10 @@ def leaderboard() -> list[dict]:
         if not prefs.get("show_on_board", True):
             continue
         g = compute(u["id"])
-        title = (title_of(u["id"]) or {}).get("name")
+        tt = title_of(u["id"]) or {}
+        title = tt.get("name")
         out.append({"name": u["display_name"] or u["username"], "user_id": u["id"],
                     "character": g["character"], "level": g["level"], "stage": g["stage"], "xp": g["xp"],
-                    "week_km": g["week_km"], "month_km": g["month_km"], "last_run": g["last_run"], "title": title})
+                    "week_km": g["week_km"], "month_km": g["month_km"], "last_run": g["last_run"], "title": title,
+                    "title_hidden": bool(tt.get("hidden"))})
     return out

@@ -12,6 +12,7 @@ from .garmin_client import today_local
 
 WINDOW_DAYS = 120
 RACE_KM = {"5k": 5.0, "10k": 10.0}
+DISTANCES = {"5k": 5.0, "10k": 10.0, "half": 21.0975, "full": 42.195}   # 預估成績可切換的距離
 
 
 def _km(a: dict) -> float:
@@ -32,13 +33,15 @@ def _best_vdot(acts: list[dict], recs: list[dict], end: date) -> float | None:
     return best
 
 
-def prediction(user_id: int, weeks: int = 16) -> dict:
-    """每週一個點：那一週結束時，目標距離大概能跑多快。"""
+def prediction(user_id: int, weeks: int = 16, dist: str | None = None) -> dict:
+    """每週一個點：那一週結束時，某個距離大概能跑多快。dist 沒給就用目標賽事的距離。"""
     prefs = db.get_prefs(user_id)
     today = today_local()
     goal = planner.goal_from_prefs(prefs, today)
-    race_km = float(goal["distance_km"])
-    target_s = goal.get("target_s")
+    goal_km = float(goal["distance_km"])
+    race_km = DISTANCES.get(dist or "", goal_km)
+    same = abs(race_km - goal_km) < 0.2
+    target_s = goal.get("target_s") if same else None       # 目標時間只在同一個距離時顯示
     acts = db.q("SELECT date, distance_m, duration_s FROM activities WHERE user_id=? AND date>=? ORDER BY date",
                 (user_id, (today - timedelta(weeks=weeks, days=WINDOW_DAYS)).isoformat()))
     recs = db.q("SELECT rtype, value, date FROM records WHERE user_id=? AND rtype IN ('5k','10k')", (user_id,))
@@ -51,6 +54,8 @@ def prediction(user_id: int, weeks: int = 16) -> dict:
     have = [p for p in points if p["seconds"]]
     change = have[-1]["seconds"] - have[0]["seconds"] if len(have) >= 2 else None
     return {"race_km": race_km, "race_label": _race_label(race_km), "target_s": target_s,
+            "dist": next((k for k, v in DISTANCES.items() if abs(v - race_km) < 0.2), None),
+            "goal_dist": next((k for k, v in DISTANCES.items() if abs(v - goal_km) < 0.2), None), "is_goal": same,
             "target": engine.fmt_time(target_s) if target_s else None, "points": points,
             "now": engine.fmt_time(have[-1]["seconds"]) if have else None,
             "change_s": change, "weeks": weeks}

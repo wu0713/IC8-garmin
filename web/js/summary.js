@@ -157,22 +157,49 @@ const secFmt = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = M
 const axisTime = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.round((s % 3600) / 60)).padStart(2, "0")}` : secFmt(s));
 
 // 預估比賽成績：每週一個點，越上面越快；有目標時間就畫一條綠色虛線
+const PG_DIST = [["5k", "5K"], ["10k", "10K"], ["half", "半馬"], ["full", "全馬"]];
+const PG_KEY = () => `ic8_pg_dist_${S.me?.username || ""}`;
+
 function progressCard(pg) {
   const pts = (pg?.points || []).map((p) => ({ label: `${+p.date.slice(5, 7)}/${+p.date.slice(8)}`, value: p.seconds }));
   if (!pts.some((p) => p.value)) return "";
+  return `<section class="card progress-card" aria-labelledby="pgh">${progressInner(pg, pts)}</section>`;
+}
+
+function progressInner(pg, pts) {
   const ch = pg.change_s;
   const delta = ch == null || Math.abs(ch) < 5 ? `跟 ${pg.weeks} 週前差不多`
     : ch < 0 ? `比 ${pg.weeks} 週前<b style="color:var(--ok)">快了 ${secFmt(-ch)}</b>` : `比 ${pg.weeks} 週前慢了 ${secFmt(ch)}`;
   const now = pts.filter((p) => p.value).pop().value;
   const gap = pg.target_s ? now - pg.target_s : null;
-  return `<section class="card progress-card" aria-labelledby="pgh">
+  return `
     <div class="section-head" style="margin:0"><h2 id="pgh" style="display:flex;gap:6px;align-items:center">${ico("trophy")}預估${esc(pg.race_label)}成績</h2>
       ${pg.target ? `<span class="muted">目標 ${esc(pg.target)}</span>` : ""}</div>
+    <div class="seg pg-seg" role="group" aria-label="預估距離">${PG_DIST.map(([k, lab]) =>
+      `<button type="button" data-pg="${k}" aria-pressed="${pg.dist === k}">${lab}${pg.goal_dist === k ? "<small>目標</small>" : ""}</button>`).join("")}</div>
     <p class="pg-now num">${esc(pg.now)}</p>
     <p class="muted">${delta}${gap != null ? (gap <= 0 ? "，已經跑得出目標成績 🎉" : `，離目標還差 ${secFmt(gap)}`) : ""}</p>
     ${lineChart(pts, { color: "var(--c-run)", h: 170, invert: true, yfmt: axisTime, goal: pg.target_s, goalLabel: pg.target_s ? "目標" : "" })}
-    <p class="muted" style="margin-top:4px">用近 120 天裡最快的一趟（3–10 公里）推算，越上面越快。</p>
-  </section>`;
+    <p class="muted" style="margin-top:4px">用近 120 天裡最快的一趟（3–10 公里）推算，越上面越快。${pg.race_km > 15
+      ? "半馬、全馬還要看長距離有沒有練夠，實際成績通常會比這個慢一些。" : ""}</p>`;
+}
+
+// 切換預估距離：只重畫這張卡，選擇記在這台裝置
+function bindProgress() {
+  const card = document.querySelector(".progress-card");
+  if (!card) return;
+  card.querySelectorAll("[data-pg]").forEach((b) => (b.onclick = async () => {
+    if (b.getAttribute("aria-pressed") === "true") return;
+    try { localStorage.setItem(PG_KEY(), b.dataset.pg); } catch {}
+    card.classList.add("loading");
+    try {
+      const pg = await api(`/api/progress?dist=${b.dataset.pg}`);
+      const pts = (pg.points || []).map((p) => ({ label: `${+p.date.slice(5, 7)}/${+p.date.slice(8)}`, value: p.seconds }));
+      card.innerHTML = progressInner(pg, pts);
+      bindProgress();
+    } catch (e) { toast(e.message || "讀取失敗"); }
+    card.classList.remove("loading");
+  }));
 }
 
 // 破個人紀錄：每一筆只慶祝一次
@@ -201,7 +228,9 @@ function celebratePB(pbs) {
 }
 
 async function viewMetrics() {
-  const [d, pg] = await Promise.all([api("/api/summary"), api("/api/progress").catch(() => null)]);
+  let dist = null;
+  try { dist = localStorage.getItem(PG_KEY()); } catch {}
+  const [d, pg] = await Promise.all([api("/api/summary"), api(`/api/progress${dist ? `?dist=${dist}` : ""}`).catch(() => null)]);
   const listMode = localStorage.getItem("ic8_cards") === "list";
   $app.innerHTML = `
     ${appbar("指標", { actions: `
@@ -225,6 +254,7 @@ async function viewMetrics() {
           </button>`).join("")}
       </div>`;
   bindCommon();
+  bindProgress();
   document.getElementById("mode").onclick = () => { localStorage.setItem("ic8_cards", listMode ? "grid" : "list"); viewMetrics(); };
   document.getElementById("edit").onclick = () => editDashboard(d);
 }
