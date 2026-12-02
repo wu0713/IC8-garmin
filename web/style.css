@@ -1298,9 +1298,44 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 .badge.hid:not(.on) { border-style: dashed; background: repeating-linear-gradient(135deg, var(--surface) 0 8px, var(--surface-hi) 8px 16px); }
 .badge.hid:not(.on) b { letter-spacing: 3px; }
 .badge.hid.on { background: linear-gradient(160deg, #F6EEFF, var(--surface) 60%); }
-.badge.hid.on .medal { box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .18), inset 0 3px 0 rgba(255, 255, 255, .45), 2px 2px 0 var(--ink), 0 0 0 3px #B79CFF; }
+.badge.hid.on { background: linear-gradient(160deg, #FFF0F6, #F0F4FF 45%, #EFFFF6 75%, var(--surface)); }
+
+/* 彩虹獎牌：隱藏稱號專用。底色是慢慢轉的彩虹，圖示不跟著轉，外圈加白色亮點 */
+.medal.rb { position: relative; overflow: visible; isolation: isolate; background: #fff;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .12), inset 0 3px 0 rgba(255, 255, 255, .6), 2px 2px 0 var(--ink), 0 0 10px 1px rgba(183, 156, 255, .55); }
+.medal.rb::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -1;
+  background: conic-gradient(from 0deg, #FF8FB1, #FFC46B, #FFF07A, #8FE3A6, #7FD4FF, #A99BFF, #F59CFF, #FF8FB1); }
+.medal.rb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 55%); }
+.medal.rb.lock::before, .medal.rb.lock::after { display: none; }
+.medal.rb.lock { background: var(--surface-hi); }
+.medal.rb .spk { position: absolute; width: 7px; height: 7px; z-index: 2; pointer-events: none;
+  background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 1px rgba(80, 60, 160, .7)); }
+.medal.rb .spk:nth-child(1) { top: -3px; right: 1px; }
+.medal.rb .spk:nth-child(2) { bottom: 2px; left: -4px; width: 5px; height: 5px; }
+.medal.rb .spk:nth-child(3) { top: 40%; right: -5px; width: 5px; height: 5px; }
+.medal.rb.big .spk { width: 13px; height: 13px; }
+.medal.rb.big .spk:nth-child(2), .medal.rb.big .spk:nth-child(3) { width: 9px; height: 9px; }
+@media (prefers-reduced-motion: no-preference) {
+  .medal.rb::before { animation: rb-spin 6s linear infinite; }
+  .medal.rb .spk { animation: rb-twinkle 2.4s ease-in-out infinite; }
+  .medal.rb .spk:nth-child(2) { animation-delay: .8s; }
+  .medal.rb .spk:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes rb-spin { to { transform: rotate(360deg); } }
+  @keyframes rb-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+}
 
 .pg-seg { margin: 10px 0 2px; }
 .pg-seg button { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .pg-seg small { font-size: 10px; font-weight: 600; opacity: .7; }
 .progress-card.loading { opacity: .55; transition: opacity .15s; }
+
+.title-chip.rb { background: linear-gradient(90deg, #FFC2D4, #FFE2A8, #FFF6B0, #C2F0CF, #BFE6FF, #D6CCFF, #F8C8FF);
+  background-size: 200% 100%; box-shadow: 0 0 6px rgba(183, 156, 255, .6); }
+@media (prefers-reduced-motion: no-preference) {
+  .title-chip.rb { animation: rb-slide 5s linear infinite; }
+  @keyframes rb-slide { to { background-position: 200% 0; } }
+}
+.board .lb-title.rb { background: linear-gradient(90deg, #E0457B, #E08A00, #2BA84A, #1F8FD6, #7B5CF0, #C43FD6);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
