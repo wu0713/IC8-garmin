@@ -146,21 +146,23 @@ async function viewBadges() {
     ${appbar("稱號與成就", { back: true })}
     <section class="card badge-head">
       <p class="muted">已解鎖</p><p class="num"><b>${r.unlocked}</b> / ${r.total}</p>
+      <p class="muted" style="margin:-4px 0 8px">其中隱藏稱號 ${r.hidden_unlocked} / ${r.hidden_total}</p>
       <div class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.total}" aria-valuenow="${r.unlocked}" aria-label="成就進度"><span style="width:${(r.unlocked / r.total) * 100}%"></span></div>
       <p style="margin-top:10px">目前稱號：${r.title_name ? `<b class="title-chip static">《${esc(r.title_name)}》</b>` : `<span class="muted">還沒掛稱號，點一個已解鎖的徽章就能掛上</span>`}</p>
     </section>
     ${cats.map((c) => `<section class="section"><h2 class="section-head" style="margin-bottom:8px">${esc(c)}</h2>
-      <div class="badge-grid">${r.badges.filter((b) => b.cat === c).map((b) => `<button class="badge ${b.unlocked ? "on" : ""} ${r.title === b.id ? "cur" : ""}" data-b="${b.id}">
+      <div class="badge-grid">${r.badges.filter((b) => b.cat === c).map((b) => `<button class="badge ${b.unlocked ? "on" : ""} ${b.hidden ? "hid" : ""} ${r.title === b.id ? "cur" : ""}" data-b="${b.id}">
         ${medal(b)}<b>${esc(b.name)}</b>
-        ${b.unlocked ? `<small>${b.date.replaceAll("-", "/")}</small>` : `<span class="qbar"><span style="width:${Math.min(100, (b.progress / b.target) * 100)}%"></span></span><small class="num">${fmtP(b)} / ${b.target.toLocaleString()}</small>`}
+        ${b.unlocked ? `<small>${b.date.replaceAll("-", "/")}</small>` : b.hidden ? `<small>${esc(b.desc.replace("隱藏稱號：", ""))}</small>`
+          : `<span class="qbar"><span style="width:${Math.min(100, (b.progress / b.target) * 100)}%"></span></span><small class="num">${fmtP(b)} / ${b.target.toLocaleString()}</small>`}
       </button>`).join("")}</div></section>`).join("")}
     ${r.rain_data === false ? `<p class="muted" style="margin:12px 4px">「雨中跑者」需要查歷史天氣，目前查不到，連上網路後會自動補算。</p>` : ""}`;
   bindCommon();
   $app.querySelectorAll("[data-b]").forEach((el) => el.onclick = () => {
     const b = r.badges.find((x) => x.id === el.dataset.b), isCur = r.title === b.id;
     sheet(`<div class="badge-sheet">${medal(b, true)}
-      <p class="muted">${TIER[b.tier]}牌・${esc(b.cat)}</p><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p>
-      <p class="muted">${b.unlocked ? `${b.date.replaceAll("-", "/")} 解鎖` : `進度 ${fmtP(b)} / ${b.target.toLocaleString()}`}</p>
+      <p class="muted">${b.hidden && !b.unlocked ? "隱藏稱號" : `${TIER[b.tier]}牌・${esc(b.cat)}`}</p><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p>
+      <p class="muted">${b.unlocked ? `${b.date.replaceAll("-", "/")} 解鎖` : b.hidden ? "解鎖後才會知道條件" : `進度 ${fmtP(b)} / ${b.target.toLocaleString()}`}</p>
       ${b.unlocked ? `<button class="btn block" id="set-title">${isCur ? "取消稱號" : "掛上這個稱號"}</button>` : `<button class="btn outline block" id="close-b">繼續加油</button>`}</div>`,
       (panel, close) => {
         panel.querySelector("#close-b")?.addEventListener("click", close);

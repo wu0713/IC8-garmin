@@ -44,3 +44,17 @@ def test_badges_and_title(client, monkeypatch):
     assert any(p.get("title") == "百里跑者" for p in board)
     client.put("/api/title", json={"id": None}, headers=h)
     assert client.get("/api/game", headers=h).json()["title"] is None
+
+
+def test_hundred_badges_and_hidden_ones_stay_secret(client, monkeypatch):
+    from app import badges
+    monkeypatch.setattr(badges, "rain_hours", lambda dates, lat, lon: {})
+    assert len(badges.BADGES) == 100 and len({b[0] for b in badges.BADGES}) == 100
+    assert 10 <= len(badges.HIDDEN) <= 20
+    r = client.post("/api/register", json={"username": "badge_user2", "password": "secret12", "invite": "friends"})
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    b = client.get("/api/badges", headers=h).json()          # 沒有任何紀錄
+    assert b["unlocked"] == 0 and b["total"] == 100
+    for x in b["badges"]:
+        if x["hidden"]:
+            assert x["name"] == "？？？" and x["id"] not in ("",) and x["progress"] == 0   # 不洩漏名稱和條件
