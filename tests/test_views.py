@@ -240,22 +240,44 @@ def test_device_picks_last_used_watch():
     assert d["name"] == "Forerunner 265" and d["firmware"] == "21.22" and d["count"] == 2
 
 
-def test_novice_gets_only_easy_runs_and_no_false_alarms():
-    from datetime import date, timedelta
-    from app import auth, db, sync, analysis
-    uid = auth.create_user("novice1", "secret12")
-    T = date.today()
+def _novice(name, T):
+    from datetime import timedelta
+    from app import auth, db
+    uid = auth.create_user(name, "secret12")
     with db.tx() as c:
         c.execute("UPDATE users SET provider='garmin' WHERE id=?", (uid,))
         for i, (d, dist, dur, hr) in enumerate([(2, 5024, 1519, 177), (4, 5380, 2333, 129), (6, 2460, 1767, 137)]):
             ds = (T - timedelta(days=d)).isoformat()
             c.execute("INSERT INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s,avg_hr,max_hr) "
                       "VALUES(?,?,?,?,?,?,?,?,?,?)", (uid, f"n{i}", ds, ds + " 19:00:00", "running", "跑步", dist, dur, hr, 192))
+    return uid
+
+
+@pytest.mark.parametrize("weekday", range(7))
+def test_novice_week_reaches_three_runs_any_weekday(weekday):
+    """新手一週（週一到週日）跑滿 3 次：已經跑過的 + 這週剩下排的輕鬆跑。不管今天星期幾都成立。"""
+    from datetime import date, timedelta
+    from app import sync
+    T = date(2026, 11, 30) + timedelta(days=weekday)      # 固定日期，週一到週日各測一次
+    r = sync.compute(_novice(f"novice_wd{weekday}", T), today=T)
+    assert r["novice"] is True
+    assert {d["kind"] for d in r["plan"]["days"]} <= {"easy", "rest", "done", "recovery"}
+    mon = T - timedelta(days=T.weekday())
+    sun = (mon + timedelta(days=6)).isoformat()
+    done = sum(1 for d in (2, 4, 6) if T - timedelta(days=d) >= mon)
+    planned = sum(1 for d in r["plan"]["days"] if d["kind"] == "easy" and d["date"] <= sun)
+    assert done + planned >= 3
+
+
+def test_novice_gets_only_easy_runs_and_no_false_alarms():
+    from datetime import date
+    from app import sync, analysis
+    uid = _novice("novice1", date.today())
     r = sync.compute(uid)
     assert r["novice"] is True
     kinds = {d["kind"] for d in r["plan"]["days"]}
     assert kinds <= {"easy", "rest", "done", "recovery"}
-    assert sum(1 for d in r["plan"]["days"] if d["kind"] == "easy") >= 3
+    assert any(d["kind"] == "easy" for d in r["plan"]["days"])
     assert all(f["name"] != "近期疲勞（TSB）" for f in r["readiness"]["factors"])
     a = analysis.analyze(uid)
     assert a["acwr"] is None and not any("加量太猛" in i["title"] for i in a["insights"])
@@ -323,3 +345,22 @@ def test_treadmill_cadence_not_judged():
     from app.views import run_report
     r = run_report({"duration_s": 1767, "distance_m": 2460, "avg_cadence": 108, "type": "treadmill_running"}, [], [], [], None, "easy", 190)
     assert r["score"] is None and not r["items"]
+
+
+def test_progress_can_switch_distance():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as c:
+        r = c.post("/api/register", json={"username": "pgdist", "password": "secret12", "invite": os.environ.get("INVITE_CODE")})
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        c.post("/api/garmin/demo", headers=h)
+        c.post("/api/sync", headers=h)
+        base = c.get("/api/progress", headers=h).json()
+        secs = {}
+        for k in ("5k", "10k", "half", "full"):
+            p = c.get(f"/api/progress?dist={k}", headers=h).json()
+            assert p["dist"] == k and p["goal_dist"] == base["goal_dist"]
+            assert (p["target_s"] is not None) <= p["is_goal"]          # 目標時間只出現在目標距離
+            secs[k] = p["points"][-1]["seconds"]
+        assert secs["5k"] < secs["10k"] < secs["half"] < secs["full"]
+        assert c.get("/api/progress?dist=3k", headers=h).status_code == 400

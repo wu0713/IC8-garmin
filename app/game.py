@@ -229,6 +229,13 @@ def mood_for(acts: list[dict], plans: dict, today: date, pb_today: bool) -> dict
     return {"key": key, "line": lines[today.toordinal() % len(lines)], "data": data}
 
 
+def title_of(user_id: int) -> dict | None:
+    """掛在夥伴名字上的稱號（已解鎖的徽章名稱）"""
+    from .badges import BY_ID, HIDDEN
+    t = db.get_prefs(user_id).get("title")
+    return {"id": t, "name": BY_ID[t][2], "hidden": t in HIDDEN} if t in BY_ID else None
+
+
 def compute(user_id: int) -> dict:
     acts = db.q("SELECT * FROM activities WHERE user_id=? ORDER BY start_local, date", (user_id,))
     plan_rows = {r["date"]: json.loads(r["data"]) for r in db.q("SELECT date, data FROM plan WHERE user_id=?", (user_id,))}
@@ -332,6 +339,7 @@ def compute(user_id: int) -> dict:
         "total_km": round(total_km, 1),
         "last_run": acts[-1]["date"] if acts else None,
         "hatch_date": hatch,
+        "title": title_of(user_id),
         "trait": sport_trait(acts, [dict(r) for r in db.q("SELECT date, sport_group, duration_s FROM cross_activities WHERE user_id=?", (user_id,))], today),
         "mood": mood_for(acts, plan_rows, today, any(e[0] == today.isoformat() and e[3] == "pb" for e in events)),
         "quests": quests_now,
@@ -350,10 +358,14 @@ def rules() -> dict:
 def leaderboard() -> list[dict]:
     out = []
     for u in db.q("SELECT id, display_name, username FROM users WHERE provider IN ('garmin','demo')"):
-        if not db.get_prefs(u["id"]).get("show_on_board", True):
+        prefs = db.get_prefs(u["id"])
+        if not prefs.get("show_on_board", True):
             continue
         g = compute(u["id"])
+        tt = title_of(u["id"]) or {}
+        title = tt.get("name")
         out.append({"name": u["display_name"] or u["username"], "user_id": u["id"],
                     "character": g["character"], "level": g["level"], "stage": g["stage"], "xp": g["xp"],
-                    "week_km": g["week_km"], "month_km": g["month_km"], "last_run": g["last_run"]})
+                    "week_km": g["week_km"], "month_km": g["month_km"], "last_run": g["last_run"], "title": title,
+                    "title_hidden": bool(tt.get("hidden"))})
     return out
