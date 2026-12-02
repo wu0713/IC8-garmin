@@ -118,6 +118,9 @@ const ICON = {
   shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
+  dumbbell: '<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',
+  drop: '<path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/>',
+  triad: '<circle cx="7" cy="9" r="3.2"/><circle cx="17" cy="9" r="3.2"/><circle cx="12" cy="17" r="3.2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
   share: '<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
@@ -161,9 +164,10 @@ if (localStorage.getItem("ic8_big") === "1") document.documentElement.classList.
 
 // ── 角色圖片（manifest 驅動） ──
 async function loadChars() {
-  S.chars ||= await (await fetch("/characters/manifest.json")).json();
+  S.chars ||= await (await fetch("/characters/manifest.json", { cache: "no-cache" })).json();
   // 部位拆層（tools/rig_split.py 產生）：沒有這個檔也照常運作
-  S.rigs ||= await fetch("/characters/rigs.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  S.voices ||= await fetch("/characters/voices.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  S.rigs ||= await fetch("/characters/rigs.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return S.chars;
 }
 const species = (id) => S.chars?.species.find((s) => s.id === id);
@@ -496,6 +500,85 @@ const PET_SCENE = {
     return `<svg class="scene-art" viewBox="0 0 160 80" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">${s}</svg>${leaves}${birds}`;
   },
 };
+// 舞台的時間和天氣：疊在原本的專屬背景上，不換背景
+// 本來就是晚上、或在室內的場景，晚上不再調暗；室內也不下雨雪
+const SCENE_NIGHT_NATIVE = new Set(["succubus", "necromancer", "spirit", "demon", "goblin", "paladin"]);
+const SCENE_INDOOR = new Set(["goblin", "paladin"]);
+function ambientNow(amb) {
+  // 測試用：網址加上 ?ambient=night,rain 可以直接看效果
+  const q = new URLSearchParams(location.search).get("ambient");
+  const h = new Date().getHours();
+  const a = { night: amb?.is_day === false || (amb?.is_day == null && (h >= 18 || h < 6)), weather: amb?.weather || "clear" };
+  if (q) { a.night = q.includes("night"); a.weather = q.includes("rain") ? "rain" : q.includes("snow") ? "snow" : "clear"; }
+  return a;
+}
+function ambientCls(id, a) {
+  if (!a) return "";
+  const c = [];
+  if (a.night && !SCENE_NIGHT_NATIVE.has(id)) c.push("t-night");
+  if (a.weather !== "clear" && !SCENE_INDOOR.has(id)) c.push(`w-${a.weather}`);
+  return c.join(" ");
+}
+function ambientLayers(id, a) {
+  if (!a) return "";
+  let s = "";
+  if (a.night && !SCENE_NIGHT_NATIVE.has(id))
+    s += `<span class="amb-night" aria-hidden="true"></span><span class="amb-stars" aria-hidden="true">${Array.from({ length: 14 }, (_, i) =>
+      `<i style="left:${(i * 37) % 97}%;top:${3 + ((i * 23) % 36)}%;--d:${2.4 + (i % 5) * 0.6}s"></i>`).join("")}</span>`;
+  if (a.weather === "rain" && !SCENE_INDOOR.has(id)) s += `<span class="amb-rain" aria-hidden="true"></span><span class="amb-rain r2" aria-hidden="true"></span>`;
+  if (a.weather === "snow" && !SCENE_INDOOR.has(id))
+    s += `<span class="amb-snow" aria-hidden="true">${Array.from({ length: 18 }, (_, i) =>
+      `<i style="left:${(i * 41) % 100}%;--d:${5 + (i % 5) * 1.3}s;--w:${-(i * 0.7).toFixed(1)}s"></i>`).join("")}</span>`;
+  return s;
+}
+// 運動型態：依近 6 週最常做的運動，夥伴身上長出不同的特效（不改角色本身的圖）
+// 主型態 + 副型態（淡淡一點）+ 強度 1~3 級；點擊時各型態有自己的反應
+const T_SPLASH = `<span class="tr splash">${[[-40, -30], [-24, -48], [-8, -58], [10, -56], [26, -46], [40, -26], [-32, -10], [34, -8]]
+  .map(([x, y]) => `<i style="--dx:${x}px;--dy:${y}px"></i>`).join("")}</span>`;
+const tBubbles = (n, seed = 0) => `<span class="tr bub">${Array.from({ length: n }, (_, i) =>
+  `<i style="left:${22 + ((i * 29 + seed) % 56)}%;--d:${(2.6 + (i % 4) * 0.5).toFixed(1)}s;--w:${(-i * 0.45).toFixed(2)}s;--s:${5 + (i % 3) * 2}px"></i>`).join("")}</span>`;
+const tRibbons = (all = true) => `<span class="tr ribbons"><svg viewBox="0 0 100 100" preserveAspectRatio="none">
+  <path d="M5,70 C25,95 75,95 95,70 C80,30 20,30 5,70" class="a"/>${all ? `<path d="M10,55 C30,85 70,85 90,55 C75,20 25,20 10,55" class="b"/>
+  <path d="M2,85 C30,105 70,105 98,85" class="c"/>` : ""}</svg></span>`;
+const TRAIT_LAYERS = {
+  run: () => `<span class="tr lines"></span>`,
+  gym: () => `<span class="tr power"></span><span class="tr shock"></span>`,
+  swim: () => `<span class="tr ripple"></span>${tBubbles(12)}${T_SPLASH}`,
+  bike: () => tRibbons(true),
+  tri: () => `<span class="tr triglow"></span>${T_SPLASH}<span class="tr gust"></span><span class="tr lines2"></span>`,
+};
+const TRAIT_SUB = {
+  run: () => `<span class="tr lines sub"></span>`,
+  gym: () => `<span class="tr power sub"></span>`,
+  swim: () => tBubbles(5, 7).replace('class="tr bub"', 'class="tr bub sub"'),
+  bike: () => tRibbons(false).replace('class="tr ribbons"', 'class="tr ribbons sub"'),
+};
+function traitCls(t) { return t ? `tr-${t.key} tr-lv${t.level}` : ""; }
+function traitLayers(t) {
+  if (!t) return "";
+  return (TRAIT_LAYERS[t.key]?.() || "") + (t.sub ? TRAIT_SUB[t.sub]?.() || "" : "");
+}
+const TRAIT_ICON = { run: "run", gym: "dumbbell", swim: "drop", bike: "bike", tri: "triad" };
+// 夥伴台詞：每隻有自己的個性和零件（web/characters/voices.json），依心情、階段、當天數據組出一句話
+// #零件# 隨機換成其中一個；{km} 這類數字是 0 的句型會跳過；第 1、2 階段換成稚氣的零件
+function seededRng(seed) {
+  let x = seed >>> 0 || 1;
+  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+function voiceLine(sp, stage, pool, data = {}, rng = Math.random) {
+  const v = S.voices?.[sp];
+  if (!v) return null;
+  const list = pool === "tap" ? v.tap : v.mood?.[pool];
+  const ok = (list || []).filter((t) => [...t.matchAll(/\{(\w+)\}/g)].every(([, k]) => data[k]));
+  if (!ok.length) return null;
+  const parts = { ...v.parts, ...(stage <= 1 ? v.young || {} : {}) };
+  const pick = (a) => a[Math.floor(rng() * a.length)];
+  let s = pick(ok);
+  for (let i = 0; i < 3 && s.includes("#"); i++) s = s.replace(/#(\w+)#/g, (_, k) => (parts[k] ? pick(parts[k]) : ""));
+  s = s.replace(/\{(\w+)\}/g, (_, k) => (typeof data[k] === "number" ? (Number.isInteger(data[k]) ? data[k] : data[k].toFixed(1)) : data[k] ?? ""));
+  // 零件拼起來的標點收尾：「哇！，」→「哇！」、「吧呢」→「吧」、「？。」→「？」
+  return s.replace(/([！？。～…])[，、]/g, "$1").replace(/吧(呢|唷|喔)/g, "吧").replace(/([！？])。/g, "$1").replace(/。。/g, "。").replace(/([！？])(呢|喔)/g, "$1");
+}
 function petScene(id) {
   const f = PET_SCENE[id];
   return f ? `<span class="scene scene-${id}" aria-hidden="true">${f()}</span>` : "";

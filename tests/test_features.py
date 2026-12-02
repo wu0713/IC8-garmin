@@ -42,7 +42,7 @@ def test_manifest_matches_image_files():
     for sp in game._MANIFEST["species"]:
         assert len(sp["stages"]) == len(game.STAGE_LEVELS) == 5
         for st in sp["stages"]:
-            assert (WEB_DIR / st["file"].lstrip("/")).exists(), st["file"]
+            assert (WEB_DIR / st["file"].split("?")[0].lstrip("/")).exists(), st["file"]
 
 
 def test_new_character_starts_as_egg_with_capped_gift(uid):

@@ -563,6 +563,15 @@ def get_month(ym: str | None = None, user=Depends(auth.current_user)):
     return season.month(user["id"], ym)
 
 
+@app.get("/api/ambient")
+def get_ambient(user=Depends(auth.current_user)):
+    """夥伴舞台的天氣（下雨、下雪），地點可在偏好設定 weather_lat / weather_lon 改，預設台北。"""
+    from . import ambient
+    prefs = db.get_prefs(user["id"])
+    return ambient.current(float(prefs.get("weather_lat") or ambient.DEFAULT_LAT),
+                           float(prefs.get("weather_lon") or ambient.DEFAULT_LON))
+
+
 @app.get("/api/game")
 def get_game(user=Depends(auth.current_user)):
     return {**game.compute(user["id"]), "rules": game.rules(), "species": game.SPECIES}

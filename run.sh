@@ -6,4 +6,4 @@ cd "$(dirname "$0")"
 source .venv/bin/activate
 pip install -q -r requirements.txt
 [ -f .env ] && set -a && source .env && set +a
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'
+exec uvicorn app.main:app --timeout-graceful-shutdown 3 --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'

@@ -3,11 +3,11 @@
   "1": {
    "w": 83,
    "h": 123,
-   "base": "/characters/succubus/rig/1_base.png",
+   "base": "/characters/succubus/rig/1_base.png?v=db31891a",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/succubus/rig/1_head.png",
+     "file": "/characters/succubus/rig/1_head.png?v=e57d5342",
      "x": 30,
      "y": 2,
      "w": 52,
@@ -18,7 +18,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/succubus/rig/1_tail.png",
+     "file": "/characters/succubus/rig/1_tail.png?v=7fb61b32",
      "x": 7,
      "y": 64,
      "w": 30,
@@ -29,7 +29,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/succubus/rig/1_torso.png",
+     "file": "/characters/succubus/rig/1_torso.png?v=9a8dc8dc",
      "x": 18,
      "y": 47,
      "w": 58,
@@ -43,11 +43,11 @@
   "2": {
    "w": 82,
    "h": 142,
-   "base": "/characters/succubus/rig/2_base.png",
+   "base": "/characters/succubus/rig/2_base.png?v=e943bfb4",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/succubus/rig/2_head.png",
+     "file": "/characters/succubus/rig/2_head.png?v=dfe5a644",
      "x": 28,
      "y": 4,
      "w": 53,
@@ -58,7 +58,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/succubus/rig/2_tail.png",
+     "file": "/characters/succubus/rig/2_tail.png?v=990e16ec",
      "x": 2,
      "y": 85,
      "w": 39,
@@ -69,7 +69,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/succubus/rig/2_torso.png",
+     "file": "/characters/succubus/rig/2_torso.png?v=7b0853d7",
      "x": 26,
      "y": 57,
      "w": 55,
@@ -83,11 +83,11 @@
   "3": {
    "w": 112,
    "h": 175,
-   "base": "/characters/succubus/rig/3_base.png",
+   "base": "/characters/succubus/rig/3_base.png?v=d1a385d0",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/succubus/rig/3_head.png",
+     "file": "/characters/succubus/rig/3_head.png?v=9eacfda2",
      "x": 38,
      "y": 13,
      "w": 45,
@@ -98,7 +98,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/succubus/rig/3_wingL.png",
+     "file": "/characters/succubus/rig/3_wingL.png?v=b6cd69de",
      "x": 4,
      "y": 58,
      "w": 29,
@@ -109,7 +109,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/succubus/rig/3_wingR.png",
+     "file": "/characters/succubus/rig/3_wingR.png?v=e9ccbbf8",
      "x": 92,
      "y": 79,
      "w": 7,
@@ -120,7 +120,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/succubus/rig/3_torso.png",
+     "file": "/characters/succubus/rig/3_torso.png?v=1dbf1cc4",
      "x": 33,
      "y": 57,
      "w": 59,
@@ -134,11 +134,11 @@
   "4": {
    "w": 165,
    "h": 168,
-   "base": "/characters/succubus/rig/4_base.png",
+   "base": "/characters/succubus/rig/4_base.png?v=400b5ffc",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/succubus/rig/4_head.png",
+     "file": "/characters/succubus/rig/4_head.png?v=23bccdef",
      "x": 66,
      "y": 7,
      "w": 44,
@@ -149,7 +149,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/succubus/rig/4_wingL.png",
+     "file": "/characters/succubus/rig/4_wingL.png?v=ba788868",
      "x": 14,
      "y": 18,
      "w": 46,
@@ -160,7 +160,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/succubus/rig/4_wingR.png",
+     "file": "/characters/succubus/rig/4_wingR.png?v=6d4604b4",
      "x": 116,
      "y": 18,
      "w": 45,
@@ -171,7 +171,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/succubus/rig/4_torso.png",
+     "file": "/characters/succubus/rig/4_torso.png?v=ba44cf10",
      "x": 60,
      "y": 47,
      "w": 56,
@@ -185,11 +185,11 @@
   "5": {
    "w": 130,
    "h": 175,
-   "base": "/characters/succubus/rig/5_base.png",
+   "base": "/characters/succubus/rig/5_base.png?v=06ac5375",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/succubus/rig/5_head.png",
+     "file": "/characters/succubus/rig/5_head.png?v=b1a4ef04",
      "x": 52,
      "y": 22,
      "w": 38,
@@ -200,7 +200,7 @@
     },
     {
      "name": "ringL",
-     "file": "/characters/succubus/rig/5_ringL.png",
+     "file": "/characters/succubus/rig/5_ringL.png?v=78cb165a",
      "x": 2,
      "y": 8,
      "w": 44,
@@ -211,7 +211,7 @@
     },
     {
      "name": "ringR",
-     "file": "/characters/succubus/rig/5_ringR.png",
+     "file": "/characters/succubus/rig/5_ringR.png?v=2685f8c3",
      "x": 94,
      "y": 12,
      "w": 27,
@@ -222,7 +222,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/succubus/rig/5_torso.png",
+     "file": "/characters/succubus/rig/5_torso.png?v=74cc97c3",
      "x": 46,
      "y": 58,
      "w": 48,
@@ -238,11 +238,11 @@
   "1": {
    "w": 77,
    "h": 69,
-   "base": "/characters/fox_spirit/rig/1_base.png",
+   "base": "/characters/fox_spirit/rig/1_base.png?v=0694d29d",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/fox_spirit/rig/1_head.png",
+     "file": "/characters/fox_spirit/rig/1_head.png?v=6b5458ca",
      "x": 36,
      "y": 1,
      "w": 39,
@@ -253,7 +253,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/fox_spirit/rig/1_tail.png",
+     "file": "/characters/fox_spirit/rig/1_tail.png?v=64dd2a5b",
      "x": 4,
      "y": 18,
      "w": 32,
@@ -267,11 +267,11 @@
   "2": {
    "w": 87,
    "h": 133,
-   "base": "/characters/fox_spirit/rig/2_base.png",
+   "base": "/characters/fox_spirit/rig/2_base.png?v=c3e0c621",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/fox_spirit/rig/2_head.png",
+     "file": "/characters/fox_spirit/rig/2_head.png?v=1cfd60b6",
      "x": 48,
      "y": 8,
      "w": 34,
@@ -282,7 +282,7 @@
     },
     {
      "name": "tailL",
-     "file": "/characters/fox_spirit/rig/2_tailL.png",
+     "file": "/characters/fox_spirit/rig/2_tailL.png?v=24cc209e",
      "x": 7,
      "y": 39,
      "w": 43,
@@ -293,7 +293,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/fox_spirit/rig/2_torso.png",
+     "file": "/characters/fox_spirit/rig/2_torso.png?v=3d3260d6",
      "x": 50,
      "y": 46,
      "w": 35,
@@ -307,11 +307,11 @@
   "3": {
    "w": 146,
    "h": 160,
-   "base": "/characters/fox_spirit/rig/3_base.png",
+   "base": "/characters/fox_spirit/rig/3_base.png?v=525fba56",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/fox_spirit/rig/3_head.png",
+     "file": "/characters/fox_spirit/rig/3_head.png?v=1b1d5a06",
      "x": 70,
      "y": 15,
      "w": 30,
@@ -322,7 +322,7 @@
     },
     {
      "name": "tailL",
-     "file": "/characters/fox_spirit/rig/3_tailL.png",
+     "file": "/characters/fox_spirit/rig/3_tailL.png?v=fafd5ae8",
      "x": 8,
      "y": 42,
      "w": 54,
@@ -333,7 +333,7 @@
     },
     {
      "name": "tailR",
-     "file": "/characters/fox_spirit/rig/3_tailR.png",
+     "file": "/characters/fox_spirit/rig/3_tailR.png?v=a8ab034e",
      "x": 110,
      "y": 60,
      "w": 17,
@@ -344,7 +344,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/fox_spirit/rig/3_torso.png",
+     "file": "/characters/fox_spirit/rig/3_torso.png?v=3b66ec49",
      "x": 62,
      "y": 60,
      "w": 48,
@@ -358,11 +358,11 @@
   "4": {
    "w": 161,
    "h": 152,
-   "base": "/characters/fox_spirit/rig/4_base.png",
+   "base": "/characters/fox_spirit/rig/4_base.png?v=3c948f27",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/fox_spirit/rig/4_head.png",
+     "file": "/characters/fox_spirit/rig/4_head.png?v=9699ae71",
      "x": 70,
      "y": 4,
      "w": 34,
@@ -373,7 +373,7 @@
     },
     {
      "name": "tailL",
-     "file": "/characters/fox_spirit/rig/4_tailL.png",
+     "file": "/characters/fox_spirit/rig/4_tailL.png?v=da7a37fd",
      "x": 6,
      "y": 11,
      "w": 56,
@@ -384,7 +384,7 @@
     },
     {
      "name": "tailR",
-     "file": "/characters/fox_spirit/rig/4_tailR.png",
+     "file": "/characters/fox_spirit/rig/4_tailR.png?v=8180218d",
      "x": 112,
      "y": 10,
      "w": 47,
@@ -395,7 +395,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/fox_spirit/rig/4_torso.png",
+     "file": "/characters/fox_spirit/rig/4_torso.png?v=9a258550",
      "x": 62,
      "y": 58,
      "w": 50,
@@ -407,52 +407,52 @@
    ]
   },
   "5": {
-   "w": 165,
-   "h": 164,
-   "base": "/characters/fox_spirit/rig/5_base.png",
+   "w": 161,
+   "h": 152,
+   "base": "/characters/fox_spirit/rig/5_base.png?v=85dd3fee",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/fox_spirit/rig/5_head.png",
-     "x": 66,
-     "y": 2,
+     "file": "/characters/fox_spirit/rig/5_head.png?v=dc47719c",
+     "x": 70,
+     "y": 4,
      "w": 34,
-     "h": 56,
-     "px": 83,
+     "h": 54,
+     "px": 87,
      "py": 58,
      "motion": "tilt"
     },
     {
      "name": "tailL",
-     "file": "/characters/fox_spirit/rig/5_tailL.png",
-     "x": 2,
-     "y": 18,
-     "w": 62,
-     "h": 132,
-     "px": 64,
-     "py": 90,
+     "file": "/characters/fox_spirit/rig/5_tailL.png?v=66d5afc5",
+     "x": 6,
+     "y": 11,
+     "w": 56,
+     "h": 136,
+     "px": 62,
+     "py": 85,
      "motion": "fanL"
     },
     {
      "name": "tailR",
-     "file": "/characters/fox_spirit/rig/5_tailR.png",
-     "x": 102,
-     "y": 15,
-     "w": 62,
-     "h": 135,
-     "px": 102,
-     "py": 90,
+     "file": "/characters/fox_spirit/rig/5_tailR.png?v=3d821f63",
+     "x": 112,
+     "y": 10,
+     "w": 47,
+     "h": 137,
+     "px": 112,
+     "py": 85,
      "motion": "fanR"
     },
     {
      "name": "torso",
-     "file": "/characters/fox_spirit/rig/5_torso.png",
-     "x": 64,
+     "file": "/characters/fox_spirit/rig/5_torso.png?v=2f521eb0",
+     "x": 62,
      "y": 58,
-     "w": 38,
-     "h": 60,
-     "px": 83,
-     "py": 118,
+     "w": 50,
+     "h": 47,
+     "px": 87,
+     "py": 105,
      "motion": "breath"
     }
    ]
@@ -462,11 +462,11 @@
   "1": {
    "w": 120,
    "h": 103,
-   "base": "/characters/beast_tamer/rig/1_base.png",
+   "base": "/characters/beast_tamer/rig/1_base.png?v=449805b1",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/beast_tamer/rig/1_head.png",
+     "file": "/characters/beast_tamer/rig/1_head.png?v=ded83d1e",
      "x": 36,
      "y": 16,
      "w": 35,
@@ -477,7 +477,7 @@
     },
     {
      "name": "crystal",
-     "file": "/characters/beast_tamer/rig/1_crystal.png",
+     "file": "/characters/beast_tamer/rig/1_crystal.png?v=102d2c58",
      "x": 79,
      "y": 24,
      "w": 20,
@@ -488,7 +488,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/beast_tamer/rig/1_tail.png",
+     "file": "/characters/beast_tamer/rig/1_tail.png?v=7b5c28f2",
      "x": 3,
      "y": 61,
      "w": 17,
@@ -499,7 +499,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/beast_tamer/rig/1_beast.png",
+     "file": "/characters/beast_tamer/rig/1_beast.png?v=fac8bf72",
      "x": 80,
      "y": 61,
      "w": 20,
@@ -510,7 +510,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/beast_tamer/rig/1_torso.png",
+     "file": "/characters/beast_tamer/rig/1_torso.png?v=8f0b5581",
      "x": 33,
      "y": 48,
      "w": 39,
@@ -524,11 +524,11 @@
   "2": {
    "w": 155,
    "h": 117,
-   "base": "/characters/beast_tamer/rig/2_base.png",
+   "base": "/characters/beast_tamer/rig/2_base.png?v=40ebc1c7",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/beast_tamer/rig/2_head.png",
+     "file": "/characters/beast_tamer/rig/2_head.png?v=077b43cf",
      "x": 54,
      "y": 16,
      "w": 30,
@@ -539,7 +539,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/beast_tamer/rig/2_beast.png",
+     "file": "/characters/beast_tamer/rig/2_beast.png?v=8262288e",
      "x": 118,
      "y": 52,
      "w": 31,
@@ -550,7 +550,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/beast_tamer/rig/2_torso.png",
+     "file": "/characters/beast_tamer/rig/2_torso.png?v=9a17e98b",
      "x": 46,
      "y": 44,
      "w": 40,
@@ -564,11 +564,11 @@
   "3": {
    "w": 176,
    "h": 165,
-   "base": "/characters/beast_tamer/rig/3_base.png",
+   "base": "/characters/beast_tamer/rig/3_base.png?v=0527c54a",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/beast_tamer/rig/3_head.png",
+     "file": "/characters/beast_tamer/rig/3_head.png?v=1dc51857",
      "x": 58,
      "y": 37,
      "w": 32,
@@ -579,18 +579,18 @@
     },
     {
      "name": "mane",
-     "file": "/characters/beast_tamer/rig/3_mane.png",
+     "file": "/characters/beast_tamer/rig/3_mane.png?v=6bc6bc7b",
      "x": 98,
-     "y": 54,
+     "y": 60,
      "w": 59,
-     "h": 38,
+     "h": 32,
      "px": 125,
      "py": 92,
      "motion": "flicker"
     },
     {
      "name": "torso",
-     "file": "/characters/beast_tamer/rig/3_torso.png",
+     "file": "/characters/beast_tamer/rig/3_torso.png?v=40233d2f",
      "x": 40,
      "y": 68,
      "w": 55,
@@ -604,11 +604,11 @@
   "4": {
    "w": 225,
    "h": 157,
-   "base": "/characters/beast_tamer/rig/4_base.png",
+   "base": "/characters/beast_tamer/rig/4_base.png?v=697b3b45",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/beast_tamer/rig/4_head.png",
+     "file": "/characters/beast_tamer/rig/4_head.png?v=bad06358",
      "x": 84,
      "y": 20,
      "w": 36,
@@ -619,7 +619,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/beast_tamer/rig/4_beast.png",
+     "file": "/characters/beast_tamer/rig/4_beast.png?v=4a68b4e6",
      "x": 150,
      "y": 75,
      "w": 47,
@@ -630,7 +630,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/beast_tamer/rig/4_torso.png",
+     "file": "/characters/beast_tamer/rig/4_torso.png?v=fb22fbfe",
      "x": 56,
      "y": 57,
      "w": 69,
@@ -644,11 +644,11 @@
   "5": {
    "w": 214,
    "h": 165,
-   "base": "/characters/beast_tamer/rig/5_base.png",
+   "base": "/characters/beast_tamer/rig/5_base.png?v=f53327d8",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/beast_tamer/rig/5_head.png",
+     "file": "/characters/beast_tamer/rig/5_head.png?v=e81404d9",
      "x": 82,
      "y": 26,
      "w": 40,
@@ -659,7 +659,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/beast_tamer/rig/5_beast.png",
+     "file": "/characters/beast_tamer/rig/5_beast.png?v=dfadfbb4",
      "x": 165,
      "y": 85,
      "w": 38,
@@ -670,7 +670,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/beast_tamer/rig/5_tail.png",
+     "file": "/characters/beast_tamer/rig/5_tail.png?v=30854678",
      "x": 20,
      "y": 103,
      "w": 22,
@@ -681,7 +681,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/beast_tamer/rig/5_torso.png",
+     "file": "/characters/beast_tamer/rig/5_torso.png?v=bb61f20b",
      "x": 85,
      "y": 62,
      "w": 47,
@@ -697,11 +697,11 @@
   "1": {
    "w": 77,
    "h": 96,
-   "base": "/characters/spirit/rig/1_base.png",
+   "base": "/characters/spirit/rig/1_base.png?v=747be184",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/spirit/rig/1_head.png",
+     "file": "/characters/spirit/rig/1_head.png?v=7afa22fc",
      "x": 8,
      "y": 4,
      "w": 36,
@@ -712,7 +712,7 @@
     },
     {
      "name": "wisp",
-     "file": "/characters/spirit/rig/1_wisp.png",
+     "file": "/characters/spirit/rig/1_wisp.png?v=c5494367",
      "x": 51,
      "y": 7,
      "w": 22,
@@ -723,7 +723,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/spirit/rig/1_torso.png",
+     "file": "/characters/spirit/rig/1_torso.png?v=83e9fe33",
      "x": 3,
      "y": 40,
      "w": 43,
@@ -737,11 +737,11 @@
   "2": {
    "w": 125,
    "h": 126,
-   "base": "/characters/spirit/rig/2_base.png",
+   "base": "/characters/spirit/rig/2_base.png?v=5c9dfd41",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/spirit/rig/2_head.png",
+     "file": "/characters/spirit/rig/2_head.png?v=6c1bb457",
      "x": 22,
      "y": 23,
      "w": 38,
@@ -752,18 +752,18 @@
     },
     {
      "name": "fairy",
-     "file": "/characters/spirit/rig/2_fairy.png",
-     "x": 72,
+     "file": "/characters/spirit/rig/2_fairy.png?v=bb84f82e",
+     "x": 70,
      "y": 3,
-     "w": 42,
-     "h": 51,
+     "w": 46,
+     "h": 53,
      "px": 92,
      "py": 30,
      "motion": "bob"
     },
     {
      "name": "torso",
-     "file": "/characters/spirit/rig/2_torso.png",
+     "file": "/characters/spirit/rig/2_torso.png?v=f19a6f0e",
      "x": 16,
      "y": 58,
      "w": 46,
@@ -777,11 +777,11 @@
   "3": {
    "w": 143,
    "h": 162,
-   "base": "/characters/spirit/rig/3_base.png",
+   "base": "/characters/spirit/rig/3_base.png?v=bb724cc9",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/spirit/rig/3_head.png",
+     "file": "/characters/spirit/rig/3_head.png?v=942c62bd",
      "x": 42,
      "y": 35,
      "w": 36,
@@ -792,7 +792,7 @@
     },
     {
      "name": "fairy",
-     "file": "/characters/spirit/rig/3_fairy.png",
+     "file": "/characters/spirit/rig/3_fairy.png?v=2ef07e74",
      "x": 100,
      "y": 28,
      "w": 37,
@@ -803,7 +803,7 @@
     },
     {
      "name": "flame",
-     "file": "/characters/spirit/rig/3_flame.png",
+     "file": "/characters/spirit/rig/3_flame.png?v=01d3a777",
      "x": 78,
      "y": 21,
      "w": 22,
@@ -814,7 +814,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/spirit/rig/3_torso.png",
+     "file": "/characters/spirit/rig/3_torso.png?v=d4342791",
      "x": 38,
      "y": 72,
      "w": 47,
@@ -828,11 +828,11 @@
   "4": {
    "w": 170,
    "h": 158,
-   "base": "/characters/spirit/rig/4_base.png",
+   "base": "/characters/spirit/rig/4_base.png?v=e5d73589",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/spirit/rig/4_head.png",
+     "file": "/characters/spirit/rig/4_head.png?v=985c49e3",
      "x": 65,
      "y": 32,
      "w": 40,
@@ -843,7 +843,7 @@
     },
     {
      "name": "ghost",
-     "file": "/characters/spirit/rig/4_ghost.png",
+     "file": "/characters/spirit/rig/4_ghost.png?v=13385f62",
      "x": 118,
      "y": 20,
      "w": 49,
@@ -854,7 +854,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/spirit/rig/4_torso.png",
+     "file": "/characters/spirit/rig/4_torso.png?v=8ccf232e",
      "x": 55,
      "y": 72,
      "w": 63,
@@ -868,11 +868,11 @@
   "5": {
    "w": 171,
    "h": 162,
-   "base": "/characters/spirit/rig/5_base.png",
+   "base": "/characters/spirit/rig/5_base.png?v=b523e7ec",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/spirit/rig/5_head.png",
+     "file": "/characters/spirit/rig/5_head.png?v=3a6484ae",
      "x": 84,
      "y": 44,
      "w": 22,
@@ -883,7 +883,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/spirit/rig/5_torso.png",
+     "file": "/characters/spirit/rig/5_torso.png?v=a4cd689d",
      "x": 66,
      "y": 72,
      "w": 54,
@@ -899,11 +899,11 @@
   "1": {
    "w": 106,
    "h": 115,
-   "base": "/characters/necromancer/rig/1_base.png",
+   "base": "/characters/necromancer/rig/1_base.png?v=cb5674a4",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/necromancer/rig/1_head.png",
+     "file": "/characters/necromancer/rig/1_head.png?v=1ca73961",
      "x": 22,
      "y": 10,
      "w": 33,
@@ -914,7 +914,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/necromancer/rig/1_torso.png",
+     "file": "/characters/necromancer/rig/1_torso.png?v=2d64dce9",
      "x": 12,
      "y": 40,
      "w": 46,
@@ -928,11 +928,11 @@
   "2": {
    "w": 131,
    "h": 123,
-   "base": "/characters/necromancer/rig/2_base.png",
+   "base": "/characters/necromancer/rig/2_base.png?v=bc0a35a2",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/necromancer/rig/2_head.png",
+     "file": "/characters/necromancer/rig/2_head.png?v=86d7d828",
      "x": 42,
      "y": 2,
      "w": 39,
@@ -943,7 +943,7 @@
     },
     {
      "name": "minion",
-     "file": "/characters/necromancer/rig/2_minion.png",
+     "file": "/characters/necromancer/rig/2_minion.png?v=02c9f9f3",
      "x": 88,
      "y": 40,
      "w": 40,
@@ -954,7 +954,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/necromancer/rig/2_torso.png",
+     "file": "/characters/necromancer/rig/2_torso.png?v=1b34f1e0",
      "x": 20,
      "y": 38,
      "w": 62,
@@ -968,11 +968,11 @@
   "3": {
    "w": 202,
    "h": 148,
-   "base": "/characters/necromancer/rig/3_base.png",
+   "base": "/characters/necromancer/rig/3_base.png?v=ea848d1b",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/necromancer/rig/3_head.png",
+     "file": "/characters/necromancer/rig/3_head.png?v=a13b4bfb",
      "x": 55,
      "y": 14,
      "w": 40,
@@ -983,7 +983,7 @@
     },
     {
      "name": "flame",
-     "file": "/characters/necromancer/rig/3_flame.png",
+     "file": "/characters/necromancer/rig/3_flame.png?v=144b7654",
      "x": 101,
      "y": 3,
      "w": 33,
@@ -994,7 +994,7 @@
     },
     {
      "name": "minion",
-     "file": "/characters/necromancer/rig/3_minion.png",
+     "file": "/characters/necromancer/rig/3_minion.png?v=38552a1e",
      "x": 128,
      "y": 45,
      "w": 25,
@@ -1005,7 +1005,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/necromancer/rig/3_torso.png",
+     "file": "/characters/necromancer/rig/3_torso.png?v=fff5b064",
      "x": 42,
      "y": 50,
      "w": 63,
@@ -1019,11 +1019,11 @@
   "4": {
    "w": 182,
    "h": 175,
-   "base": "/characters/necromancer/rig/4_base.png",
+   "base": "/characters/necromancer/rig/4_base.png?v=5c361263",
    "parts": [
     {
      "name": "minion",
-     "file": "/characters/necromancer/rig/4_minion.png",
+     "file": "/characters/necromancer/rig/4_minion.png?v=4e78ea38",
      "x": 128,
      "y": 58,
      "w": 28,
@@ -1034,7 +1034,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/necromancer/rig/4_torso.png",
+     "file": "/characters/necromancer/rig/4_torso.png?v=d1cbe5cb",
      "x": 55,
      "y": 70,
      "w": 53,
@@ -1048,11 +1048,11 @@
   "5": {
    "w": 198,
    "h": 175,
-   "base": "/characters/necromancer/rig/5_base.png",
+   "base": "/characters/necromancer/rig/5_base.png?v=4b4cafac",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/necromancer/rig/5_head.png",
+     "file": "/characters/necromancer/rig/5_head.png?v=d3af484b",
      "x": 90,
      "y": 30,
      "w": 26,
@@ -1063,7 +1063,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/necromancer/rig/5_beast.png",
+     "file": "/characters/necromancer/rig/5_beast.png?v=3a55d92f",
      "x": 158,
      "y": 92,
      "w": 35,
@@ -1074,7 +1074,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/necromancer/rig/5_torso.png",
+     "file": "/characters/necromancer/rig/5_torso.png?v=fc773d15",
      "x": 72,
      "y": 62,
      "w": 58,
@@ -1090,11 +1090,11 @@
   "1": {
    "w": 60,
    "h": 61,
-   "base": "/characters/golem/rig/1_base.png",
+   "base": "/characters/golem/rig/1_base.png?v=1021a1fe",
    "parts": [
     {
      "name": "torso",
-     "file": "/characters/golem/rig/1_torso.png",
+     "file": "/characters/golem/rig/1_torso.png?v=ef0b9780",
      "x": 8,
      "y": 7,
      "w": 44,
@@ -1108,11 +1108,11 @@
   "2": {
    "w": 113,
    "h": 95,
-   "base": "/characters/golem/rig/2_base.png",
+   "base": "/characters/golem/rig/2_base.png?v=a3ec5365",
    "parts": [
     {
      "name": "tail",
-     "file": "/characters/golem/rig/2_tail.png",
+     "file": "/characters/golem/rig/2_tail.png?v=2cebaf4c",
      "x": 18,
      "y": 7,
      "w": 22,
@@ -1123,7 +1123,7 @@
     },
     {
      "name": "tailR",
-     "file": "/characters/golem/rig/2_tailR.png",
+     "file": "/characters/golem/rig/2_tailR.png?v=6f6b9b6e",
      "x": 66,
      "y": 4,
      "w": 21,
@@ -1134,7 +1134,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/golem/rig/2_torso.png",
+     "file": "/characters/golem/rig/2_torso.png?v=5efb7a29",
      "x": 12,
      "y": 20,
      "w": 82,
@@ -1148,11 +1148,11 @@
   "3": {
    "w": 158,
    "h": 133,
-   "base": "/characters/golem/rig/3_base.png",
+   "base": "/characters/golem/rig/3_base.png?v=0a252d72",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/golem/rig/3_head.png",
+     "file": "/characters/golem/rig/3_head.png?v=07464fc1",
      "x": 40,
      "y": 6,
      "w": 76,
@@ -1166,11 +1166,11 @@
   "4": {
    "w": 141,
    "h": 152,
-   "base": "/characters/golem/rig/4_base.png",
+   "base": "/characters/golem/rig/4_base.png?v=ef5ec0c8",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/golem/rig/4_head.png",
+     "file": "/characters/golem/rig/4_head.png?v=03104bfb",
      "x": 60,
      "y": 8,
      "w": 46,
@@ -1181,7 +1181,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/golem/rig/4_torso.png",
+     "file": "/characters/golem/rig/4_torso.png?v=daaeaa5d",
      "x": 38,
      "y": 55,
      "w": 88,
@@ -1195,11 +1195,11 @@
   "5": {
    "w": 177,
    "h": 165,
-   "base": "/characters/golem/rig/5_base.png",
+   "base": "/characters/golem/rig/5_base.png?v=f48f349c",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/golem/rig/5_head.png",
+     "file": "/characters/golem/rig/5_head.png?v=519c5234",
      "x": 36,
      "y": 13,
      "w": 97,
@@ -1210,7 +1210,7 @@
     },
     {
      "name": "armL",
-     "file": "/characters/golem/rig/5_armL.png",
+     "file": "/characters/golem/rig/5_armL.png?v=f53a753a",
      "x": 23,
      "y": 82,
      "w": 33,
@@ -1221,7 +1221,7 @@
     },
     {
      "name": "armR",
-     "file": "/characters/golem/rig/5_armR.png",
+     "file": "/characters/golem/rig/5_armR.png?v=9636b1b2",
      "x": 118,
      "y": 82,
      "w": 27,
@@ -1232,7 +1232,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/golem/rig/5_torso.png",
+     "file": "/characters/golem/rig/5_torso.png?v=15cdef04",
      "x": 55,
      "y": 70,
      "w": 65,
@@ -1248,11 +1248,11 @@
   "1": {
    "w": 110,
    "h": 96,
-   "base": "/characters/demon/rig/1_base.png",
+   "base": "/characters/demon/rig/1_base.png?v=55cd63f9",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/demon/rig/1_head.png",
+     "file": "/characters/demon/rig/1_head.png?v=5f3cf3e4",
      "x": 36,
      "y": 6,
      "w": 38,
@@ -1263,7 +1263,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/demon/rig/1_wingL.png",
+     "file": "/characters/demon/rig/1_wingL.png?v=c3de80b9",
      "x": 2,
      "y": 12,
      "w": 34,
@@ -1274,7 +1274,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/demon/rig/1_torso.png",
+     "file": "/characters/demon/rig/1_torso.png?v=f63b4c65",
      "x": 30,
      "y": 40,
      "w": 42,
@@ -1288,11 +1288,11 @@
   "2": {
    "w": 122,
    "h": 117,
-   "base": "/characters/demon/rig/2_base.png",
+   "base": "/characters/demon/rig/2_base.png?v=61c95e6a",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/demon/rig/2_head.png",
+     "file": "/characters/demon/rig/2_head.png?v=f707842b",
      "x": 50,
      "y": 10,
      "w": 44,
@@ -1303,7 +1303,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/demon/rig/2_wingL.png",
+     "file": "/characters/demon/rig/2_wingL.png?v=d51144ef",
      "x": 4,
      "y": 15,
      "w": 46,
@@ -1314,7 +1314,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/demon/rig/2_wingR.png",
+     "file": "/characters/demon/rig/2_wingR.png?v=f5acaf44",
      "x": 94,
      "y": 15,
      "w": 26,
@@ -1325,7 +1325,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/demon/rig/2_tail.png",
+     "file": "/characters/demon/rig/2_tail.png?v=4e39b75a",
      "x": 25,
      "y": 74,
      "w": 23,
@@ -1336,7 +1336,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/demon/rig/2_torso.png",
+     "file": "/characters/demon/rig/2_torso.png?v=fb7b99dc",
      "x": 48,
      "y": 48,
      "w": 48,
@@ -1350,14 +1350,14 @@
   "3": {
    "w": 138,
    "h": 156,
-   "base": "/characters/demon/rig/3_base.png",
+   "base": "/characters/demon/rig/3_base.png?v=ec034090",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/demon/rig/3_head.png",
+     "file": "/characters/demon/rig/3_head.png?v=2ebed0b4",
      "x": 40,
      "y": 6,
-     "w": 58,
+     "w": 60,
      "h": 42,
      "px": 70,
      "py": 48,
@@ -1365,7 +1365,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/demon/rig/3_torso.png",
+     "file": "/characters/demon/rig/3_torso.png?v=8bba76f2",
      "x": 28,
      "y": 48,
      "w": 82,
@@ -1379,14 +1379,14 @@
   "4": {
    "w": 138,
    "h": 156,
-   "base": "/characters/demon/rig/4_base.png",
+   "base": "/characters/demon/rig/4_base.png?v=c00a5c74",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/demon/rig/4_head.png",
+     "file": "/characters/demon/rig/4_head.png?v=0dbcd6da",
      "x": 40,
      "y": 6,
-     "w": 58,
+     "w": 60,
      "h": 42,
      "px": 70,
      "py": 48,
@@ -1394,7 +1394,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/demon/rig/4_torso.png",
+     "file": "/characters/demon/rig/4_torso.png?v=ebf97f46",
      "x": 28,
      "y": 48,
      "w": 82,
@@ -1408,38 +1408,38 @@
   "5": {
    "w": 156,
    "h": 156,
-   "base": "/characters/demon/rig/5_base.png",
+   "base": "/characters/demon/rig/5_base.png?v=28fef5d3",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/demon/rig/5_head.png",
-     "x": 50,
+     "file": "/characters/demon/rig/5_head.png?v=6f104aa9",
+     "x": 56,
      "y": 8,
      "w": 50,
      "h": 37,
-     "px": 75,
+     "px": 81,
      "py": 45,
      "motion": "tilt"
     },
     {
      "name": "cape",
-     "file": "/characters/demon/rig/5_cape.png",
-     "x": 108,
+     "file": "/characters/demon/rig/5_cape.png?v=235e2837",
+     "x": 2,
      "y": 60,
      "w": 46,
      "h": 89,
-     "px": 110,
+     "px": 46,
      "py": 62,
-     "motion": "swayR"
+     "motion": "swayL"
     },
     {
      "name": "torso",
-     "file": "/characters/demon/rig/5_torso.png",
-     "x": 44,
+     "file": "/characters/demon/rig/5_torso.png?v=bb66ed04",
+     "x": 48,
      "y": 45,
      "w": 64,
      "h": 43,
-     "px": 76,
+     "px": 80,
      "py": 88,
      "motion": "breath"
     }
@@ -1450,11 +1450,11 @@
   "1": {
    "w": 82,
    "h": 83,
-   "base": "/characters/orc/rig/1_base.png",
+   "base": "/characters/orc/rig/1_base.png?v=9fecc585",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/orc/rig/1_head.png",
+     "file": "/characters/orc/rig/1_head.png?v=9ee1b0cf",
      "x": 10,
      "y": 4,
      "w": 36,
@@ -1465,18 +1465,18 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/1_weapon.png",
-     "x": 46,
+     "file": "/characters/orc/rig/1_weapon.png?v=70309574",
+     "x": 44,
      "y": 18,
-     "w": 26,
-     "h": 34,
+     "w": 28,
+     "h": 42,
      "px": 47,
-     "py": 50,
+     "py": 54,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/1_torso.png",
+     "file": "/characters/orc/rig/1_torso.png?v=eb837d42",
      "x": 8,
      "y": 38,
      "w": 42,
@@ -1490,11 +1490,11 @@
   "2": {
    "w": 118,
    "h": 107,
-   "base": "/characters/orc/rig/2_base.png",
+   "base": "/characters/orc/rig/2_base.png?v=1d630722",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/orc/rig/2_head.png",
+     "file": "/characters/orc/rig/2_head.png?v=cb270907",
      "x": 22,
      "y": 8,
      "w": 40,
@@ -1505,18 +1505,18 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/2_weapon.png",
-     "x": 72,
+     "file": "/characters/orc/rig/2_weapon.png?v=0f0cffd9",
+     "x": 60,
      "y": 37,
-     "w": 40,
-     "h": 35,
-     "px": 73,
-     "py": 62,
+     "w": 52,
+     "h": 37,
+     "px": 64,
+     "py": 64,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/2_torso.png",
+     "file": "/characters/orc/rig/2_torso.png?v=978b4145",
      "x": 12,
      "y": 42,
      "w": 60,
@@ -1530,11 +1530,11 @@
   "3": {
    "w": 150,
    "h": 124,
-   "base": "/characters/orc/rig/3_base.png",
+   "base": "/characters/orc/rig/3_base.png?v=fad880db",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/orc/rig/3_head.png",
+     "file": "/characters/orc/rig/3_head.png?v=cb4d9986",
      "x": 48,
      "y": 4,
      "w": 40,
@@ -1545,21 +1545,21 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/3_weapon.png",
-     "x": 100,
-     "y": 43,
-     "w": 47,
-     "h": 46,
-     "px": 100,
-     "py": 72,
+     "file": "/characters/orc/rig/3_weapon.png?v=fa9a1387",
+     "x": 82,
+     "y": 40,
+     "w": 65,
+     "h": 54,
+     "px": 86,
+     "py": 74,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/3_torso.png",
+     "file": "/characters/orc/rig/3_torso.png?v=64bf0d3f",
      "x": 14,
      "y": 42,
-     "w": 86,
+     "w": 68,
      "h": 48,
      "px": 60,
      "py": 90,
@@ -1570,11 +1570,11 @@
   "4": {
    "w": 169,
    "h": 145,
-   "base": "/characters/orc/rig/4_base.png",
+   "base": "/characters/orc/rig/4_base.png?v=7331af7e",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/orc/rig/4_head.png",
+     "file": "/characters/orc/rig/4_head.png?v=3c106d14",
      "x": 58,
      "y": 2,
      "w": 60,
@@ -1585,7 +1585,7 @@
     },
     {
      "name": "armL",
-     "file": "/characters/orc/rig/4_armL.png",
+     "file": "/characters/orc/rig/4_armL.png?v=9a8856c5",
      "x": 4,
      "y": 27,
      "w": 36,
@@ -1596,7 +1596,7 @@
     },
     {
      "name": "armR",
-     "file": "/characters/orc/rig/4_armR.png",
+     "file": "/characters/orc/rig/4_armR.png?v=052a16fc",
      "x": 124,
      "y": 27,
      "w": 39,
@@ -1607,7 +1607,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/4_torso.png",
+     "file": "/characters/orc/rig/4_torso.png?v=26aecbfe",
      "x": 40,
      "y": 52,
      "w": 84,
@@ -1621,11 +1621,11 @@
   "5": {
    "w": 182,
    "h": 156,
-   "base": "/characters/orc/rig/5_base.png",
+   "base": "/characters/orc/rig/5_base.png?v=714f158f",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/orc/rig/5_head.png",
+     "file": "/characters/orc/rig/5_head.png?v=387a460c",
      "x": 60,
      "y": 18,
      "w": 48,
@@ -1636,18 +1636,18 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/orc/rig/5_weapon.png",
-     "x": 118,
+     "file": "/characters/orc/rig/5_weapon.png?v=04e51950",
+     "x": 114,
      "y": 1,
-     "w": 60,
-     "h": 91,
-     "px": 124,
-     "py": 90,
+     "w": 64,
+     "h": 107,
+     "px": 120,
+     "py": 98,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/orc/rig/5_torso.png",
+     "file": "/characters/orc/rig/5_torso.png?v=4b872532",
      "x": 20,
      "y": 58,
      "w": 98,
@@ -1663,11 +1663,11 @@
   "1": {
    "w": 82,
    "h": 83,
-   "base": "/characters/goblin/rig/1_base.png",
+   "base": "/characters/goblin/rig/1_base.png?v=24df267b",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/goblin/rig/1_head.png",
+     "file": "/characters/goblin/rig/1_head.png?v=b2c24580",
      "x": 2,
      "y": 3,
      "w": 52,
@@ -1678,7 +1678,7 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/1_weapon.png",
+     "file": "/characters/goblin/rig/1_weapon.png?v=24a68f8c",
      "x": 50,
      "y": 22,
      "w": 24,
@@ -1689,7 +1689,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/1_torso.png",
+     "file": "/characters/goblin/rig/1_torso.png?v=048e43f6",
      "x": 8,
      "y": 38,
      "w": 42,
@@ -1703,11 +1703,11 @@
   "2": {
    "w": 89,
    "h": 98,
-   "base": "/characters/goblin/rig/2_base.png",
+   "base": "/characters/goblin/rig/2_base.png?v=02c8f5e3",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/goblin/rig/2_head.png",
+     "file": "/characters/goblin/rig/2_head.png?v=045e392f",
      "x": 8,
      "y": 2,
      "w": 54,
@@ -1718,7 +1718,7 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/2_weapon.png",
+     "file": "/characters/goblin/rig/2_weapon.png?v=98666a90",
      "x": 64,
      "y": 31,
      "w": 25,
@@ -1729,7 +1729,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/2_torso.png",
+     "file": "/characters/goblin/rig/2_torso.png?v=cddfa23f",
      "x": 12,
      "y": 40,
      "w": 52,
@@ -1743,11 +1743,11 @@
   "3": {
    "w": 95,
    "h": 117,
-   "base": "/characters/goblin/rig/3_base.png",
+   "base": "/characters/goblin/rig/3_base.png?v=c7d134f8",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/goblin/rig/3_head.png",
+     "file": "/characters/goblin/rig/3_head.png?v=6f983b09",
      "x": 11,
      "y": 2,
      "w": 53,
@@ -1758,21 +1758,21 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/3_weapon.png",
-     "x": 66,
-     "y": 48,
-     "w": 25,
-     "h": 30,
-     "px": 66,
-     "py": 64,
+     "file": "/characters/goblin/rig/3_weapon.png?v=dcc09fd8",
+     "x": 56,
+     "y": 44,
+     "w": 35,
+     "h": 36,
+     "px": 60,
+     "py": 66,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/3_torso.png",
+     "file": "/characters/goblin/rig/3_torso.png?v=3d66f52f",
      "x": 8,
      "y": 42,
-     "w": 58,
+     "w": 56,
      "h": 40,
      "px": 36,
      "py": 82,
@@ -1783,11 +1783,11 @@
   "4": {
    "w": 101,
    "h": 126,
-   "base": "/characters/goblin/rig/4_base.png",
+   "base": "/characters/goblin/rig/4_base.png?v=d7483ca2",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/goblin/rig/4_head.png",
+     "file": "/characters/goblin/rig/4_head.png?v=7879240b",
      "x": 14,
      "y": 2,
      "w": 50,
@@ -1798,21 +1798,21 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/4_weapon.png",
-     "x": 70,
-     "y": 49,
-     "w": 30,
-     "h": 33,
-     "px": 70,
-     "py": 66,
+     "file": "/characters/goblin/rig/4_weapon.png?v=d9272908",
+     "x": 58,
+     "y": 44,
+     "w": 42,
+     "h": 40,
+     "px": 62,
+     "py": 68,
      "motion": "swing"
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/4_torso.png",
+     "file": "/characters/goblin/rig/4_torso.png?v=f5c73435",
      "x": 8,
      "y": 42,
-     "w": 62,
+     "w": 55,
      "h": 44,
      "px": 36,
      "py": 86,
@@ -1823,11 +1823,11 @@
   "5": {
    "w": 163,
    "h": 165,
-   "base": "/characters/goblin/rig/5_base.png",
+   "base": "/characters/goblin/rig/5_base.png?v=c71d02c0",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/goblin/rig/5_head.png",
+     "file": "/characters/goblin/rig/5_head.png?v=01d173df",
      "x": 52,
      "y": 14,
      "w": 60,
@@ -1838,7 +1838,7 @@
     },
     {
      "name": "weapon",
-     "file": "/characters/goblin/rig/5_weapon.png",
+     "file": "/characters/goblin/rig/5_weapon.png?v=0e4673bf",
      "x": 118,
      "y": 12,
      "w": 32,
@@ -1849,7 +1849,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/goblin/rig/5_beast.png",
+     "file": "/characters/goblin/rig/5_beast.png?v=4db48964",
      "x": 132,
      "y": 70,
      "w": 28,
@@ -1860,7 +1860,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/goblin/rig/5_tail.png",
+     "file": "/characters/goblin/rig/5_tail.png?v=5ce90e44",
      "x": 1,
      "y": 106,
      "w": 45,
@@ -1871,7 +1871,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/goblin/rig/5_torso.png",
+     "file": "/characters/goblin/rig/5_torso.png?v=9892c24e",
      "x": 48,
      "y": 52,
      "w": 72,
@@ -1887,11 +1887,11 @@
   "1": {
    "w": 66,
    "h": 98,
-   "base": "/characters/paladin/rig/1_base.png",
+   "base": "/characters/paladin/rig/1_base.png?v=ac928a9c",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/1_weapon.png",
+     "file": "/characters/paladin/rig/1_weapon.png?v=7818ede5",
      "x": 40,
      "y": 8,
      "w": 26,
@@ -1902,7 +1902,7 @@
     },
     {
      "name": "head",
-     "file": "/characters/paladin/rig/1_head.png",
+     "file": "/characters/paladin/rig/1_head.png?v=17a39a08",
      "x": 6,
      "y": 2,
      "w": 34,
@@ -1913,7 +1913,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/1_torso.png",
+     "file": "/characters/paladin/rig/1_torso.png?v=f50b1700",
      "x": 6,
      "y": 36,
      "w": 34,
@@ -1927,22 +1927,22 @@
   "2": {
    "w": 90,
    "h": 105,
-   "base": "/characters/paladin/rig/2_base.png",
+   "base": "/characters/paladin/rig/2_base.png?v=ae781750",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/2_weapon.png",
+     "file": "/characters/paladin/rig/2_weapon.png?v=bf235e5a",
      "x": 50,
-     "y": 16,
-     "w": 35,
-     "h": 50,
+     "y": 4,
+     "w": 40,
+     "h": 62,
      "px": 56,
      "py": 58,
      "motion": "swing"
     },
     {
      "name": "head",
-     "file": "/characters/paladin/rig/2_head.png",
+     "file": "/characters/paladin/rig/2_head.png?v=a9391328",
      "x": 24,
      "y": 2,
      "w": 26,
@@ -1953,7 +1953,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/2_torso.png",
+     "file": "/characters/paladin/rig/2_torso.png?v=f91eff34",
      "x": 6,
      "y": 36,
      "w": 44,
@@ -1967,22 +1967,22 @@
   "3": {
    "w": 109,
    "h": 113,
-   "base": "/characters/paladin/rig/3_base.png",
+   "base": "/characters/paladin/rig/3_base.png?v=2e6d3eda",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/3_weapon.png",
-     "x": 50,
+     "file": "/characters/paladin/rig/3_weapon.png?v=8fa56055",
+     "x": 44,
      "y": 8,
-     "w": 58,
-     "h": 62,
-     "px": 56,
-     "py": 62,
+     "w": 64,
+     "h": 64,
+     "px": 50,
+     "py": 64,
      "motion": "swing"
     },
     {
      "name": "head",
-     "file": "/characters/paladin/rig/3_head.png",
+     "file": "/characters/paladin/rig/3_head.png?v=2f594fca",
      "x": 34,
      "y": 2,
      "w": 22,
@@ -1993,10 +1993,10 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/3_torso.png",
+     "file": "/characters/paladin/rig/3_torso.png?v=aa0fb74c",
      "x": 18,
      "y": 34,
-     "w": 32,
+     "w": 26,
      "h": 36,
      "px": 34,
      "py": 70,
@@ -2007,25 +2007,25 @@
   "4": {
    "w": 135,
    "h": 124,
-   "base": "/characters/paladin/rig/4_base.png",
+   "base": "/characters/paladin/rig/4_base.png?v=8f6b3fed",
    "parts": [
     {
      "name": "weapon",
-     "file": "/characters/paladin/rig/4_weapon.png",
-     "x": 84,
+     "file": "/characters/paladin/rig/4_weapon.png?v=b3b3987e",
+     "x": 70,
      "y": 62,
-     "w": 47,
-     "h": 46,
-     "px": 88,
-     "py": 72,
+     "w": 65,
+     "h": 48,
+     "px": 78,
+     "py": 74,
      "motion": "swing"
     },
     {
      "name": "head",
-     "file": "/characters/paladin/rig/4_head.png",
-     "x": 42,
+     "file": "/characters/paladin/rig/4_head.png?v=9dd52359",
+     "x": 40,
      "y": 10,
-     "w": 48,
+     "w": 50,
      "h": 36,
      "px": 64,
      "py": 46,
@@ -2033,7 +2033,7 @@
     },
     {
      "name": "cape",
-     "file": "/characters/paladin/rig/4_cape.png",
+     "file": "/characters/paladin/rig/4_cape.png?v=8649c25a",
      "x": 2,
      "y": 60,
      "w": 38,
@@ -2044,12 +2044,12 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/4_torso.png",
+     "file": "/characters/paladin/rig/4_torso.png?v=f2723497",
      "x": 40,
      "y": 46,
-     "w": 44,
+     "w": 30,
      "h": 32,
-     "px": 62,
+     "px": 58,
      "py": 78,
      "motion": "breath"
     }
@@ -2058,11 +2058,11 @@
   "5": {
    "w": 193,
    "h": 146,
-   "base": "/characters/paladin/rig/5_base.png",
+   "base": "/characters/paladin/rig/5_base.png?v=d3058d98",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/paladin/rig/5_head.png",
+     "file": "/characters/paladin/rig/5_head.png?v=f6ac9e77",
      "x": 84,
      "y": 28,
      "w": 20,
@@ -2073,7 +2073,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/paladin/rig/5_torso.png",
+     "file": "/characters/paladin/rig/5_torso.png?v=bc9374d4",
      "x": 78,
      "y": 52,
      "w": 40,
@@ -2084,7 +2084,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/paladin/rig/5_wingL.png",
+     "file": "/characters/paladin/rig/5_wingL.png?v=9689fcd1",
      "x": 14,
      "y": 1,
      "w": 66,
@@ -2095,7 +2095,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/paladin/rig/5_wingR.png",
+     "file": "/characters/paladin/rig/5_wingR.png?v=7ab7b18d",
      "x": 112,
      "y": 3,
      "w": 80,
@@ -2111,11 +2111,11 @@
   "1": {
    "w": 92,
    "h": 94,
-   "base": "/characters/sea_dragon/rig/1_base.png",
+   "base": "/characters/sea_dragon/rig/1_base.png?v=779c36d6",
    "parts": [
     {
      "name": "tail",
-     "file": "/characters/sea_dragon/rig/1_tail.png",
+     "file": "/characters/sea_dragon/rig/1_tail.png?v=26fe812c",
      "x": 25,
      "y": 60,
      "w": 27,
@@ -2126,7 +2126,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/sea_dragon/rig/1_torso.png",
+     "file": "/characters/sea_dragon/rig/1_torso.png?v=28e20d20",
      "x": 15,
      "y": 9,
      "w": 70,
@@ -2140,11 +2140,11 @@
   "2": {
    "w": 123,
    "h": 79,
-   "base": "/characters/sea_dragon/rig/2_base.png",
+   "base": "/characters/sea_dragon/rig/2_base.png?v=b765433a",
    "parts": [
     {
      "name": "tail",
-     "file": "/characters/sea_dragon/rig/2_tail.png",
+     "file": "/characters/sea_dragon/rig/2_tail.png?v=921e9034",
      "x": 1,
      "y": 17,
      "w": 43,
@@ -2155,7 +2155,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/sea_dragon/rig/2_beast.png",
+     "file": "/characters/sea_dragon/rig/2_beast.png?v=3359f52e",
      "x": 86,
      "y": 13,
      "w": 34,
@@ -2169,11 +2169,11 @@
   "3": {
    "w": 134,
    "h": 132,
-   "base": "/characters/sea_dragon/rig/3_base.png",
+   "base": "/characters/sea_dragon/rig/3_base.png?v=fdebf719",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/sea_dragon/rig/3_head.png",
+     "file": "/characters/sea_dragon/rig/3_head.png?v=04148cbb",
      "x": 90,
      "y": 1,
      "w": 38,
@@ -2184,7 +2184,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/sea_dragon/rig/3_tail.png",
+     "file": "/characters/sea_dragon/rig/3_tail.png?v=d7317919",
      "x": 96,
      "y": 80,
      "w": 34,
@@ -2198,11 +2198,11 @@
   "4": {
    "w": 150,
    "h": 140,
-   "base": "/characters/sea_dragon/rig/4_base.png",
+   "base": "/characters/sea_dragon/rig/4_base.png?v=97d5696f",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/sea_dragon/rig/4_head.png",
+     "file": "/characters/sea_dragon/rig/4_head.png?v=1fb71746",
      "x": 85,
      "y": 2,
      "w": 48,
@@ -2213,7 +2213,7 @@
     },
     {
      "name": "cloudL",
-     "file": "/characters/sea_dragon/rig/4_cloudL.png",
+     "file": "/characters/sea_dragon/rig/4_cloudL.png?v=530d5dea",
      "x": 9,
      "y": 12,
      "w": 37,
@@ -2224,7 +2224,7 @@
     },
     {
      "name": "cloudR",
-     "file": "/characters/sea_dragon/rig/4_cloudR.png",
+     "file": "/characters/sea_dragon/rig/4_cloudR.png?v=f13c722a",
      "x": 94,
      "y": 104,
      "w": 52,
@@ -2238,11 +2238,11 @@
   "5": {
    "w": 162,
    "h": 152,
-   "base": "/characters/sea_dragon/rig/5_base.png",
+   "base": "/characters/sea_dragon/rig/5_base.png?v=4a516d15",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/sea_dragon/rig/5_head.png",
+     "file": "/characters/sea_dragon/rig/5_head.png?v=09333ca1",
      "x": 70,
      "y": 8,
      "w": 60,
@@ -2253,7 +2253,7 @@
     },
     {
      "name": "cloudL",
-     "file": "/characters/sea_dragon/rig/5_cloudL.png",
+     "file": "/characters/sea_dragon/rig/5_cloudL.png?v=3fb2700b",
      "x": 2,
      "y": 4,
      "w": 60,
@@ -2264,7 +2264,7 @@
     },
     {
      "name": "cloudR",
-     "file": "/characters/sea_dragon/rig/5_cloudR.png",
+     "file": "/characters/sea_dragon/rig/5_cloudR.png?v=944f68cf",
      "x": 130,
      "y": 13,
      "w": 27,
@@ -2280,11 +2280,11 @@
   "1": {
    "w": 50,
    "h": 65,
-   "base": "/characters/flame_dragon/rig/1_base.png",
+   "base": "/characters/flame_dragon/rig/1_base.png?v=ac43b7ba",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/flame_dragon/rig/1_head.png",
+     "file": "/characters/flame_dragon/rig/1_head.png?v=de500db4",
      "x": 4,
      "y": 6,
      "w": 40,
@@ -2298,11 +2298,11 @@
   "2": {
    "w": 176,
    "h": 83,
-   "base": "/characters/flame_dragon/rig/2_base.png",
+   "base": "/characters/flame_dragon/rig/2_base.png?v=b5db18f7",
    "parts": [
     {
      "name": "flame",
-     "file": "/characters/flame_dragon/rig/2_flame.png",
+     "file": "/characters/flame_dragon/rig/2_flame.png?v=0f98a586",
      "x": 132,
      "y": 28,
      "w": 44,
@@ -2313,7 +2313,7 @@
     },
     {
      "name": "beast",
-     "file": "/characters/flame_dragon/rig/2_beast.png",
+     "file": "/characters/flame_dragon/rig/2_beast.png?v=7253782f",
      "x": 96,
      "y": 10,
      "w": 36,
@@ -2324,7 +2324,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/flame_dragon/rig/2_wingL.png",
+     "file": "/characters/flame_dragon/rig/2_wingL.png?v=7528091b",
      "x": 4,
      "y": 2,
      "w": 92,
@@ -2335,7 +2335,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/flame_dragon/rig/2_tail.png",
+     "file": "/characters/flame_dragon/rig/2_tail.png?v=bdac51f0",
      "x": 2,
      "y": 36,
      "w": 42,
@@ -2349,11 +2349,11 @@
   "3": {
    "w": 196,
    "h": 133,
-   "base": "/characters/flame_dragon/rig/3_base.png",
+   "base": "/characters/flame_dragon/rig/3_base.png?v=c3c128b4",
    "parts": [
     {
      "name": "beast",
-     "file": "/characters/flame_dragon/rig/3_beast.png",
+     "file": "/characters/flame_dragon/rig/3_beast.png?v=1c640ab4",
      "x": 115,
      "y": 20,
      "w": 47,
@@ -2364,7 +2364,7 @@
     },
     {
      "name": "flame",
-     "file": "/characters/flame_dragon/rig/3_flame.png",
+     "file": "/characters/flame_dragon/rig/3_flame.png?v=98635309",
      "x": 112,
      "y": 88,
      "w": 81,
@@ -2375,7 +2375,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/flame_dragon/rig/3_wingL.png",
+     "file": "/characters/flame_dragon/rig/3_wingL.png?v=cf22dc18",
      "x": 1,
      "y": 2,
      "w": 95,
@@ -2386,7 +2386,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/flame_dragon/rig/3_wingR.png",
+     "file": "/characters/flame_dragon/rig/3_wingR.png?v=75b5e237",
      "x": 128,
      "y": 8,
      "w": 45,
@@ -2397,7 +2397,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/flame_dragon/rig/3_tail.png",
+     "file": "/characters/flame_dragon/rig/3_tail.png?v=7a9d5554",
      "x": 26,
      "y": 84,
      "w": 60,
@@ -2411,11 +2411,11 @@
   "4": {
    "w": 195,
    "h": 145,
-   "base": "/characters/flame_dragon/rig/4_base.png",
+   "base": "/characters/flame_dragon/rig/4_base.png?v=1bd60336",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/flame_dragon/rig/4_head.png",
+     "file": "/characters/flame_dragon/rig/4_head.png?v=d06efa85",
      "x": 100,
      "y": 1,
      "w": 36,
@@ -2426,7 +2426,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/flame_dragon/rig/4_wingL.png",
+     "file": "/characters/flame_dragon/rig/4_wingL.png?v=4084ba8c",
      "x": 8,
      "y": 4,
      "w": 92,
@@ -2437,7 +2437,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/flame_dragon/rig/4_wingR.png",
+     "file": "/characters/flame_dragon/rig/4_wingR.png?v=2e6cdac1",
      "x": 136,
      "y": 2,
      "w": 54,
@@ -2448,7 +2448,7 @@
     },
     {
      "name": "torso",
-     "file": "/characters/flame_dragon/rig/4_torso.png",
+     "file": "/characters/flame_dragon/rig/4_torso.png?v=24a84974",
      "x": 96,
      "y": 50,
      "w": 54,
@@ -2462,11 +2462,11 @@
   "5": {
    "w": 231,
    "h": 134,
-   "base": "/characters/flame_dragon/rig/5_base.png",
+   "base": "/characters/flame_dragon/rig/5_base.png?v=e9a0b1b9",
    "parts": [
     {
      "name": "head",
-     "file": "/characters/flame_dragon/rig/5_head.png",
+     "file": "/characters/flame_dragon/rig/5_head.png?v=2957ae65",
      "x": 98,
      "y": 11,
      "w": 32,
@@ -2477,7 +2477,7 @@
     },
     {
      "name": "flame",
-     "file": "/characters/flame_dragon/rig/5_flame.png",
+     "file": "/characters/flame_dragon/rig/5_flame.png?v=14b7c4cc",
      "x": 126,
      "y": 45,
      "w": 98,
@@ -2488,7 +2488,7 @@
     },
     {
      "name": "wingL",
-     "file": "/characters/flame_dragon/rig/5_wingL.png",
+     "file": "/characters/flame_dragon/rig/5_wingL.png?v=50155263",
      "x": 8,
      "y": 1,
      "w": 90,
@@ -2499,7 +2499,7 @@
     },
     {
      "name": "wingR",
-     "file": "/characters/flame_dragon/rig/5_wingR.png",
+     "file": "/characters/flame_dragon/rig/5_wingR.png?v=031253dc",
      "x": 130,
      "y": 1,
      "w": 86,
@@ -2510,7 +2510,7 @@
     },
     {
      "name": "tail",
-     "file": "/characters/flame_dragon/rig/5_tail.png",
+     "file": "/characters/flame_dragon/rig/5_tail.png?v=9358ed62",
      "x": 47,
      "y": 84,
      "w": 63,
