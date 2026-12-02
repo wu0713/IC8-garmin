@@ -20,6 +20,10 @@ function menuGroup(title, items) {
 async function viewMe() {
   const [g, lb, amb] = await Promise.all([api("/api/game"), api("/api/leaderboard"), api("/api/ambient").catch(() => null)]);
   const ambient = ambientNow(amb);
+  // 測試用：網址加 ?mood=proud 直接看某種心情的台詞（數字用假資料）；?young=1 看第 1、2 階段的稚氣口吻
+  const mq = new URLSearchParams(location.search).get("mood");
+  if (mq && g.mood) g.mood = { ...g.mood, key: mq, data: { km: 8.2, last: 6.5, idle: 4, week: 21.3, plan: 10 } };
+  if (new URLSearchParams(location.search).get("young")) g.voiceStage = 0;
   // 測試用：網址加 ?trait=gym,2,run 可以直接看某個運動型態（型態、強度、副型態）
   const tq = new URLSearchParams(location.search).get("trait");
   if (tq) {
@@ -105,7 +109,7 @@ async function viewMe() {
     const bub = document.querySelector(".hero .mood-bubble");
     if (bub && g.character) {
       let line, n = 0;
-      do { line = voiceLine(g.character.species, g.stage, "tap", { week: g.mood?.data?.week || 0, km: g.mood?.data?.km || 0 }); } while (line && line === pet._last && ++n < 5);
+      do { line = voiceLine(g.character.species, g.voiceStage ?? g.stage, "tap", { week: g.mood?.data?.week || 0, km: g.mood?.data?.km || 0 }); } while (line && line === pet._last && ++n < 5);
       if (line) {
         pet._last = line;
         const txt = bub.lastChild, keep = bub._keep ?? (bub._keep = txt.textContent);
@@ -129,7 +133,7 @@ function moodBubble(g, amb) {
   const sp = g.character?.species;
   if (sp) {
     const day = Math.floor(Date.now() / 86400000);
-    const own = voiceLine(sp, g.stage, m.key, { ...(m.data || {}) }, seededRng(day * 31 + sp.length * 7 + g.stage));
+    const own = voiceLine(sp, g.voiceStage ?? g.stage, m.key, { ...(m.data || {}) }, seededRng(day * 31 + sp.length * 7 + g.stage));
     if (own) m = { ...m, line: own };
   }
   // 下雨、下雪：等著出門或無聊時，提醒一下路況
