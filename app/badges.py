@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import time
 import urllib.request
 from collections import defaultdict
 from datetime import date, timedelta
@@ -122,6 +123,11 @@ def _cache_path():
     return os.path.join(os.environ.get("DATA_DIR", "data"), "weather_history.json")
 
 
+_RAIN_TRY: dict[str, float] = {}     # 上次去查的時間（每個地點）
+_RAIN_OK: dict[str, bool] = {}       # 上次有沒有查成功
+_RAIN_RETRY_OK, _RAIN_RETRY_FAIL = 3 * 3600, 30 * 60
+
+
 def rain_hours(dates: set[str], lat: float, lon: float) -> dict[str, list[float]]:
     """每天 24 小時的雨量（mm）。快取在 DATA_DIR/weather_history.json，只查缺的日期；今天和昨天不快取（資料還會更新）。"""
     key = f"{round(lat, 2)},{round(lon, 2)}"
@@ -131,8 +137,16 @@ def rain_hours(dates: set[str], lat: float, lon: float) -> dict[str, list[float]
         cache = {}
     have = cache.setdefault(key, {})
     recent = (date.today() - timedelta(days=2)).isoformat()
-    need = sorted(d for d in dates if d not in have or d >= recent)
+    # 最近兩天的雨量還會更新，但不用每次打開成就牆都去查：3 小時內查過就先用舊的；
+    # 查不到（沒網路）就 30 分鐘內不再試，免得每次都等到逾時
+    now, last, ok = time.time(), _RAIN_TRY.get(key, 0), _RAIN_OK.get(key, True)
+    if not ok and now - last < _RAIN_RETRY_FAIL:
+        need = []                                    # 剛剛才查失敗，先不試
+    else:
+        recheck = now - last >= _RAIN_RETRY_OK       # 最近兩天的資料多久重查一次
+        need = sorted(d for d in dates if d not in have or (d >= recent and recheck))
     if need:
+        _RAIN_TRY[key] = now
         try:
             url = (f"https://archive-api.open-meteo.com/v1/archive?latitude={lat:.2f}&longitude={lon:.2f}"
                    f"&start_date={need[0]}&end_date={need[-1]}&hourly=precipitation&timezone=auto")
@@ -146,7 +160,9 @@ def rain_hours(dates: set[str], lat: float, lon: float) -> dict[str, list[float]
                     have[d] = per[d]
             os.makedirs(os.path.dirname(_cache_path()) or ".", exist_ok=True)
             json.dump(cache, open(_cache_path(), "w", encoding="utf-8"))
+            _RAIN_OK[key] = True
         except Exception as e:              # 沒網路就當沒下雨，不影響其他徽章
+            _RAIN_OK[key] = False
             log.info("rain history: %s", e)
     return {d: have[d] for d in dates if d in have}
 

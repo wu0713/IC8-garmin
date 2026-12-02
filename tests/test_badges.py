@@ -58,3 +58,36 @@ def test_hundred_badges_and_hidden_ones_stay_secret(client, monkeypatch):
     for x in b["badges"]:
         if x["hidden"]:
             assert x["name"] == "？？？" and x["id"] not in ("",) and x["progress"] == 0   # 不洩漏名稱和條件
+
+
+def test_rain_lookup_is_throttled(monkeypatch, tmp_path):
+    """天氣網站查不到時，30 分鐘內不再重試；查得到時，最近兩天的資料 3 小時內不重查。"""
+    from datetime import date, timedelta
+    from app import badges
+    monkeypatch.setattr(badges, "_cache_path", lambda: str(tmp_path / "w.json"))
+    monkeypatch.setattr(badges, "_RAIN_TRY", {}); monkeypatch.setattr(badges, "_RAIN_OK", {})
+    calls = []
+
+    def down(url, timeout):
+        calls.append(url); raise OSError("offline")
+    monkeypatch.setattr(badges.urllib.request, "urlopen", down)
+    today = date.today().isoformat()
+    for _ in range(3):
+        assert badges.rain_hours({today}, 25.03, 121.56) == {}
+    assert len(calls) == 1
+
+    class Resp:
+        def __init__(self, d): self.d = d
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self):
+            import json
+            return json.dumps({"hourly": {"time": [f"{self.d}T{h:02d}:00" for h in range(24)], "precipitation": [1.0] * 24}}).encode()
+    monkeypatch.setattr(badges, "_RAIN_TRY", {}); monkeypatch.setattr(badges, "_RAIN_OK", {}); calls.clear()
+    monkeypatch.setattr(badges.urllib.request, "urlopen", lambda url, timeout: (calls.append(url), Resp(today))[1])
+    for _ in range(3):
+        assert badges.rain_hours({today}, 25.03, 121.56)[today][0] == 1.0
+    assert len(calls) == 1
+    old = (date.today() - timedelta(days=40)).isoformat()      # 新的舊日期還是會馬上去查
+    badges.rain_hours({today, old}, 25.03, 121.56)
+    assert len(calls) == 2

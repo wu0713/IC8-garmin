@@ -14,10 +14,11 @@ from datetime import date, datetime, timedelta
 from starlette.concurrency import run_in_threadpool
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import analysis, apple_ingest, auth, coach, briefs, file_import, db, game, pet_voice, plan_import, planner, push, runner, season, strength, sync, views, progress
+from . import analysis, apple_ingest, auth, backup, coach, briefs, file_import, db, game, pet_voice, plan_import, planner, push, runner, season, strength, sync, views, progress
 from .config import ALLOW_DEMO, INVITE_CODE, POLL_HOURS, POLL_MINUTES, PUBLIC_BASE_URL, SYNC_HOURS, TZ, WEB_DIR
 from .garmin_client import MfaRequired, RealGarmin, today_local
 from .ics import build_ics
@@ -51,15 +52,21 @@ async def lifespan(app: FastAPI):
             # 在 Garmin Connect 同步後，最慢 POLL_MINUTES 分鐘這裡就會自己抓進來
             sched.add_job(sync.poll_all, "interval", minutes=POLL_MINUTES, id="poll", max_instances=1, coalesce=True)
         sched.add_job(briefs.tick, "cron", minute="*/10", id="briefs", max_instances=1, coalesce=True)
+        # 資料庫每天備份一份；啟動時今天還沒備份就馬上補（在背景跑，不會拖慢啟動）
+        sched.add_job(backup.daily, "cron", hour=backup.BACKUP_HOUR, minute=17, id="backup", max_instances=1, coalesce=True)
+        sched.add_job(backup.ensure_today, id="backup_boot")
         sched.start()
         log.info("每日自動同步：%s 點；自動偵測新資料：每 %s 分鐘（%s–%s 點）；晨報、晚報、週報每 10 分鐘檢查一次",
                  SYNC_HOURS, POLL_MINUTES, *POLL_HOURS)
+        log.info("資料庫備份：每天 %s:17 存到 %s，保留 %s 份", backup.BACKUP_HOUR, backup.BACKUP_DIR, backup.BACKUP_KEEP)
     yield
     if sched:
         sched.shutdown(wait=False)
 
 
 app = FastAPI(title="Garmin-IC8 Run Coach", lifespan=lifespan)
+# 程式檔、API 的 JSON 先壓縮再傳（約剩 1/3），手機網路慢時差很多；圖片本來就壓過，太小的也不壓
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 
 
 # ───────────────────────────── 帳號 ─────────────────────────────
@@ -1053,6 +1060,9 @@ async def no_stale_shell(request, call_next):
     if request.method == "GET" and not path.startswith("/api/") and (
             path == "/" or path.endswith((".js", ".css", ".html", ".json", ".webmanifest"))):
         resp.headers["Cache-Control"] = "no-cache"
+    elif request.method == "GET" and path.startswith("/characters/") and request.url.query.startswith("v="):
+        # 角色圖片網址帶內容指紋（?v=…），圖一改網址就變，所以可以放心快取一年
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return resp
 
 
