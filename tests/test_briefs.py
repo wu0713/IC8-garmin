@@ -73,9 +73,13 @@ def test_morning_normal_follows_plan(ctx):
 def test_morning_high_rhr_suggests_reduce_and_apply(ctx):
     c, h, uid = ctx
     _put_plan(c, h, "tempo", 45)
-    base = db.q1("SELECT AVG(rhr) r FROM (SELECT rhr FROM daily WHERE user_id=? AND date<? ORDER BY date DESC LIMIT 7)",
-                 (uid, today_local().isoformat()))["r"]
-    _set_today(uid, rhr=round(base) + 8, hrv_avg=60, sleep_score=60, sleep_hours=6.5, bb_now=60)
+    # 基準跟晨報用同一套：近 28 天的正常範圍平均（不是只看 7 天，否則某些日子會差 1 下而判成「偏高」）
+    from app import coach
+    from app import plan_tables as T
+    hist = [r["rhr"] for r in db.q("SELECT rhr FROM daily WHERE user_id=? AND date<? ORDER BY date DESC LIMIT 28",
+                                   (uid, today_local().isoformat()))]
+    base = coach.band(hist[::-1])["mean"]
+    _set_today(uid, rhr=round(base) + T.RHR_DELTA + 2, hrv_avg=60, sleep_score=60, sleep_hours=6.5, bb_now=60)
     b = briefs.build_and_save(uid, "morning")
     rhr = next(m for m in b["metrics"] if m["key"] == "rhr")
     assert rhr["verdict"] == "bad" and b["level"] == "reduce"
