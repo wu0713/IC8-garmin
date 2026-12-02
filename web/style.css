@@ -1253,3 +1253,8 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
   @keyframes tr-gust { 0% { opacity: 0; transform: translateX(120%); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(-120%); } }
   .stage.tr-tri.tr-hit .pet { animation: tr-dash .5s cubic-bezier(.2, 1.4, .4, 1) 1.05s 1; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage .mood-bubble.pop { animation: bubble-pop .35s cubic-bezier(.3, 1.6, .5, 1) 1; }
+  @keyframes bubble-pop { 0% { transform: translateX(-50%) scale(.85); } 100% { transform: translateX(-50%) scale(1); } }
+}

@@ -101,6 +101,18 @@ async function viewMe() {
   if (pet) pet.onclick = () => {
     pet.classList.remove("hop", "react"); void pet.offsetWidth; pet.classList.add("hop");
     if (pet.querySelector(".pet-orbit, .rig")) { pet.classList.add("react"); clearTimeout(pet._r); pet._r = setTimeout(() => pet.classList.remove("react"), 1300); }
+    // 點一下夥伴會說一句話（隨機、不連續重複），3.5 秒後換回今天的心情台詞
+    const bub = document.querySelector(".hero .mood-bubble");
+    if (bub && g.character) {
+      let line, n = 0;
+      do { line = voiceLine(g.character.species, g.stage, "tap", { week: g.mood?.data?.week || 0, km: g.mood?.data?.km || 0 }); } while (line && line === pet._last && ++n < 5);
+      if (line) {
+        pet._last = line;
+        const txt = bub.lastChild, keep = bub._keep ?? (bub._keep = txt.textContent);
+        txt.textContent = line; bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop");
+        clearTimeout(bub._t); bub._t = setTimeout(() => { txt.textContent = keep; bub.classList.remove("pop"); }, 3500);
+      }
+    }
     // 運動型態的點擊反應（衝刺、衝擊波、水花、緞帶加速、鐵人三段連續技）
     const st = pet.closest(".stage");
     if (st && g.trait) { st.classList.remove("tr-hit"); void st.offsetWidth; st.classList.add("tr-hit"); clearTimeout(st._t); st._t = setTimeout(() => st.classList.remove("tr-hit"), 1800); }
@@ -113,6 +125,13 @@ const MOOD_FACE = { proud: "★", happy: "♪", eager: "!", rest: "～", tired: 
 function moodBubble(g, amb) {
   let m = g.mood;
   if (!m) return "";
+  // 夥伴自己的說話方式：同一天固定同一句（換天才換）
+  const sp = g.character?.species;
+  if (sp) {
+    const day = Math.floor(Date.now() / 86400000);
+    const own = voiceLine(sp, g.stage, m.key, { ...(m.data || {}) }, seededRng(day * 31 + sp.length * 7 + g.stage));
+    if (own) m = { ...m, line: own };
+  }
   // 下雨、下雪：等著出門或無聊時，提醒一下路況
   if (amb && amb.weather !== "clear" && ["eager", "bored", "rest"].includes(m.key))
     m = { key: m.key, line: amb.weather === "rain" ? (m.key === "eager" ? "外面下雨了，出門記得小心路滑！" : "下雨天，在家休息聽雨也不錯～")

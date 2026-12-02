@@ -166,6 +166,7 @@ if (localStorage.getItem("ic8_big") === "1") document.documentElement.classList.
 async function loadChars() {
   S.chars ||= await (await fetch("/characters/manifest.json", { cache: "no-cache" })).json();
   // 部位拆層（tools/rig_split.py 產生）：沒有這個檔也照常運作
+  S.voices ||= await fetch("/characters/voices.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   S.rigs ||= await fetch("/characters/rigs.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return S.chars;
 }
@@ -558,6 +559,26 @@ function traitLayers(t) {
   return (TRAIT_LAYERS[t.key]?.() || "") + (t.sub ? TRAIT_SUB[t.sub]?.() || "" : "");
 }
 const TRAIT_ICON = { run: "run", gym: "dumbbell", swim: "drop", bike: "bike", tri: "triad" };
+// 夥伴台詞：每隻有自己的個性和零件（web/characters/voices.json），依心情、階段、當天數據組出一句話
+// #零件# 隨機換成其中一個；{km} 這類數字是 0 的句型會跳過；第 1、2 階段換成稚氣的零件
+function seededRng(seed) {
+  let x = seed >>> 0 || 1;
+  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+function voiceLine(sp, stage, pool, data = {}, rng = Math.random) {
+  const v = S.voices?.[sp];
+  if (!v) return null;
+  const list = pool === "tap" ? v.tap : v.mood?.[pool];
+  const ok = (list || []).filter((t) => [...t.matchAll(/\{(\w+)\}/g)].every(([, k]) => data[k]));
+  if (!ok.length) return null;
+  const parts = { ...v.parts, ...(stage <= 1 ? v.young || {} : {}) };
+  const pick = (a) => a[Math.floor(rng() * a.length)];
+  let s = pick(ok);
+  for (let i = 0; i < 3 && s.includes("#"); i++) s = s.replace(/#(\w+)#/g, (_, k) => (parts[k] ? pick(parts[k]) : ""));
+  s = s.replace(/\{(\w+)\}/g, (_, k) => (typeof data[k] === "number" ? (Number.isInteger(data[k]) ? data[k] : data[k].toFixed(1)) : data[k] ?? ""));
+  // 零件拼起來的標點收尾：「哇！，」→「哇！」、「吧呢」→「吧」、「？。」→「？」
+  return s.replace(/([！？。～…])[，、]/g, "$1").replace(/吧(呢|唷|喔)/g, "吧").replace(/([！？])。/g, "$1").replace(/。。/g, "。").replace(/([！？])(呢|喔)/g, "$1");
+}
 function petScene(id) {
   const f = PET_SCENE[id];
   return f ? `<span class="scene scene-${id}" aria-hidden="true">${f()}</span>` : "";

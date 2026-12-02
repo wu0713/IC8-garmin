@@ -100,3 +100,25 @@ def test_trait_needs_enough_data_and_ignores_old():
     assert game.sport_trait([_h(MON, 0.5)], [], MON) is None
     old = [_h(MON - timedelta(days=60), 10)]
     assert game.sport_trait(old, [_h(MON - timedelta(days=2), 2, "swim")], MON)["key"] == "swim"
+
+
+def test_voices_cover_all_species_and_moods():
+    import json, pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent / "web/characters"
+    voices = json.loads((root / "voices.json").read_text(encoding="utf-8"))
+    species = [s["id"] for s in json.loads((root / "manifest.json").read_text(encoding="utf-8"))["species"]]
+    for sp in species:
+        v = voices[sp]
+        assert set(game.MOOD_LINES) <= set(v["mood"]), sp
+        assert v["tap"]
+        for lines in [*v["mood"].values(), v["tap"]]:
+            for line in lines:   # 每個 #零件# 都有定義
+                import re
+                for k in re.findall(r"#(\w+)#", line):
+                    assert k in v["parts"], (sp, k)
+
+
+def test_mood_has_data_for_lines():
+    acts = [run(MON - timedelta(days=1), 6.5), run(MON, 8.2)]
+    m = game.mood_for(acts, {MON.isoformat(): plan("easy", 8)}, MON, False)
+    assert m["data"]["km"] == 8.2 and m["data"]["last"] == 8.2 and m["data"]["plan"] == 8.0

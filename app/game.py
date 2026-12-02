@@ -216,7 +216,17 @@ def mood_for(acts: list[dict], plans: dict, today: date, pb_today: bool) -> dict
     else:
         key = "rest"
     lines = MOOD_LINES[key]
-    return {"key": key, "line": lines[today.toordinal() % len(lines)]}
+    last_run = max(runs, key=lambda a: (a["date"], a.get("start_local") or ""), default=None)
+    week_start = (today - timedelta(days=today.weekday())).isoformat()
+    # 夥伴各自的台詞（web/characters/voices.json）會用到的數字
+    data = {
+        "km": round(km(ts, ts), 1),
+        "last": round((last_run.get("distance_m") or 0) / 1000, 1) if last_run else 0,
+        "idle": idle or 0,
+        "week": round(km(week_start, ts), 1),
+        "plan": round(float((plans.get(ts) or {}).get("distance_km") or 0), 1),
+    }
+    return {"key": key, "line": lines[today.toordinal() % len(lines)], "data": data}
 
 
 def compute(user_id: int) -> dict:
