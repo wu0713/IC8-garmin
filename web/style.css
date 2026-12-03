@@ -1339,3 +1339,13 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 }
 .board .lb-title.rb { background: linear-gradient(90deg, #E0457B, #E08A00, #2BA84A, #1F8FD6, #7B5CF0, #C43FD6);
   -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* 離線中：頂端細條，告訴使用者現在看的是哪個時間的資料 */
+#offline { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px calc(8px) 14px; padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  background: #2B2D42; color: #fff; font-size: 13px; font-weight: 600; }
+#offline[hidden] { display: none; }
+#offline svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
+#offline span { flex: 1; }
+#offline button { border: 1.5px solid rgba(255, 255, 255, .7); background: transparent; color: #fff; border-radius: 8px;
+  padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }

@@ -99,7 +99,7 @@ async function viewMe() {
   };
   document.getElementById("logout").onclick = async () => {
     await api("/api/logout", { method: "POST" }).catch(() => {});
-    S.token = null; localStorage.removeItem("ic8_token"); go("#/login");
+    S.token = null; localStorage.removeItem("ic8_token"); offClear(); go("#/login");
   };
   const pet = document.getElementById("pet-btn");
   // 點夥伴：跳一下；有專屬特效的種族，環繞的小東西會散開再飛回來，加一圈光波

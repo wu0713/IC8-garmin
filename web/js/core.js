@@ -13,20 +13,58 @@ const localISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() +
 // 同步、匯入可能要很久，不設逾時；其他請求 45 秒沒回應就當作失敗
 const LONG_API = /^\/api\/(sync|import|garmin\/(login|mfa|demo))/;
 
+// ── 離線也看得到：每次成功「讀取」的資料在手機存一份（Cache Storage，依帳號分開）。
+// 沒網路、訊號太差（8 秒沒回）、或伺服器正在重開時，改用存的資料畫畫面，頂端顯示「離線中」。
+// 只存讀取（GET），新增或修改一律要連線。
+const OFF_CACHE = "ic8-api";
+const offKey = (path) => `/__offline__/${(S.token || "anon").slice(-16)}${path}`;
+async function offRead(path) {
+  try { const r = await (await caches.open(OFF_CACHE)).match(offKey(path)); return r ? await r.json() : null; } catch { return null; }
+}
+function offWrite(path, data) {
+  try {
+    const body = JSON.stringify({ at: Date.now(), data });
+    caches.open(OFF_CACHE).then((c) => c.put(offKey(path), new Response(body, { headers: { "Content-Type": "application/json" } }))).catch(() => {});
+  } catch {}
+}
+function offClear() { try { caches.delete(OFF_CACHE); } catch {} }
+let offAt = 0;
+function offBanner(at) {
+  let b = document.getElementById("offline");
+  if (!at) { offAt = 0; if (b) b.hidden = true; return; }
+  offAt = offAt ? Math.min(offAt, at) : at;      // 一個畫面用到好幾份資料時，顯示最舊的那份
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "offline"; b.setAttribute("role", "status");
+    document.body.prepend(b);
+  }
+  const d = new Date(offAt), today = new Date().toDateString() === d.toDateString();
+  const when = `${today ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  b.innerHTML = `${ico("cloud")}<span>離線中・顯示 ${when} 的資料</span><button type="button">重試</button>`;
+  b.querySelector("button").onclick = () => { offAt = 0; render(); };
+  b.hidden = false;
+}
+window.addEventListener("online", () => { if (offAt) { offAt = 0; render(); } });
+
 async function api(path, opts = {}) {
   const headers = { "Content-Type": "application/json" };
   if (S.token) headers.Authorization = `Bearer ${S.token}`;
+  const isGet = !opts.method || opts.method === "GET";
+  const saved = isGet && path.startsWith("/api/") ? await offRead(path) : null;
   const ctl = new AbortController();
-  const timer = LONG_API.test(path) ? null : setTimeout(() => ctl.abort(), 45000);
+  const timer = LONG_API.test(path) ? null : setTimeout(() => ctl.abort(), saved ? 8000 : 45000);
   let r;
   try {
     r = await fetch(path, { ...opts, headers, signal: ctl.signal, body: opts.body ? JSON.stringify(opts.body) : undefined });
   } catch (e) {
+    if (saved) { offBanner(saved.at); return saved.data; }
     throw new Error(e.name === "AbortError" ? "伺服器太久沒回應，請稍後再試一次。"
       : navigator.onLine === false ? "目前沒有網路，連上之後再試一次。" : "連不到伺服器，請確認網路後再試一次。");
   } finally { clearTimeout(timer); }
-  if (r.status === 401) { S.token = null; localStorage.removeItem("ic8_token"); go("#/login"); throw new Error("請先登入"); }
+  if (r.status === 401) { S.token = null; localStorage.removeItem("ic8_token"); offClear(); go("#/login"); throw new Error("請先登入"); }
+  if (saved && r.status >= 502 && r.status <= 504) { offBanner(saved.at); return saved.data; }   // 伺服器正在重開
   const data = await r.json().catch(() => ({}));
+  if (r.ok && isGet && path.startsWith("/api/")) { offWrite(path, data); }
   if (!r.ok) {
     const d = Array.isArray(data.detail) ? "填的內容格式不對，請檢查一下。" : data.detail;
     throw new Error(d || (r.status >= 500 ? "伺服器出了點問題，請稍後再試一次。" : `沒辦法完成（錯誤 ${r.status}）`));
@@ -125,6 +163,7 @@ const ICON = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
   share: '<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.7 8.5 4.5 4.5 0 0 1 17 18z"/><path d="M4 4l16 16"/>',
   logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
 };
 const ico = (name, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ""}</svg>`;
@@ -869,6 +908,7 @@ function setNav(tab) {
 
 async function render() {
   const h = location.hash || "#/summary";
+  offBanner(0);           // 換頁時先收起來；這頁有用到存的資料才會再出現
   try {
     S.meta ||= await api("/api/meta");
     await loadChars();
