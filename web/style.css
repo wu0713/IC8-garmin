@@ -1509,3 +1509,4 @@ body.dragging, body.dragging * { -webkit-user-select: none !important; user-sele
 .rp-row > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
 .rp-row .num { margin-right: 0 !important; }
 .rp-items .badge { font-size: .75rem; padding: 2px 8px; min-height: 0; line-height: 1.5; }
+.wkrow[hidden] { display: none; }

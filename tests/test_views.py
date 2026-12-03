@@ -416,3 +416,27 @@ def test_race_voice_lines_cover_all_partners():
     for sp, d in v.items():
         assert d["mood"].get("race") and d["mood"].get("raceday"), sp
         assert all("{days}" in t or "{race}" in t or "#" in t for t in d["mood"]["race"]), sp
+
+
+def test_season_rediagnoses_when_history_arrives_after_goal():
+    """先設目標、後來才連手錶（或 Apple 資料晚到、匯入舊紀錄）：開季時沒資料，資料進來後要重新診斷，
+    不能把每週跑 30 km 的人當新手從 8 km 排起。"""
+    from datetime import timedelta
+    from app import auth, db, sync, season
+    from app.garmin_client import today_local
+    uid = auth.create_user("late_history", "secret12")
+    with db.tx() as c:
+        c.execute("UPDATE users SET provider='garmin' WHERE id=?", (uid,))
+    sync.replan(uid)                                   # 還沒有任何紀錄就先排了一次
+    assert season.load_snap(uid)["diag"]["baseline_km"] == 0
+    T = today_local()
+    with db.tx() as c:                                 # 一年的紀錄進來：每週 3 次、各 10 km
+        for w in range(1, 40):
+            for k, off in enumerate((0, 2, 5)):
+                ds = (T - timedelta(weeks=w, days=-off)).isoformat()
+                c.execute("INSERT OR IGNORE INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s,avg_hr,max_hr) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?)", (uid, f"h{w}-{k}", ds, ds + " 06:30:00", "running", "跑步", 10000, 3600, 140, 160))
+    sync.replan(uid)
+    snap = season.load_snap(uid)
+    assert snap["diag"]["baseline_km"] >= 25, snap["diag"]["baseline_km"]
+    assert snap["level"] != "novice"

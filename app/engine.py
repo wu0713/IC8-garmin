@@ -77,8 +77,8 @@ def monday(d: date) -> date:
 
 # ═════════════════════════════ L1 能力診斷 ═════════════════════════════
 
-LIMITER_ZH = {"endurance": "耐力受限", "speed": "速度受限", "pacing": "配速自我控制",
-              "consistency": "一致性受限", "balanced": "沒有明顯短板"}
+LIMITER_ZH = {"endurance": "耐力", "speed": "速度", "pacing": "控制配速",
+              "consistency": "跑得規律", "balanced": "沒有明顯弱點"}     # 畫面上顯示成「最該加強：耐力」
 LIMITER_SHAPE = {
     "endurance": "基礎期拉長（≥ 40% 總週數），前期只有輕鬆跑和 20 秒快步，沒有強度課",
     "speed": "跑量維持，強度課提高到每週 3 次，專項期拉長",
@@ -162,7 +162,7 @@ def diagnose(ath: dict, goal: dict) -> dict:
         rule = rule or f"長跑後段心率很穩（{ratio}），耐力夠，但目前速度推估 {fmt_time(pred_goal_s)} 慢於目標"
     elif long is None:
         flags.append("endurance")
-        rule = rule or "沒有夠長的長跑可以證明耐力，先當作耐力受限"
+        rule = rule or "沒有夠長的長跑可以證明耐力，先當作耐力不夠"
     limiter = flags[0] if flags else "balanced"
     if not flags:
         rule = "沒有符合任何受限條件"
@@ -802,7 +802,7 @@ def evaluate_stoploss(*, today: date, checkins: dict[str, dict], rhr: dict[str, 
         base = median(hist)
         if all(v > base + T.RHR_DELTA for v in recent):
             out.append({"rule": "rhr", "title": f"晨間靜止心率連續 {T.RHR_DAYS} 天比基準 {round(base)} 高 {T.RHR_DELTA} 以上",
-                        "action": f"本週剩下的跑量砍 {round(T.RHR_VOLUME_CUT * 100)}%，質量課改成輕鬆跑", "base": round(base)})
+                        "action": f"本週剩下的跑量砍 {round(T.RHR_VOLUME_CUT * 100)}%，強度課改成輕鬆跑", "base": round(base)})
     # 3. 連續 2 週完成度 < 80%
     done = [w for w in week_completion if w.get("planned_km")]
     if len(done) >= T.COMPLETION_WEEKS and all(w["actual_km"] / w["planned_km"] < T.COMPLETION_MIN for w in done[-T.COMPLETION_WEEKS:]):

@@ -396,7 +396,7 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
     ph_zh = T.PHASE_ZH.get(phase, phase)
 
     def why_q(k):
-        return f"{ph_zh}第 {week['week_in_phase'] + 1} 週的質量課（{KIND_ZH[k]}從{INTRO.get(k, '進展期')}開始解鎖）"
+        return f"{ph_zh}第 {week['week_in_phase'] + 1} 週的強度課（{KIND_ZH[k]}從{INTRO.get(k, '進展期')}開始解鎖）"
 
     for _ in range(4):
         fixed: dict[date, dict] = {}
@@ -452,9 +452,9 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
             break
         scale *= 0.8
     if share > T.HARD_TIME_SHARE_MAX:
-        notes.append(f"高強度時間佔 {round(share * 100)}%，超過 20%" + ("（測驗週，測驗本身就是全力）" if cp else "：質量課已縮到最短"))
+        notes.append(f"高強度時間佔 {round(share * 100)}%，超過 20%" + ("（測驗週，測驗本身就是全力）" if cp else "：強度課已縮到最短"))
     elif scale < (0.5 if phase == "taper" else 0.4 if phase == "race" else 1.0):
-        notes.append("高強度時間原本超過 20%：質量課主課已縮短")
+        notes.append("高強度時間原本超過 20%：強度課主課已縮短")
     total = sum(w["distance_km"] for w in out.values())
     assign = {**tail, **{d: w["kind"] for d, w in out.items()}}
     viol = _violations(assign, phase, cons_limit)
