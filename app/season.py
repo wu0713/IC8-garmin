@@ -304,7 +304,7 @@ def daily_plan(uid: int, today: date, *, checkins: dict, done_dates: set[str], r
     if w:
         n_phase = sum(1 for x in cx.season["weeks"] if x["phase"] == w["phase"])
         notes.insert(0, f"{w['phase_label']}第 {w['week_in_phase'] + 1} 週（共 {n_phase} 週）：{T.PHASE_PURPOSE.get(w['phase'], '')}")
-    notes.append(f"診斷：{diag['limiter_label']} → {diag['shape']}")
+    notes.append(f"目前最該加強：{diag['limiter_label']}")
     if cx.season.get("provisional"):
         notes.append(f"原目標在剩下的時間內做不到：先照 {engine.fmt_time(cx.provisional_s) if cx.provisional_s else '做得到的成績'} 排，"
                      "要改成延後賽期或照原目標練，到「課表 → 整季規劃」選")
@@ -316,7 +316,7 @@ def daily_plan(uid: int, today: date, *, checkins: dict, done_dates: set[str], r
     notes += cx.zones(w["phase"] if w else "base")["notes"]
     trig = [t for t in cx.snap["triggers"].values() if t["date"] >= (today - timedelta(days=7)).isoformat()]
     for t in trig:
-        notes.append(f"停損：{t['title']} → {t['action']}")
+        notes.append(f"安全規則：{t['title']} → {t['action']}")
     nxt = next((cp for cp in cx.season["checkpoints"] if cp["date"] >= today.isoformat()), None)
     if ready and ready.get("score") is not None and ready["score"] < 40:
         q = next((d for d in days[:2] if d.get("intensity") == "hard"), None)
@@ -341,14 +341,14 @@ def _imported_daily(cx, today: date, days: list[dict], notes: list[str], stop: l
     """照匯入課表時的每日結果：不顯示 App 自己的診斷、分期、可行性，只留停損提醒。"""
     meta = cx.prefs.get("imported") or {}
     head = [f"照你匯入的「{meta.get('name', '課表')}」排課（到 {meta.get('end', '')}）。App 不會自動改課；"
-            "疼痛、晨間心率偏高這些停損規則觸發時才會暫停或減量。"]
+            "疼痛、晨間心率偏高這些安全規則觸發時才會暫停或減量。"]
     if meta.get("end") and meta["end"] < (today + timedelta(days=6)).isoformat():
         head.append(f"匯入的課表在 {meta['end']} 結束，之後的日子回到自動排課。到「我的 → 目標與課表偏好」可以匯入下一份。")
     cur = next((d for d in days if (d.get("why") or "").startswith("匯入課表")), None)
     if cur and cur.get("why"):
         head.append(cur["why"].replace("匯入課表 ", "本週："))
     trig = [t for t in cx.snap["triggers"].values() if t["date"] >= (today - timedelta(days=7)).isoformat()]
-    notes = head + notes + [f"停損：{t['title']} → {t['action']}" for t in trig]
+    notes = head + notes + [f"安全規則：{t['title']} → {t['action']}" for t in trig]
     planned = sum(d.get("distance_km") or 0 for d in days if d["kind"] not in ("race", "event", "done"))
     mon = today - timedelta(days=today.weekday())
     week = plan_import.load(cx.uid, mon.isoformat(), (mon + timedelta(days=6)).isoformat())

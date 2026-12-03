@@ -329,7 +329,7 @@ async function viewSeason() {
       <h2>${esc(g.name || (s.mode === "race" ? "目標賽" : "訓練週期"))}</h2>
       <p class="muted" style="margin-top:4px">${s.mode === "race"
         ? `${g.race_date.replaceAll("-", "/")}，${fmt(g.distance_km, g.distance_km % 1 ? 1 : 0)} 公里${g.target ? `，目標 ${g.target}` : "，沒填目標時間（用目前能力推估）"}。從 ${s.plan_start.slice(5).replace("-", "/")} 起共 ${s.n_weeks} 週。`
-        : `${g.race_passed ? "目標賽已經結束。" : ""}沒有設定比賽：以 ${s.n_weeks} 週為一個週期循環，週期結束會依新資料重新診斷。設定比賽日期和目標時間，就會照規格書的分期倒數。`}</p>
+        : `${g.race_passed ? "目標賽已經結束。" : ""}沒有設定比賽：以 ${s.n_weeks} 週為一個週期循環，週期結束會依新資料重新診斷。設定比賽日期和目標時間，就會倒數著安排每個階段。`}</p>
       <div class="phasebar" aria-label="分期">${s.phases.map((p) => `<span class="${PHASE_CLS[p.phase]}" style="flex:${p.weeks}" title="${esc(p.label)} ${p.weeks} 週">${p.weeks >= 2 ? `${esc(p.label)} ${p.weeks}` : ""}</span>`).join("")}</div>
       <ul class="why">${s.phases.map((p) => `<li><b>${esc(p.label)}</b> ${p.weeks} 週：${esc(p.purpose)}</li>`).join("")}</ul>
     </section>

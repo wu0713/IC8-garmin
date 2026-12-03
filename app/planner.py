@@ -122,7 +122,7 @@ EVENT_ICON = {"race_a": "🏁", "race_b": "🏁", "race_c": "🏁", "endurance":
 def event_day(ds: str, prefs: dict, goal: dict) -> dict | None:
     if goal.get("race_date") == ds:
         return {"kind": "race", "title": f"🏁 {goal['name']}", "intensity": "race", "minutes": 0, "distance_km": goal["distance_km"],
-                "steps": [], "summary": f"{goal['distance_km']:g} 公里" + (f"，目標 {prefs['goal'].get('target_time')}" if prefs["goal"].get("target_time") else "")
+                "steps": [], "summary": f"{round(goal['distance_km'], 1):g} 公里" + (f"，目標 {prefs['goal'].get('target_time')}" if prefs["goal"].get("target_time") else "")
                 + "。前段別衝太快。", "why": "目標賽（A 級）"}
     for e in prefs.get("events") or []:
         d0, d1 = e.get("date"), e.get("end_date") or e.get("date")
@@ -167,7 +167,7 @@ def assemble_days(*, today: date, horizon: list[date], prefs: dict, goal: dict, 
                  "summary": "已同步到今天的跑步紀錄，好好恢復。", "why": ""}
         elif paused:
             w = {"kind": "rest", "title": "停跑（疼痛）", "intensity": "rest", "minutes": 0, "distance_km": 0, "steps": [],
-                 "summary": f"{paused['label']}連續 {T.PAIN_DAYS} 天疼痛：課表暫停，建議就醫。", "why": "停損規則：同一處疼痛連續 3 天"}
+                 "summary": f"{paused['label']}連續 {T.PAIN_DAYS} 天疼痛：課表暫停，建議就醫。", "why": "安全規則：同一處疼痛連續 3 天"}
         elif manual:
             t = (prefs.get("template") or {}).get(str(d.weekday()))
             if t and t.get("kind") not in (None, "rest"):
@@ -181,12 +181,12 @@ def assemble_days(*, today: date, horizon: list[date], prefs: dict, goal: dict, 
         else:
             w = build_workout("rest", zones=z, why="")
         if checkins.get(ds, {}).get("skip") and w["kind"] not in ("race", "event", "done", "strength"):
-            w = build_workout("rest", zones=z, why="你回報今天沒辦法跑：跳過，不補（停損規則：錯過單次課跳過不補）")
+            w = build_workout("rest", zones=z, why="你回報今天沒辦法跑：跳過，不補（安全規則：錯過單次課跳過不補）")
             w["title"] = "今天跳過"
         if rhr and not paused and today <= d <= week_end and w["kind"] not in ("rest", "race", "event", "done", "strength", "custom"):
             km = round(w["distance_km"] * (1 - T.RHR_VOLUME_CUT) * 2) / 2
             k = "long" if w["kind"] in ("long", "long_m") else "easy"
-            w = build_workout(k, km=max(3, km), zones=z, why="停損規則：晨間靜止心率連續 3 天偏高 → 跑量砍 30%、質量課改輕鬆跑")
+            w = build_workout(k, km=max(3, km), zones=z, why="安全規則：晨間靜止心率連續 3 天偏高 → 跑量砍 30%、強度課改輕鬆跑")
         ov = overrides.get(ds)
         if ov and not paused:
             if ov["kind"] == "rest":
@@ -200,9 +200,9 @@ def assemble_days(*, today: date, horizon: list[date], prefs: dict, goal: dict, 
         w["time"] = (prefs.get("day_times") or {}).get(str(d.weekday())) or prefs.get("run_time", "06:30")
         out.append({**base, **w})
     if paused:
-        notes.append(f"停損：{paused['title']}。{paused['action']}")
+        notes.append(f"安全規則：{paused['title']}。{paused['action']}")
     if rhr:
-        notes.append(f"停損：{rhr['title']}。{rhr['action']}")
+        notes.append(f"安全規則：{rhr['title']}。{rhr['action']}")
     if manual:
         notes.insert(0, "使用你自己安排的每週課表；配速和心率上限仍依你的能力計算")
     return out, notes

@@ -127,39 +127,62 @@ function onboardCard() {
     <ol class="ob-steps">
       ${step(o.watch, 1, o.demo ? "連結你的手錶" : "連結手錶", o.demo ? "現在看到的是範例資料，連結後才是你自己的紀錄" : "Garmin 或 Apple Watch，之後跑完會自己抓進來", "#/me/device", "去連結")}
       ${step(o.partner, 2, "選一隻夥伴", "你跑步牠就會長大，還會依你常做的運動長出不同樣子", "#/me/pick", "去選")}
-      ${step(o.goal, 3, "設定目標和跑步日", "想跑哪場比賽、哪幾天可以跑，課表會照這個排", "#/me/settings", "去設定")}
+      ${step(o.goal, 3, "設定目標和跑步日", "想跑哪場比賽、哪幾天可以跑，課表會照這個排", "#/me/settings/goal", "去設定")}
     </ol>
     <button class="linkbtn" id="ob-hide">先不用，之後再說</button>
   </section>`;
 }
 
 // 比賽倒數：有設目標賽才出現；最後 7 天夥伴會用自己的口吻講比賽前的話
-function raceCard(r, partner) {
-  if (!r) return "";
+// 比賽倒數縮成一行（點了到整季規劃）；最後 7 天夥伴的叮嚀改由今日任務卡的泡泡講
+function raceStrip(r) {
+  if (!r || r.days === 0) return "";       // 比賽當天：今日任務卡就是比賽，不再重複
   const dist = { 5: "5K", 10: "10K", 21.1: "半馬", 21.0975: "半馬", 42.2: "全馬", 42.195: "全馬" }[r.distance_km] || `${fmt(r.distance_km, 1)} km`;
-  const when = r.days === 0 ? "就是今天" : r.days === 1 ? "明天" : `${r.days} 天`;
-  const phase = r.phase_label && r.week_in_phase ? `${esc(r.phase_label)}第 ${r.week_in_phase} 週（共 ${r.n_phase} 週）` : "";
-  const prog = r.n_weeks && r.week_idx != null ? Math.min(100, ((r.week_idx + 1) / r.n_weeks) * 100) : null;
-  let line = "";
-  if (r.final && partner?.species) {
-    line = voiceLine(partner.species, partner.stage, r.days === 0 ? "raceday" : "race", { race: r.name, days: r.days },
-      seededRng(Number(r.date.replaceAll("-", "")) + r.days)) || "";
-  }
-  return `<button class="card race-card ${r.final ? "final" : ""}" data-go="#/season" aria-label="目標賽倒數：${esc(r.name)}，還有 ${r.days} 天">
-    <span class="race-top">
-      <span class="race-flag">${ico("flag")}</span>
-      <span class="race-main"><small>${esc(r.name)}・${r.date.slice(5).replace("-", "/")}・${dist}${r.target ? `・目標 ${esc(r.target)}` : ""}</small>
-        <b>${r.days === 0 ? "比賽日" : "倒數"} <span class="num">${r.days === 0 ? "" : r.days}</span>${r.days === 0 ? "" : " 天"}</b></span>
-    </span>
-    ${phase || prog != null ? `<span class="race-phase">${phase}${prog != null ? `<span class="muted">・整季第 ${r.week_idx + 1} / ${r.n_weeks} 週</span>` : ""}</span>
-      ${prog != null ? `<span class="qbar"><span style="width:${prog}%"></span></span>` : ""}` : ""}
-    ${line ? `<span class="race-say">${partner.species ? charThumb(partner.species, partner.stage) : ""}<span class="bubble">${esc(line)}</span></span>` : ""}
-  </button>`;
+  const phase = r.phase_label && r.week_in_phase ? `${r.phase_label}第 ${r.week_in_phase} 週` : "";
+  return `<button class="race-strip ${r.final ? "final" : ""}" data-go="#/season" aria-label="目標賽倒數：${esc(r.name)}，還有 ${r.days} 天">
+    <span class="race-flag">${ico("flag")}</span>
+    <span class="rs-main"><b>${esc(r.name)}</b><small>${r.date.slice(5).replace("-", "/")}・${dist}${phase ? `・${esc(phase)}` : ""}</small></span>
+    <span class="rs-days"><span class="num">${r.days}</span>天</span>${ico("chevron")}</button>`;
+}
+function raceLine(r, partner) {
+  if (!r || !r.final || !partner?.species) return "";
+  return voiceLine(partner.species, partner.stage, r.days === 0 ? "raceday" : "race", { race: r.name, days: r.days },
+    seededRng(Number(r.date.replaceAll("-", "")) + r.days)) || "";
+}
+
+
+// 今日任務卡：最上面。夥伴只在這裡出現一次，泡泡裡講晨報／晚報的重點（比賽前 7 天改講賽前叮嚀）
+function todayCard(d, bd) {
+  const t = d.today, r = d.readiness;
+  const said = raceLine(d.race, d.partner) || bd?.line || "";
+  const meta = [t.time && t.distance_km ? `${t.time} 開始` : "", t.distance_km ? `${fmt(t.distance_km, 1)} 公里` : "",
+    t.minutes ? `約 ${t.minutes} 分鐘` : "", t.hr_cap ? `心率 ≤ ${t.hr_cap}` : ""].filter(Boolean).join("、");
+  const go = d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : "#/analysis";
+  return `<section class="card quest" aria-label="今天的任務：${esc(t.title)}">
+    <button class="quest-main" data-go="${go}">
+      <span class="quest-top">
+        <span><span class="tag">今日任務 ${new Date().getMonth() + 1}/${new Date().getDate()}</span>
+          <h2>${esc(t.title.replace(" ✅", ""))}</h2>
+          <p>${meta ? esc(meta) : esc(t.summary)}</p></span>
+        <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
+      </span>
+    </button>
+    ${said ? `<button class="pet-say tone-${bd?.tone || "good"}" data-go="#/brief/${bd?.kind || "morning"}">
+      <span class="bubble">${esc(said)}</span>
+      <small>${bd ? `${esc(bd.label)}：${esc(bd.headline)}` : "看今天的報告"}${ico("chevron")}</small></button>` : ""}
+    <button class="quest-main" data-go="${go}">
+      <span class="quest-bot">
+        <span class="hp"><span>今日體力</span><span class="segbar ${r.level}"><span style="width:${r.score}%"></span></span><span class="num">${r.score}/100</span></span>
+        <span class="muted">${{ green: "狀態不錯，照課表跑", yellow: "狀態普通，別勉強", red: "需要恢復，放輕鬆" }[r.level]}${t.minutes && meta ? `。${esc(t.summary)}` : ""}</span>
+        <span class="q-cta">${d.today_activity ? "看今天的訓練報告" : t.steps?.length ? "看課表內容與調整" : "看本週課表"}${ico("chevron")}</span>
+      </span>
+    </button>
+  </section>`;
 }
 
 // ───────────────────── 摘要 ─────────────────────
 async function viewSummary() {
-  const [d, bc] = await Promise.all([api("/api/summary"), briefCard()]);
+  const [d, bd] = await Promise.all([api("/api/summary"), briefData()]);
   const dev = d.device, t = d.today, r = d.readiness;
   const avatar = d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ico("paw");
 
@@ -167,28 +190,16 @@ async function viewSummary() {
     ${appbar("摘要")}
     ${onboardCard()}
 
-    ${raceCard(d.race, d.partner)}
-    ${bc}
+    ${todayCard(d, bd)}
+    ${checkinHtml(d.checkin)}
+    ${raceStrip(d.race)}
     <div class="strip dev">
       <button class="dev-main" data-go="#/me/device" aria-label="手錶與資料來源">${ico("watch")}
         <span><b>${esc(dev?.name || (d.provider === "demo" ? "範例資料" : "Garmin"))}</b>
           <small><span class="dot ${syncDot()}"></span>${syncLine(d)}</small></span></button>
       <button class="dev-sync" id="sync" aria-label="立即同步" title="立即同步">${ico("sync")}</button>
     </div>
-    <button class="card quest" data-go="${d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : "#/analysis"}" aria-label="今天的任務：${esc(t.title)}">
-      <span class="quest-top">
-        <span><span class="tag">今日任務 ${new Date().getMonth() + 1}/${new Date().getDate()}</span>
-          <h2>${esc(t.title.replace(" ✅", ""))}</h2>
-          <p>${t.distance_km && t.minutes ? `${t.time} 開始，${fmt(t.distance_km, 1)} 公里、約 ${t.minutes} 分鐘${t.hr_cap ? `，心率 ≤ ${t.hr_cap}` : ""}` : esc(t.summary)}</p></span>
-        <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
-      </span>
-      <span class="quest-bot">
-        <span class="hp"><span>今日體力</span><span class="segbar ${r.level}"><span style="width:${r.score}%"></span></span><span class="num">${r.score}/100</span></span>
-        <span class="muted">${{ green: "狀態不錯，照課表跑", yellow: "狀態普通，別勉強", red: "需要恢復，放輕鬆" }[r.level]}${t.minutes ? `。${esc(t.summary)}` : ""}</span>
-        <span style="color:var(--primary);font-weight:700">${d.today_activity ? "看今天的訓練報告" : t.steps?.length ? "看課表內容與調整" : "看本週課表"}</span>
-      </span>
-    </button>
-    ${d.ask_intro ? `<button class="card intro-ask" data-go="#/me/settings" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;margin-bottom:12px">
+    ${d.ask_intro ? `<button class="card intro-ask" data-go="#/me/settings/me" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;margin-bottom:12px">
       ${ico("flag")}<span><b>剛開始用？告訴我你最近的跑步狀況</b><small class="muted" style="display:block">紀錄還不到 4 週，課表只能保守地排。填 1 分鐘的問卷，或上傳 Strava 等 App 的舊紀錄，課表會更貼近你的程度。</small></span>${ico("chevron")}</button>` : ""}
     ${d.plan_provisional ? `<div style="margin-bottom:12px">${decideNudge(d.plan_provisional.time)}</div>` : ""}
     ${d.strength_today ? `<button class="card st-today" data-go="#/strength/${d.strength_today.date}">
@@ -206,6 +217,7 @@ async function viewSummary() {
 `;
   bindCommon();
   document.getElementById("sync").onclick = (e) => syncNow(e.currentTarget);
+  bindCheckin(d.checkin, () => viewSummary());
   const obHide = document.getElementById("ob-hide");
   if (obHide) obHide.onclick = async () => {
     obHide.closest(".onboard").remove();
@@ -247,8 +259,8 @@ function progressInner(pg, pts) {
     <p class="pg-now num">${esc(pg.now)}</p>
     <p class="muted">${delta}${gap != null ? (gap <= 0 ? "，已經跑得出目標成績 🎉" : `，離目標還差 ${secFmt(gap)}`) : ""}</p>
     ${lineChart(pts, { color: "var(--c-run)", h: 170, invert: true, yfmt: axisTime, goal: pg.target_s, goalLabel: pg.target_s ? "目標" : "" })}
-    <p class="muted" style="margin-top:4px">用近 120 天裡最快的一趟（3–10 公里）推算，越上面越快。${pg.race_km > 15
-      ? "半馬、全馬還要看長距離有沒有練夠，實際成績通常會比這個慢一些。" : ""}</p>`;
+    ${pg.race_km > 15 ? `<p class="muted" style="margin-top:4px">半馬、全馬還要看長跑練得夠不夠，實際通常會慢一些。</p>` : ""}
+    ${help("用近 120 天裡最快的一趟（3–10 公里）推算其他距離的成績。圖越上面越快。", "怎麼算的")}`;
 }
 
 // 切換預估距離：只重畫這張卡，選擇記在這台裝置
@@ -299,14 +311,17 @@ async function viewMetrics() {
   try { dist = localStorage.getItem(PG_KEY()); } catch {}
   const [d, pg] = await Promise.all([api("/api/summary"), api(`/api/progress${dist ? `?dist=${dist}` : ""}`).catch(() => null)]);
   const listMode = localStorage.getItem("ic8_cards") === "list";
+  // 手錶沒量到的項目（今天沒值、近 7 天也都沒有）：不佔一整張卡，收成一行
+  const empty = (c) => c.key !== "partner" && c.value == null && !(c.spark || []).some((v) => v != null);
+  const shown = d.cards.filter((c) => !empty(c)), missing = d.cards.filter(empty);
   $app.innerHTML = `
     ${appbar("指標", { actions: `
       <button class="icon-btn" id="mode" aria-label="${listMode ? "格狀顯示" : "清單顯示"}">${ico(listMode ? "grid" : "list")}</button>
       <button class="text-btn" id="edit">編輯</button>` })}
     ${progressCard(pg)}
-    <p class="muted" style="margin:14px 0 10px">點任一張卡片看週、月、6 個月、年的趨勢。按「編輯」選要顯示哪些、調整順序。</p>
+    <p class="muted" style="margin:14px 0 10px">點卡片看長期趨勢。</p>
       <div class="metrics ${listMode ? "list" : ""}">
-        ${d.cards.map((c) => c.key === "partner" ? `
+        ${shown.map((c) => c.key === "partner" ? `
           <button class="mcard partner" style="--mc:var(--pill)" data-go="${c.species ? "#/me" : "#/me/pick"}">
             <span class="mh" style="color:var(--c-run)">${micon("partner")}${esc(c.label)}</span>
             <span class="mv num">${esc(c.value)}</span><span class="ms">${esc(c.sub)}</span>
@@ -319,7 +334,9 @@ async function viewMetrics() {
             <span class="ms" style="display:block">${c.value == null ? "手錶沒有這項資料" : esc(c.sub || "")}</span></span>
             ${c.spark ? sparkline(c.spark, mcolor(c.key)) : ""}
           </button>`).join("")}
-      </div>`;
+      </div>
+      ${missing.length ? `<div class="m-missing">${ico("watch")}<span><b>手錶還沒量到：</b>${missing.map((c) => `<a href="#/metric/${c.key}">${esc(c.label)}</a>`).join("、")}
+        <small>戴著手錶睡覺、或在手錶上打開這些功能後，就會自動出現。</small></span></div>` : ""}`;
   bindCommon();
   bindProgress();
   document.getElementById("mode").onclick = () => { localStorage.setItem("ic8_cards", listMode ? "grid" : "list"); viewMetrics(); };

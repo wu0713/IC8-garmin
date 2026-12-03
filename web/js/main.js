@@ -14,7 +14,7 @@ route(/^#\/me$/, viewMe, "me");
 route(/^#\/me\/partner$/, viewPartner, "me");
 route(/^#\/me\/badges$/, viewBadges, "me");
 route(/^#\/me\/pick$/, viewPick, "me");
-route(/^#\/me\/settings$/, viewSettings, "me");
+route(/^#\/me\/settings(?:\/(\w+))?$/, viewSettings, "me");
 route(/^#\/me\/health$/, viewHealth, "me");
 route(/^#\/me\/calendar$/, viewCalendar, "me");
 route(/^#\/me\/device$/, viewDevice, "me");

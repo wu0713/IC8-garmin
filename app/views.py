@@ -243,7 +243,7 @@ def summary(user_id: int) -> dict:
                           "spark": [None if x is None else round(x, 2) for x in spark]})
     return {
         "device": device, "provider": user["provider"], "last_sync": user["last_sync"],
-        "last_sync_error": user["last_sync_error"], "rings": rings, "race": race, "today": dash["plan"]["days"][0],
+        "last_sync_error": user["last_sync_error"], "rings": rings, "race": race, "checkin": dash.get("checkin"), "today": dash["plan"]["days"][0],
         "strength_today": _strength_today(user_id, today, dash["plan"]["days"][0]),
         "new_pbs": progress.recent_pbs(user_id, days=3),
         "ask_intro": _ask_intro(user_id, today),
@@ -693,14 +693,14 @@ def week_tips(days, done, planned_n, missed, too_hard, planned_km, actual_km, da
     pl = dash["plan"]
     for s in pl.get("stoploss") or []:
         if s["rule"] == "pain":
-            add("alert", s["title"], "停損規則優先於任何課表：同一處痛三天沒退，繼續跑最容易變成真的受傷。",
+            add("alert", s["title"], "安全規則優先於任何課表：同一處痛三天沒退，繼續跑最容易變成真的受傷。",
                 "先停跑，建議就醫。好了之後按下面的按鈕恢復課表。", {"type": "resume", "label": "已經好了，恢復課表"})
         elif s["rule"] == "rhr":
             add("alert", s["title"], "晨間靜止心率偏高通常代表恢復不足、生病前兆或睡眠不夠。", s["action"] + "（已自動套用）。")
     left = [d for d in days if d["status"] in ("upcoming", "today")]
     if missed:
         add("warn", f"這週漏了 {len(missed)} 堂課",
-            "規格書的規則：錯過單次課跳過、不補。把漏掉的量塞進剩下幾天，反而是受傷的典型起點。",
+            "錯過的課直接跳過、不用補。把漏掉的量塞進剩下幾天，反而最容易受傷。",
             f"剩下 {len(left)} 堂照常跑就好。")
     if too_hard:
         ds, cap, hr = too_hard[0]

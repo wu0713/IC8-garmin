@@ -138,10 +138,10 @@ def build_insights(weeks, four, hard_share, acwr, rec, ef_now, ef_prev, prefs) -
                 "接下來 3–4 天以休息或輕鬆跑為主，讓身體跟上。")
         elif acwr > 1.3:
             add("warn", "跑量增加得有點快",
-                f"急慢性負荷比 {acwr}，在 0.8–1.3 之間最安全。", "這週先別再加量，維持就好。")
+                f"這週的訓練量是前 4 週平均的 {acwr} 倍，0.8–1.3 倍最安全。", "這週先別再加量，維持就好。")
         elif acwr < 0.7 and sum(w["runs"] for w in four) >= 4:
             add("info", "最近跑得比平常少",
-                f"急慢性負荷比 {acwr}，體能可能開始流失。", "如果身體沒問題，可以慢慢回到平常的量。")
+                f"這週的訓練量只有前 4 週平均的 {acwr} 倍，體能可能開始流失。", "如果身體沒問題，可以慢慢回到平常的量。")
 
     if sum(w["minutes"] for w in four) >= 60:
         if hard_share > 0.35:

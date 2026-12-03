@@ -164,6 +164,7 @@ const ICON = {
   grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
   share: '<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.7 8.5 4.5 4.5 0 0 1 17 18z"/><path d="M4 4l16 16"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>',
   logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
 };
 const ico = (name, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ""}</svg>`;
@@ -182,6 +183,9 @@ function appbar(title, { back = false, actions = "" } = {}) {
     ${back ? `<button class="icon-btn" data-back aria-label="返回">${ico("back")}</button>` : ""}
     <h1>${esc(title)}</h1>${actions}</header>`;
 }
+
+// 長說明收起來：平常只看一句，想知道原因再點開
+const help = (text, label = "說明") => text ? `<details class="help"><summary>${ico("info")}${esc(label)}</summary><p>${esc(text)}</p></details>` : "";
 
 function bindCommon(root = $app) {
   root.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => (history.length > 1 ? history.back() : go("#/summary"))));
