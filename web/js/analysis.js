@@ -131,9 +131,15 @@ function busyBar(w) {
 // 拖曳換天：按住右邊的把手，拖到另一天放開就交換（手機和滑鼠都可以）
 function bindDragSwap(onDone) {
   document.querySelectorAll(".wk [data-grip]").forEach((g) => {
+    // iPhone：長按會開始選字、跳出放大鏡和選單；pointerdown 擋不住，要在 touchstart 擋
+    g.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    g.addEventListener("contextmenu", (e) => e.preventDefault());
     g.addEventListener("pointerdown", (e) => {
       e.preventDefault(); e.stopPropagation();
       const from = g.closest("li"), ul = from.parentElement;
+      document.body.classList.add("dragging");
+      try { getSelection()?.removeAllRanges(); } catch {}
+      g.blur();
       const r0 = from.getBoundingClientRect();
       const ghost = from.cloneNode(true);
       ghost.className = `${from.className} drag-ghost`;
@@ -168,6 +174,7 @@ function bindDragSwap(onDone) {
         cancelAnimationFrame(scroller);
         document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
         ghost.remove(); from.classList.remove("drag-from"); target?.classList.remove("drag-over");
+        document.body.classList.remove("dragging");
         if (!target) return;
         const a = from.dataset.date, b = target.dataset.date;
         try {
