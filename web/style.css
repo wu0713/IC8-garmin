@@ -1459,7 +1459,6 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 .save-state { margin-left: auto; font-size: .8125rem; font-weight: 700; color: var(--ink-3); min-width: 4em; text-align: right; }
 .save-state.ok { color: var(--ok); }
 .save-state.bad { color: var(--bad); }
-#me-menu { scroll-margin-top: 12px; }
 
 /* 手指好按：可點的東西至少 44px 高（看起來不變大的，用 padding 撐開點擊範圍） */
 .btn.small { min-height: 44px; }
@@ -1490,6 +1489,3 @@ details.help li + li { margin-top: 4px; }
 .dy-row > svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
 #dy-sheet h2 { display: flex; align-items: center; gap: 6px; }
 #dy-sheet h2 svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
-.set-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px;
-  border: 2px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 2px 2px 0 var(--ink); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
-.set-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; }

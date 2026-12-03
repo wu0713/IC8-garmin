@@ -61,7 +61,7 @@ async function viewMe() {
       <span id="diary" hidden></span>`;
   }
   $app.innerHTML = `
-    ${appbar("夥伴與設定", { actions: `<button class="set-btn" id="to-set">${ico("cog")}設定</button>` })}
+    ${appbar("夥伴與設定")}
     ${hero}
     <section class="section" aria-labelledby="lbh">
       <div class="section-head"><h2 id="lbh">跑友排行</h2>
@@ -73,7 +73,6 @@ async function viewMe() {
       ${lb.length < 2 ? `<p class="muted" style="margin-top:6px">把網址和邀請碼傳給朋友，他們註冊後就會出現在這裡。</p>` : ""}
     </section>
 
-    <div id="me-menu"></div>
     ${menuGroup("訓練", [
       ["#/me/settings", "flag", "目標與課表偏好", "比賽、可跑日、想做的課"],
       ["#/me/health", "shield", "配速與心率上限", "區間、個人最佳、成績預測"],
@@ -90,7 +89,6 @@ async function viewMe() {
     </div></section>`;
   bindCommon();
   document.querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { S.lbSort = b.dataset.sort; viewMe(); }));
-  document.getElementById("to-set").onclick = () => document.getElementById("me-menu").scrollIntoView({ behavior: "smooth", block: "start" });
   const more = document.getElementById("lb-more");
   if (more) more.onclick = () => { document.querySelector(".board").innerHTML = boardRows(lb, sort, true); };
   document.getElementById("big").onchange = (e) => {
