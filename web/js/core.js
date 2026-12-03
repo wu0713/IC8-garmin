@@ -185,6 +185,11 @@ function appbar(title, { back = false, actions = "" } = {}) {
     <h1>${esc(title)}</h1>${actions}</header>`;
 }
 
+// 舊的整季診斷是開季時存下來的，裡面可能還有專有名詞：顯示前換成白話
+const PLAIN = [[/脅鉤比/g, "長跑後段心率飄高的比值"], [/VDOT/g, "跑力"], [/質量課/g, "強度課"], [/一致性指標/g, "跑量不穩的週數"],
+  [/一致性/g, "穩定度"], [/停損規則/g, "安全規則"], [/停損/g, "安全規則"], [/標準分期：基礎 35%、進展 25%、專項 30%、減量 10%/g, "照一般的節奏安排：打底、進展、比賽專項、賽前減量"]];
+const plain = (t) => PLAIN.reduce((s, [re, to]) => s.replace(re, to), String(t ?? ""));
+
 // 長說明收起來：平常只看一句，想知道原因再點開
 const help = (text, label = "說明") => text ? `<details class="help"><summary>${ico("info")}${esc(label)}</summary><p>${esc(text)}</p></details>` : "";
 

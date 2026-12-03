@@ -194,8 +194,8 @@ function drawDiary(d) {
   };
 }
 
-// 跑友排行：只列前 5 名；自己不在前 5 名就接在後面；「看全部」展開
-const LB_TOP = 5;
+// 跑友排行：只列前 3 名；自己不在前 3 名就接在後面；「看全部」展開
+const LB_TOP = 3;
 function boardRows(lb, sort, all = false) {
   if (!lb.length) return `<p class="muted" style="padding:12px">還沒有人上榜。</p>`;
   const row = (p, i) => `<div class="row ${p.me ? "me" : ""}" style="cursor:default">
