@@ -35,3 +35,15 @@ jobs:
 
       - name: 前端語法檢查
         run: for f in web/js/*.js web/sw.js; do node --check "$f" || exit 1; done
+
+      # Windows 用的啟動、更新腳本：GitHub 的機器有 PowerShell，用它檢查語法（不會真的執行）
+      - name: PowerShell 腳本語法檢查
+        shell: pwsh
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $err = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$err) | Out-Null
+            if ($err) { $bad++; $err | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber) $($_.Message)" } }
+          }
+          if ($bad) { exit 1 }
