@@ -133,6 +133,30 @@ function onboardCard() {
   </section>`;
 }
 
+// 比賽倒數：有設目標賽才出現；最後 7 天夥伴會用自己的口吻講比賽前的話
+function raceCard(r, partner) {
+  if (!r) return "";
+  const dist = { 5: "5K", 10: "10K", 21.1: "半馬", 21.0975: "半馬", 42.2: "全馬", 42.195: "全馬" }[r.distance_km] || `${fmt(r.distance_km, 1)} km`;
+  const when = r.days === 0 ? "就是今天" : r.days === 1 ? "明天" : `${r.days} 天`;
+  const phase = r.phase_label && r.week_in_phase ? `${esc(r.phase_label)}第 ${r.week_in_phase} 週（共 ${r.n_phase} 週）` : "";
+  const prog = r.n_weeks && r.week_idx != null ? Math.min(100, ((r.week_idx + 1) / r.n_weeks) * 100) : null;
+  let line = "";
+  if (r.final && partner?.species) {
+    line = voiceLine(partner.species, partner.stage, r.days === 0 ? "raceday" : "race", { race: r.name, days: r.days },
+      seededRng(Number(r.date.replaceAll("-", "")) + r.days)) || "";
+  }
+  return `<button class="card race-card ${r.final ? "final" : ""}" data-go="#/season" aria-label="目標賽倒數：${esc(r.name)}，還有 ${r.days} 天">
+    <span class="race-top">
+      <span class="race-flag">${ico("flag")}</span>
+      <span class="race-main"><small>${esc(r.name)}・${r.date.slice(5).replace("-", "/")}・${dist}${r.target ? `・目標 ${esc(r.target)}` : ""}</small>
+        <b>${r.days === 0 ? "比賽日" : "倒數"} <span class="num">${r.days === 0 ? "" : r.days}</span>${r.days === 0 ? "" : " 天"}</b></span>
+    </span>
+    ${phase || prog != null ? `<span class="race-phase">${phase}${prog != null ? `<span class="muted">・整季第 ${r.week_idx + 1} / ${r.n_weeks} 週</span>` : ""}</span>
+      ${prog != null ? `<span class="qbar"><span style="width:${prog}%"></span></span>` : ""}` : ""}
+    ${line ? `<span class="race-say">${partner.species ? charThumb(partner.species, partner.stage) : ""}<span class="bubble">${esc(line)}</span></span>` : ""}
+  </button>`;
+}
+
 // ───────────────────── 摘要 ─────────────────────
 async function viewSummary() {
   const [d, bc] = await Promise.all([api("/api/summary"), briefCard()]);
@@ -143,6 +167,7 @@ async function viewSummary() {
     ${appbar("摘要")}
     ${onboardCard()}
 
+    ${raceCard(d.race, d.partner)}
     ${bc}
     <div class="strip dev">
       <button class="dev-main" data-go="#/me/device" aria-label="手錶與資料來源">${ico("watch")}

@@ -191,5 +191,35 @@ V["flame_dragon"] = {
   "hello": ["#o#從今天起一起燃燒#e#", "#o#跑一趟，讓我破殼#e#"]},
  "tap": ["#o#小心燙#e#", "#o#本週 {week} 公里，#praise##e#", "#o#再戳就噴火#e#", "#o#幹嘛#e#"],
 }
+# 比賽倒數：race 是比賽前 7 天內（{race} 賽名、{days} 還有幾天），raceday 是比賽當天
+RACE = {
+ "fox_spirit": {"race": ["#o#，離{race}只剩 {days} 天，別再偷練了#e#", "最後幾天養好腳，到時候讓#me#看看你的本事#e#", "#o#，{days} 天後就是{race}，早點睡#e#"],
+                "raceday": ["#o#，今天就是{race}，前段別衝，#me#在終點等你#e#", "{race}當天了，穩穩跑，讓#me#驕傲一下#e#"]},
+ "succubus": {"race": ["再 {days} 天就是{race}了，#you#要乖乖睡飽#e#", "#o#，{race}快到了，這幾天別亂跑#e#", "倒數 {days} 天！我已經在想要怎麼幫#you#加油了#e#"],
+              "raceday": ["#o#，今天是{race}！#you#一定可以的#e#", "{race}加油！終點見，我要第一個抱你#e#"]},
+ "beast_tamer": {"race": ["#pal#，{race}倒數 {days} 天，獵物就在前面#e#", "最後幾天別再追了，養足力氣#e#", "#o#，{days} 天後上場，野獸們都在等#e#"],
+                 "raceday": ["#pal#，今天是{race}，前面慢慢追，後面再撲上去#e#", "#o#，{race}，上吧#e#"]},
+ "spirit": {"race": ["#o#離{race}還有 {days} 天，讓身體像#nat#一樣靜下來#e#", "最後幾天，輕輕跑就好#e#", "{days} 天後的{race}，#nat#會陪著你#e#"],
+            "raceday": ["#o#今天是{race}，順著呼吸，跟著#nat#跑#e#", "{race}的路上，#nat#會替你帶路#e#"]},
+ "necromancer": {"race": ["#o#{race}倒數 {days} 天。這幾天別把自己練成#bone#的一員#e#", "#o#最後幾天，安分點#e#", "{days} 天後就是{race}。#bone#已經在終點排好隊了#e#"],
+                 "raceday": ["#o#今天是{race}。前段慢一點，別提早來找我#e#", "#o#{race}。活著跑回來#e#"]},
+ "golem": {"race": ["#o#{race}。還有 {days} 天#e#", "#o#休息。養腳#e#", "#o#{days} 天。睡飽#e#"],
+           "raceday": ["#o#今天。{race}。穩#e#", "#o#慢慢開始。最後加速#e#"]},
+ "demon": {"race": ["#o#，{race}只剩 {days} 天，別在最後搞砸#e#", "#o#，這幾天給本大爺好好休息#e#", "倒數 {days} 天。本大爺可是很期待的#e#"],
+           "raceday": ["#o#，今天是{race}，別丟本大爺的臉#e#", "#o#，跑完{race}，本大爺勉強誇你一下#e#"]},
+ "orc": {"race": ["#o#{race}倒數 {days} 天#e#", "#o#這幾天把力氣存起來，比賽一次爆發#e#", "#o#還有 {days} 天！熱血要留到比賽#e#"],
+         "raceday": ["#o#今天是{race}！衝啊——不對，前面先忍住#e#", "#o#{race}！跑完一起大吃一頓#e#"]},
+ "sea_dragon": {"race": ["#o#{race}將至，尚餘 {days} 日#e#", "#o#此時當養精蓄銳，勿再強練#e#", "#o#{days} 日後，#you#當乘浪而行#e#"],
+                "raceday": ["#o#今日{race}，先緩後疾，方為上策#e#", "#o#{race}之日，#you#必能凱旋#e#"]},
+ "goblin": {"race": ["#o#{race}倒數 {days} 天，這幾天休息不花錢#e#", "#o#報名費都繳了，別在最後受傷虧本#e#", "#o#{days} 天後收成#e#"],
+            "raceday": ["#o#今天{race}！完賽獎牌能賣多少#e#", "#o#{race}！前面省力氣，後面再撒錢#e#"]},
+ "paladin": {"race": ["#o#距離{race}還有 {days} 天，保持紀律#e#", "#o#最後幾天，休息就是準備#e#", "#o#{days} 天後，我們並肩出征#e#"],
+             "raceday": ["#o#今天是{race}，照計畫前進#e#", "#o#{race}，願你步伐堅定#e#"]},
+ "flame_dragon": {"race": ["#o#{race}倒數 {days} 天，火先壓著#e#", "#o#這幾天別亂燒，存到比賽#e#", "#o#還有 {days} 天#e#"],
+                  "raceday": ["#o#今天{race}，前面小火，最後全開#e#", "#o#{race}，燒到終點#e#"]},
+}
+for sp, pools in RACE.items():
+    V[sp]["mood"].update(pools)
+
 json.dump(V, open(__import__("pathlib").Path(__file__).resolve().parent.parent / "web/characters/voices.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(len(V), sum(len(t) for v in V.values() for t in v["mood"].values()) + sum(len(v["tap"]) for v in V.values()), "句型")

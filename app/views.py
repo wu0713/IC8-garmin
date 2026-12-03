@@ -173,6 +173,22 @@ def _ask_intro(user_id: int, today: date) -> bool:
     return not (first and first["d"]) or (today - date.fromisoformat(first["d"])).days < 28
 
 
+def race_countdown(prefs: dict, today: date, plan: dict) -> dict | None:
+    """有設目標賽、而且還沒到：還有幾天、現在在哪個訓練期。"""
+    from . import planner
+    g = planner.goal_from_prefs(prefs, today)
+    if not g.get("race_date"):
+        return None
+    rd = date.fromisoformat(g["race_date"])
+    days = (rd - today).days
+    return {"name": g["name"], "date": g["race_date"], "days": days, "weeks": days // 7,
+            "distance_km": g["distance_km"], "target": prefs["goal"].get("target_time") or None,
+            "phase": plan.get("phase"), "phase_label": plan.get("phase_label"),
+            "week_in_phase": plan.get("week_in_phase"), "n_phase": plan.get("n_phase"),
+            "week_idx": plan.get("week_idx"), "n_weeks": plan.get("n_weeks"),
+            "final": days <= 7}
+
+
 def summary(user_id: int) -> dict:
     user = db.q1("SELECT * FROM users WHERE id=?", (user_id,))
     prefs = db.get_prefs(user_id)
@@ -196,6 +212,7 @@ def summary(user_id: int) -> dict:
     ]
 
     g = game.compute(user_id)
+    race = race_countdown(prefs, today, dash["plan"])
     cards = []
     spark_start = today - timedelta(days=6)
     for key in prefs.get("dashboard") or DEFAULT_CARDS:
@@ -226,7 +243,7 @@ def summary(user_id: int) -> dict:
                           "spark": [None if x is None else round(x, 2) for x in spark]})
     return {
         "device": device, "provider": user["provider"], "last_sync": user["last_sync"],
-        "last_sync_error": user["last_sync_error"], "rings": rings, "today": dash["plan"]["days"][0],
+        "last_sync_error": user["last_sync_error"], "rings": rings, "race": race, "today": dash["plan"]["days"][0],
         "strength_today": _strength_today(user_id, today, dash["plan"]["days"][0]),
         "new_pbs": progress.recent_pbs(user_id, days=3),
         "ask_intro": _ask_intro(user_id, today),

@@ -1382,3 +1382,23 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 .onboard-hello { margin-bottom: 12px; }
 .onboard-hello ol { margin: 6px 0 0; padding-left: 1.3em; line-height: 1.8; color: var(--ink-2); }
 .onboard-hello li.cur { color: var(--ink); font-weight: 700; }
+
+/* 比賽倒數 */
+.race-card { display: block; width: 100%; text-align: left; margin-bottom: 12px; cursor: pointer; font: inherit; color: inherit;
+  background: linear-gradient(135deg, #FFF6DA, var(--surface) 60%); }
+.race-card.final { background: linear-gradient(135deg, #FFE0D4, #FFF3E6 55%, var(--surface)); }
+.race-top { display: flex; gap: 12px; align-items: center; }
+.race-flag { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 2px solid var(--ink);
+  border-radius: 12px; background: #F2C94C; box-shadow: 2px 2px 0 var(--ink); }
+.race-flag svg { width: 24px; height: 24px; stroke: var(--ink); fill: none; stroke-width: 2.2; }
+.race-main { display: flex; flex-direction: column; min-width: 0; }
+.race-main small { color: var(--ink-2); font-size: .8125rem; }
+.race-main b { font-size: 1.25rem; }
+.race-main b .num { font-size: 2rem; line-height: 1; margin: 0 2px; }
+.race-phase { display: block; margin: 10px 0 6px; font-size: .875rem; font-weight: 600; }
+.race-card .qbar { display: block; }
+.race-say { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.race-say .thumb, .race-say img, .race-say > span:first-child { flex: none; }
+.race-say .bubble { position: relative; flex: 1; background: #fff; border: 2px solid var(--ink); border-radius: 12px;
+  padding: 8px 10px; font-size: .875rem; line-height: 1.45; }
+.race-say img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }

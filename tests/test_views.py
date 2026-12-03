@@ -393,3 +393,26 @@ def test_onboarding_not_shown_to_old_accounts():
         with db.tx() as x:
             x.execute("UPDATE users SET created_at='2026-01-01 00:00:00' WHERE username='oldtimer_ob'")
         assert c.get("/api/me", headers=h).json()["onboarding"] is None
+
+
+def test_race_countdown():
+    from datetime import date, timedelta
+    from app import views
+    from app.planner import default_prefs
+    T = date(2026, 12, 3)
+    p = default_prefs()
+    assert views.race_countdown(p, T, {}) is None                    # 沒設目標賽：不顯示
+    p["goal"].update(type="race", name="台北馬", event_date=(T + timedelta(days=5)).isoformat(), event_distance_km=21.0975)
+    r = views.race_countdown(p, T, {"phase": "taper", "phase_label": "減量期", "week_in_phase": 1, "n_phase": 2})
+    assert r["days"] == 5 and r["final"] is True and r["phase_label"] == "減量期"
+    p["goal"]["event_date"] = (T - timedelta(days=1)).isoformat()
+    assert views.race_countdown(p, T, {}) is None                    # 比賽過了：不顯示
+
+
+def test_race_voice_lines_cover_all_partners():
+    import json
+    import pathlib
+    v = json.loads((pathlib.Path(__file__).parent.parent / "web/characters/voices.json").read_text(encoding="utf-8"))
+    for sp, d in v.items():
+        assert d["mood"].get("race") and d["mood"].get("raceday"), sp
+        assert all("{days}" in t or "{race}" in t or "#" in t for t in d["mood"]["race"]), sp

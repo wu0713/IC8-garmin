@@ -300,6 +300,7 @@ def daily_plan(uid: int, today: date, *, checkins: dict, done_dates: set[str], r
     s = cx.schedule(cx.week_idx(today)) if w else {"notes": [], "check": {}}
     diag = cx.snap["diag"]
     feas = cx.season["feasibility"] or {}
+    n_phase = None
     if w:
         n_phase = sum(1 for x in cx.season["weeks"] if x["phase"] == w["phase"])
         notes.insert(0, f"{w['phase_label']}第 {w['week_in_phase'] + 1} 週（共 {n_phase} 週）：{T.PHASE_PURPOSE.get(w['phase'], '')}")
@@ -326,6 +327,7 @@ def daily_plan(uid: int, today: date, *, checkins: dict, done_dates: set[str], r
         "generated_for": today.isoformat(),
         "phase": w["phase"] if w else None, "phase_label": w["phase_label"] if w else "—",
         "week_idx": w["idx"] if w else None, "n_weeks": cx.season["n_weeks"],
+        "week_in_phase": w["week_in_phase"] + 1 if w else None, "n_phase": n_phase,
         "target_km": w["target_km"] if w else None, "planned_km": round(planned, 1),
         "check": s.get("check"), "limiter": diag["limiter"], "limiter_label": diag["limiter_label"],
         "verdict": feas.get("verdict"), "hold": cx.season["hold"], "decision": cx.snap.get("decision"),
