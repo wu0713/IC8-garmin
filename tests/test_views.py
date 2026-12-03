@@ -364,3 +364,32 @@ def test_progress_can_switch_distance():
             secs[k] = p["points"][-1]["seconds"]
         assert secs["5k"] < secs["10k"] < secs["half"] < secs["full"]
         assert c.get("/api/progress?dist=3k", headers=h).status_code == 400
+
+
+def test_onboarding_steps_then_hidden():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as c:
+        r = c.post("/api/register", json={"username": "newbie_ob", "password": "secret12", "invite": os.environ.get("INVITE_CODE")})
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        ob = c.get("/api/me", headers=h).json()["onboarding"]
+        assert ob == {"watch": False, "partner": False, "goal": False, "done": 0, "demo": False}
+        c.post("/api/garmin/demo", headers=h)
+        ob = c.get("/api/me", headers=h).json()["onboarding"]
+        assert ob["watch"] is False and ob["demo"] is True          # 範例資料不算連好手錶
+        c.put("/api/prefs", headers=h, json={"days": [1, 3, 5]})
+        assert c.get("/api/me", headers=h).json()["onboarding"]["goal"] is True
+        c.put("/api/prefs", headers=h, json={"onboard_hide": True})
+        assert c.get("/api/me", headers=h).json()["onboarding"] is None   # 按了「先不用」就不再出現
+
+
+def test_onboarding_not_shown_to_old_accounts():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app import db
+    with TestClient(app) as c:
+        r = c.post("/api/register", json={"username": "oldtimer_ob", "password": "secret12", "invite": os.environ.get("INVITE_CODE")})
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        with db.tx() as x:
+            x.execute("UPDATE users SET created_at='2026-01-01 00:00:00' WHERE username='oldtimer_ob'")
+        assert c.get("/api/me", headers=h).json()["onboarding"] is None

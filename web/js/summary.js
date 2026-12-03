@@ -34,6 +34,8 @@ function viewLink(relink = false) {
   const mfa = S.me.mfa_pending;
   $app.innerHTML = `
     ${appbar(relink ? "重新登入 Garmin" : "連結手錶", relink ? { back: true } : {})}
+    ${relink ? "" : `<div class="card onboard-hello"><b>歡迎加入！三個步驟就能開始：</b>
+      <ol><li class="cur">連結手錶，把跑步紀錄抓進來</li><li>選一隻夥伴陪你跑</li><li>設定目標和可以跑的日子，課表就排好了</li></ol></div>`}
     ${relink ? `<div class="note-card" style="margin-bottom:12px">${ico("bolt")}<span>Garmin 偶爾會要求重新登入（例如改過密碼、或太久沒用）。<b>重新登入不會刪掉任何紀錄</b>，登入後會接著把這段時間的資料抓回來。</span></div>` : ""}
     <form class="card form" id="gl" ${mfa ? "hidden" : ""}>
       <div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
@@ -111,6 +113,26 @@ function syncLine(d) {
   return agoText(d.last_sync);
 }
 
+// 新手引導：註冊後前 30 天，三步驟還沒做完就在摘要最上面提醒
+function onboardCard() {
+  const o = S.me?.onboarding;
+  if (!o) return "";
+  const step = (ok, n, title, sub, href, btn) => `<li class="${ok ? "ok" : ""}">
+    <span class="ob-n">${ok ? ico("check") : n}</span><span><b>${title}</b><small>${sub}</small></span>
+    ${ok ? "" : `<button class="btn small ${n === nextStep ? "" : "tonal"}" data-go="${href}">${btn}</button>`}</li>`;
+  const nextStep = !o.watch ? 1 : !o.partner ? 2 : 3;
+  return `<section class="card onboard" aria-labelledby="obh">
+    <div class="section-head" style="margin:0"><h2 id="obh">開始使用</h2><span class="muted">${o.done} / 3 完成</span></div>
+    <span class="qbar" style="margin:8px 0 4px"><span style="width:${(o.done / 3) * 100}%"></span></span>
+    <ol class="ob-steps">
+      ${step(o.watch, 1, o.demo ? "連結你的手錶" : "連結手錶", o.demo ? "現在看到的是範例資料，連結後才是你自己的紀錄" : "Garmin 或 Apple Watch，之後跑完會自己抓進來", "#/me/device", "去連結")}
+      ${step(o.partner, 2, "選一隻夥伴", "你跑步牠就會長大，還會依你常做的運動長出不同樣子", "#/me/pick", "去選")}
+      ${step(o.goal, 3, "設定目標和跑步日", "想跑哪場比賽、哪幾天可以跑，課表會照這個排", "#/me/settings", "去設定")}
+    </ol>
+    <button class="linkbtn" id="ob-hide">先不用，之後再說</button>
+  </section>`;
+}
+
 // ───────────────────── 摘要 ─────────────────────
 async function viewSummary() {
   const [d, bc] = await Promise.all([api("/api/summary"), briefCard()]);
@@ -119,6 +141,7 @@ async function viewSummary() {
 
   $app.innerHTML = `
     ${appbar("摘要")}
+    ${onboardCard()}
 
     ${bc}
     <div class="strip dev">
@@ -158,6 +181,13 @@ async function viewSummary() {
 `;
   bindCommon();
   document.getElementById("sync").onclick = (e) => syncNow(e.currentTarget);
+  const obHide = document.getElementById("ob-hide");
+  if (obHide) obHide.onclick = async () => {
+    obHide.closest(".onboard").remove();
+    S.me.onboarding = null;
+    try { await api("/api/prefs", { method: "PUT", body: { onboard_hide: true } }); } catch {}
+    toast("之後可以在「夥伴」頁找到這些設定");
+  };
   celebratePB(d.new_pbs);
 }
 
