@@ -58,10 +58,10 @@ async function viewMe() {
         <div class="btn-row"><button class="btn tonal" data-go="#/me/partner">${ico("trophy")}紀錄與經驗值</button><button class="btn tonal" data-go="#/me/badges">${ico("shield")}稱號與成就</button></div>
       </div></section>
       ${questCard(g)}
-      <section class="card diary" id="diary" hidden aria-labelledby="dyh"></section>`;
+      <span id="diary" hidden></span>`;
   }
   $app.innerHTML = `
-    ${appbar("夥伴與設定", { actions: `<button class="icon-btn" id="to-set" aria-label="設定">${ico("gear")}</button>` })}
+    ${appbar("夥伴與設定", { actions: `<button class="set-btn" id="to-set">${ico("cog")}設定</button>` })}
     ${hero}
     <section class="section" aria-labelledby="lbh">
       <div class="section-head"><h2 id="lbh">跑友排行</h2>
@@ -147,36 +147,53 @@ function diaryText(d, w, rng) {
   return { open: say("diary_open"), facts, close: say(`diary_${w.grade}`) };
 }
 
+// 夥伴頁上只佔一行：上週評語＋次數公里；點開才看完整週記（抽屜裡可以往回翻 4 週）
+const GRADE = { great: "很棒的一週", ok: "普通的一週", rest: "休息的一週" };
 function drawDiary(d) {
   const box = document.getElementById("diary");
   if (!box || !d.weeks?.length || !S.voices?.[d.species]) return;
-  let i = 0;
   const key = `ic8_diary_${S.me.username}`;
-  const draw = () => {
-    const w = d.weeks[i];
-    const seed = Number(w.start.replaceAll("-", "")) + d.species.length;
-    const t = diaryText(d, w, seededRng(seed));
-    const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
-    let seen = ""; try { seen = localStorage.getItem(key) || ""; } catch {}
-    const fresh = i === 0 && seen < w.start;
-    box.innerHTML = `
-      <div class="section-head" style="margin:0"><h2 id="dyh">${ico("book")}夥伴週記${fresh ? '<span class="new-dot">新</span>' : ""}</h2>
-        <span class="dy-nav"><button type="button" data-d="1" aria-label="上一週" ${i >= d.weeks.length - 1 ? "disabled" : ""}>‹</button>
-          <span class="muted">${md(w.start)}–${md(w.end)}</span>
-          <button type="button" data-d="-1" aria-label="下一週" ${i === 0 ? "disabled" : ""}>›</button></span></div>
-      <div class="dy-page ${w.grade}">
-        <span class="dy-pet">${charThumb(d.species, d.stage)}</span>
-        <div class="dy-text">
-          ${t.open ? `<p class="dy-open">${esc(t.open)}</p>` : ""}
-          ${t.facts.length ? `<p>${t.facts.map(esc).join("")}</p>` : `<p class="muted">這週沒有運動紀錄。</p>`}
-          ${t.close ? `<p class="dy-close">${esc(t.close)}</p>` : ""}
-        </div>
-      </div>`;
-    box.hidden = false;
-    box.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { i += Number(b.dataset.d); draw(); }));
-    if (fresh) try { localStorage.setItem(key, w.start); } catch {}
+  const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+  const w0 = d.weeks[0];
+  let seen = ""; try { seen = localStorage.getItem(key) || ""; } catch {}
+  const fresh = seen < w0.start;
+  const stat = w0.runs ? `跑 ${w0.runs} 次・${fmt(w0.km, 1)} km` : w0.cross.length ? `${w0.cross[0].name} ${w0.cross[0].count} 次` : "沒有運動";
+  box.outerHTML = `<button class="card dy-row ${w0.grade}" id="diary" type="button" aria-label="夥伴週記：${md(w0.start)} 到 ${md(w0.end)}，${GRADE[w0.grade]}">
+    <span class="dy-ico">${ico("book")}</span>
+    <span class="dy-main"><b>夥伴週記${fresh ? '<span class="new-dot">新</span>' : ""}</b><small>${md(w0.start)}–${md(w0.end)}・${GRADE[w0.grade]}</small></span>
+    <span class="dy-stat">${stat}</span>${ico("chevron")}</button>`;
+  // 新的一週還沒看過：夥伴的泡泡提醒一次
+  if (fresh) {
+    const bub = document.querySelector(".hero .mood-bubble");
+    const line = voiceLine(d.species, d.stage, "diary_open", {}, seededRng(Number(w0.start.replaceAll("-", ""))));
+    if (bub && line) { bub.lastChild.textContent = `${line}（點下面的週記看看）`; bub._keep = bub.lastChild.textContent; }
+  }
+  document.getElementById("diary").onclick = () => {
+    try { localStorage.setItem(key, w0.start); } catch {}
+    document.querySelector("#diary .new-dot")?.remove();
+    let i = 0;
+    sheet(`<div id="dy-sheet"></div>`, (panel) => {
+      const draw = () => {
+        const w = d.weeks[i];
+        const t = diaryText(d, w, seededRng(Number(w.start.replaceAll("-", "")) + d.species.length));
+        panel.querySelector("#dy-sheet").innerHTML = `
+          <div class="section-head" style="margin:0"><h2>${ico("book")}夥伴週記</h2>
+            <span class="dy-nav"><button type="button" data-d="1" aria-label="上一週" ${i >= d.weeks.length - 1 ? "disabled" : ""}>‹</button>
+              <span class="muted">${md(w.start)}–${md(w.end)}</span>
+              <button type="button" data-d="-1" aria-label="下一週" ${i === 0 ? "disabled" : ""}>›</button></span></div>
+          <div class="dy-page ${w.grade}">
+            <span class="dy-pet">${charThumb(d.species, d.stage)}</span>
+            <div class="dy-text">
+              ${t.open ? `<p class="dy-open">${esc(t.open)}</p>` : ""}
+              ${t.facts.length ? `<p>${t.facts.map(esc).join("")}</p>` : `<p class="muted">這週沒有運動紀錄。</p>`}
+              ${t.close ? `<p class="dy-close">${esc(t.close)}</p>` : ""}
+            </div>
+          </div>`;
+        panel.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { i += Number(b.dataset.d); draw(); }));
+      };
+      draw();
+    });
   };
-  draw();
 }
 
 // 跑友排行：只列前 5 名；自己不在前 5 名就接在後面；「看全部」展開
