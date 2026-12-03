@@ -1402,3 +1402,22 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 .race-say .bubble { position: relative; flex: 1; background: #fff; border: 2px solid var(--ink); border-radius: 12px;
   padding: 8px 10px; font-size: .875rem; line-height: 1.45; }
 .race-say img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
+
+/* 夥伴週記 */
+.diary { margin-top: 12px; }
+.diary h2 { display: flex; align-items: center; gap: 6px; }
+.diary h2 svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+.new-dot { margin-left: 4px; font-size: 11px; font-weight: 800; color: #fff; background: #E0457B; border-radius: 999px; padding: 1px 7px; }
+.dy-nav { display: flex; align-items: center; gap: 4px; }
+.dy-nav button { width: 30px; height: 30px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 18px;
+  line-height: 1; cursor: pointer; color: var(--ink); }
+.dy-nav button:disabled { opacity: .3; cursor: default; }
+.dy-page { display: grid; grid-template-columns: 56px 1fr; gap: 12px; margin-top: 10px; padding: 12px; border-radius: 12px;
+  border: 2px dashed rgba(0, 0, 0, .18);
+  background: repeating-linear-gradient(transparent 0 27px, rgba(70, 90, 200, .10) 27px 28px), #FFFDF6; }
+.dy-page.great { background-color: #FFF8E2; }
+.dy-page.rest { background-color: #F3F4F8; }
+.dy-pet img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.dy-text p { margin: 0 0 6px; line-height: 1.75; font-size: .9375rem; }
+.dy-open { font-weight: 700; }
+.dy-close { color: var(--ink-2); }

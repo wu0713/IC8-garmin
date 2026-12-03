@@ -615,6 +615,13 @@ class CharacterIn(BaseModel):
     nickname: str | None = Field(default=None, max_length=12)
 
 
+@app.get("/api/diary")
+def get_diary(user=Depends(auth.current_user)):
+    """夥伴週記：最近 4 個完整週的回顧資料（台詞在前端組）"""
+    from . import diary
+    return diary.weeks(user["id"])
+
+
 @app.put("/api/character")
 def put_character(body: CharacterIn, user=Depends(auth.current_user)):
     if body.species not in game.SPECIES:

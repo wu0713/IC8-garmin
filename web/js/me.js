@@ -57,7 +57,8 @@ async function viewMe() {
           <img src="${st.file}" alt="${i > g.stage ? "尚未解鎖" : esc(st.name)}">Lv ${g.rules.stage_levels[i]}</div>`).join("")}</div>
         <div class="btn-row"><button class="btn tonal" data-go="#/me/partner">${ico("trophy")}紀錄與經驗值</button><button class="btn tonal" data-go="#/me/badges">${ico("shield")}稱號與成就</button></div>
       </div></section>
-      ${questCard(g)}`;
+      ${questCard(g)}
+      <section class="card diary" id="diary" hidden aria-labelledby="dyh"></section>`;
   }
   $app.innerHTML = `
     ${appbar("夥伴與設定")}
@@ -123,6 +124,7 @@ async function viewMe() {
     if (st && g.trait) { st.classList.remove("tr-hit"); void st.offsetWidth; st.classList.add("tr-hit"); clearTimeout(st._t); st._t = setTimeout(() => st.classList.remove("tr-hit"), 1800); }
   };
   if (g.character) celebrate(g);
+  if (g.character) api("/api/diary").then(drawDiary).catch(() => {});
   // 新解鎖的稱號：背景查一次，有新的就跳提示（第一次打開只記錄，不提示）
   if (g.character) api("/api/badges").then((r) => {
     const key = `ic8_badges_${S.me.username}`, now = r.badges.filter((b) => b.unlocked).map((b) => b.id);
@@ -131,6 +133,50 @@ async function viewMe() {
     const fresh = seen ? r.badges.filter((b) => b.unlocked && !seen.includes(b.id)) : [];
     if (fresh.length) toast(`解鎖新稱號「${fresh.map((b) => b.name).join("」「")}」！到成就牆掛上它吧`);
   }).catch(() => {});
+}
+
+// ── 夥伴週記：夥伴用自己的口吻回顧上一週；箭頭往回翻最近 4 週 ──
+function diaryText(d, w, rng) {
+  const say = (pool, data = {}) => voiceLine(d.species, d.stage, pool, data, rng) || "";
+  const facts = [];
+  if (w.runs) facts.push(`跑了 ${w.runs} 次，一共 ${fmt(w.km, 1)} 公里${w.long_km >= 8 && w.runs > 1 ? `，最長一趟 ${fmt(w.long_km, 1)} 公里` : ""}。`);
+  if (w.cross.length) facts.push(`${w.runs ? "還" : ""}做了${w.cross.map((c) => `${c.name} ${c.count} 次`).join("、")}。`);
+  if (w.quests_all) facts.push("每週任務全部完成！");
+  if (w.badges.length) facts.push(`拿到新稱號${w.badges.map((b) => `「${b}」`).join("")}。`);
+  if (w.level_to > w.level_from) facts.push(`從 Lv ${w.level_from} 升到 Lv ${w.level_to}${w.stage_up ? "，還進化了！" : "。"}`);
+  return { open: say("diary_open"), facts, close: say(`diary_${w.grade}`) };
+}
+
+function drawDiary(d) {
+  const box = document.getElementById("diary");
+  if (!box || !d.weeks?.length || !S.voices?.[d.species]) return;
+  let i = 0;
+  const key = `ic8_diary_${S.me.username}`;
+  const draw = () => {
+    const w = d.weeks[i];
+    const seed = Number(w.start.replaceAll("-", "")) + d.species.length;
+    const t = diaryText(d, w, seededRng(seed));
+    const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+    let seen = ""; try { seen = localStorage.getItem(key) || ""; } catch {}
+    const fresh = i === 0 && seen < w.start;
+    box.innerHTML = `
+      <div class="section-head" style="margin:0"><h2 id="dyh">${ico("book")}夥伴週記${fresh ? '<span class="new-dot">新</span>' : ""}</h2>
+        <span class="dy-nav"><button type="button" data-d="1" aria-label="上一週" ${i >= d.weeks.length - 1 ? "disabled" : ""}>‹</button>
+          <span class="muted">${md(w.start)}–${md(w.end)}</span>
+          <button type="button" data-d="-1" aria-label="下一週" ${i === 0 ? "disabled" : ""}>›</button></span></div>
+      <div class="dy-page ${w.grade}">
+        <span class="dy-pet">${charThumb(d.species, d.stage)}</span>
+        <div class="dy-text">
+          ${t.open ? `<p class="dy-open">${esc(t.open)}</p>` : ""}
+          ${t.facts.length ? `<p>${t.facts.map(esc).join("")}</p>` : `<p class="muted">這週沒有運動紀錄。</p>`}
+          ${t.close ? `<p class="dy-close">${esc(t.close)}</p>` : ""}
+        </div>
+      </div>`;
+    box.hidden = false;
+    box.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { i += Number(b.dataset.d); draw(); }));
+    if (fresh) try { localStorage.setItem(key, w.start); } catch {}
+  };
+  draw();
 }
 
 // 稱號與成就牆
