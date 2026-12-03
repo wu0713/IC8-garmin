@@ -355,17 +355,38 @@ def rules() -> dict:
             "stage_levels": STAGE_LEVELS, "gift_rate": HATCH_GIFT_RATE, "gift_cap": HATCH_GIFT_CAP}
 
 
+_LB_CACHE: dict[int, tuple] = {}      # user_id → (資料指紋, 到期時間, 那一列)
+LB_TTL = 600                          # 就算指紋沒變，10 分鐘也重算一次（例如跨過午夜、週一）
+
+
+def _lb_fingerprint(uid: int, prefs: dict, today) -> tuple:
+    """這個人的排行列會變的時候，這組值一定會變：同步時間、跑步筆數與最後一筆、其他運動、夥伴、稱號、日期"""
+    a = db.q1("SELECT COUNT(*) n, MAX(date) d, SUM(distance_m) s FROM activities WHERE user_id=?", (uid,))
+    x = db.q1("SELECT COUNT(*) n, MAX(date) d FROM cross_activities WHERE user_id=?", (uid,))
+    ch = db.q1("SELECT species, nickname, chosen_at FROM character WHERE user_id=?", (uid,))
+    u = db.q1("SELECT last_sync FROM users WHERE id=?", (uid,))
+    return (today.isoformat(), u["last_sync"], a["n"], a["d"], a["s"], x["n"], x["d"],
+            tuple(ch) if ch else None, prefs.get("title"))
+
+
 def leaderboard() -> list[dict]:
-    out = []
-    for u in db.q("SELECT id, display_name, username FROM users WHERE provider IN ('garmin','demo')"):
+    """跑友排行。每個人的那一列算過就記住，資料沒變就不重算（人多時每次全部重算會很慢）。"""
+    import time
+    out, now, today = [], time.time(), today_local()
+    for u in db.q("SELECT id, display_name, username FROM users WHERE provider IN ('garmin','demo','apple')"):
         prefs = db.get_prefs(u["id"])
         if not prefs.get("show_on_board", True):
             continue
-        g = compute(u["id"])
-        tt = title_of(u["id"]) or {}
-        title = tt.get("name")
-        out.append({"name": u["display_name"] or u["username"], "user_id": u["id"],
-                    "character": g["character"], "level": g["level"], "stage": g["stage"], "xp": g["xp"],
-                    "week_km": g["week_km"], "month_km": g["month_km"], "last_run": g["last_run"], "title": title,
-                    "title_hidden": bool(tt.get("hidden"))})
+        fp = _lb_fingerprint(u["id"], prefs, today)
+        hit = _LB_CACHE.get(u["id"])
+        if hit and hit[0] == fp and hit[1] > now:
+            row = hit[2]
+        else:
+            g = compute(u["id"])
+            tt = title_of(u["id"]) or {}
+            row = {"character": g["character"], "level": g["level"], "stage": g["stage"], "xp": g["xp"],
+                   "week_km": g["week_km"], "month_km": g["month_km"], "last_run": g["last_run"], "title": tt.get("name"),
+                   "title_hidden": bool(tt.get("hidden"))}
+            _LB_CACHE[u["id"]] = (fp, now + LB_TTL, row)
+        out.append({"name": u["display_name"] or u["username"], "user_id": u["id"], **row})
     return out

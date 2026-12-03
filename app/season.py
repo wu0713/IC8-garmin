@@ -193,6 +193,18 @@ class Ctx:
             return {"days": {}, "notes": [], "check": {}}
         prev = self.schedule(i - 1) if i > 0 else {"days": {}}
         ws = date.fromisoformat(w["week_start"])
+        # 週中才開季（例如星期四才設定）：這週已經過去的日子不排課，跑量照剩下的可跑日比例縮
+        not_before = None
+        created = self.snap.get("created")
+        if i == 0 and created and created > w["week_start"]:
+            not_before = date.fromisoformat(created)
+            avail = set(int(x) for x in self.prefs["days"])
+            all_d = [ws + timedelta(days=k) for k in range(7) if k in avail]
+            left = [d for d in all_d if d >= not_before]
+            if all_d and len(left) < len(all_d):
+                frac = len(left) / len(all_d)
+                w = {**w, "target_km": round(w["target_km"] * frac, 1),
+                     "long_km": w["long_km"] if len(left) >= 2 else min(w["long_km"], round(w["target_km"] * frac, 1))}
         tail = {k: v["kind"] for k, v in prev["days"].items() if k >= (ws - timedelta(days=3)).isoformat()}
         res = schedule_week(w, {
             "avail": set(int(x) for x in self.prefs["days"]), "long_run_day": self.prefs["long_run_day"],
@@ -200,7 +212,7 @@ class Ctx:
             "event_days": self.season["event_days"], "prev_tail": tail,
             "max_minutes_weekday": self.prefs["max_minutes_weekday"],
             "liked": {k for k, v in self.prefs["workouts"].items() if v}, "max_hr": self.ath["max_hr"],
-            "novice": self.ath["novice"] and w["idx"] < 3,
+            "novice": self.ath["novice"] and w["idx"] < 3, "not_before": not_before,
         })
         self._sched[i] = res
         return res

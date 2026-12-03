@@ -286,7 +286,8 @@ def schedule_week(week: dict, ctx: dict) -> dict:
                   else T.MAX_CONSECUTIVE_RUN_DAYS)
     notes: list[str] = []
     mode = {d: (ev.get(d.isoformat()) or (None, ""))[0] for d in dates}
-    cands = [d for d in dates if d.weekday() in ctx["avail"] and mode[d] not in ("rest", "event")]
+    nb = ctx.get("not_before")
+    cands = [d for d in dates if d.weekday() in ctx["avail"] and mode[d] not in ("rest", "event") and (not nb or d >= nb)]
     normal = {d for d in cands if mode[d] is None}
     tail = {date.fromisoformat(k): v for k, v in (ctx.get("prev_tail") or {}).items()}
 
@@ -328,7 +329,8 @@ def schedule_week(week: dict, ctx: dict) -> dict:
             base_assign = {**tail, **{d: "easy" for d in S}}
             if _violations(base_assign, phase, cons_limit):
                 continue
-            Ls = [d for d in S if d in normal] if long_slot else [None]
+            # 沒有適合放長跑的日子（例如剩下的都是賽前三天）：這週不排長跑，其他課照排；不要整週都排不出來
+            Ls = ([d for d in S if d in normal] or [None]) if long_slot else [None]
             if cp and cp.get("date"):
                 Ls = [d for d in Ls if d and d.isoformat() == cp["date"]] or Ls
             for nq in range(target_q, -1, -1):
@@ -408,6 +410,15 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
                                          why=f"長跑 = min(週量 × ρ, 比賽距離 × κ, 上週 + 2 km) = {week['long_km']:g} km")
         for d, k in Q.items():
             fixed[d] = build_workout(k, zones=zones, week_km=V, goal=goal, scale=scale, why=why_q(k))
+        # 跑量很少的週：強度課加長跑（含熱身緩和）就已經超過整週目標 → 先少排一堂強度課
+        # （每週 6 km 的人排一堂間歇 + 長跑 + 輕鬆跑，實際會跑到 12 km）；減量週、比賽週不動
+        while (Q and phase not in ("taper", "race") and V
+               and sum(w["distance_km"] for w in fixed.values()) > V * (1 + T.VOLUME_TOLERANCE) + 1):
+            d = max(Q, key=lambda x: fixed[x]["distance_km"])
+            del fixed[d]
+            Q = {k: v for k, v in Q.items() if k != d}
+            if "跑量少" not in " ".join(notes):
+                notes.append("這週跑量少，強度課加長跑就超過目標了，所以少排一堂強度課")
         easy = [d for d in S if d not in fixed]
         rest_km = V - sum(w["distance_km"] for w in fixed.values())
         # 超過目標頻率的可跑日改休息（量太多、平日跑不完時才多留幾天）；先拿掉緊鄰強度課／長跑的日子
@@ -418,6 +429,9 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
         # 量不夠分：減少輕鬆跑天數（與其每天 2 km 不如休息）
         while easy and rest_km / len(easy) < min_e_km and len(easy) > 1:
             easy.remove(_least_needed(easy, hard_days, week["week_start"]))
+        # 強度課和長跑已經把這週的量用完了：連最後一天輕鬆跑也不排（不然一定超過目標）
+        if easy and fixed and rest_km < min_e_km * 0.5:
+            easy = []
         per = max(min_e_km if easy else 0, rest_km / len(easy)) if easy else 0
         # 長跑一定要是這週最長的一次：跑量很少時（例如每週 8 km、只跑兩次），把量往長跑挪
         if L and long_slot in ("long", "long_m") and easy and fixed[L]["distance_km"] < per + 1:
