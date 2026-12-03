@@ -18,6 +18,7 @@ route(/^#\/me\/settings$/, viewSettings, "me");
 route(/^#\/me\/health$/, viewHealth, "me");
 route(/^#\/me\/calendar$/, viewCalendar, "me");
 route(/^#\/me\/device$/, viewDevice, "me");
+route(/^#\/me\/relink$/, () => viewLink(true), "me");
 route(/^#\/me\/briefs$/, viewBriefSettings, "me");
 route(/^#\/me\/apple$/, viewApple, "me");
 route(/^#\/me\/import$/, viewImport, "me");

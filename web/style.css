@@ -1349,3 +1349,19 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 #offline span { flex: 1; }
 #offline button { border: 1.5px solid rgba(255, 255, 255, .7); background: transparent; color: #fff; border-radius: 8px;
   padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+
+/* 同步狀態提示：Garmin 登入失效（relink）或太久沒新資料（stale） */
+#syncbar { position: sticky; top: 0; z-index: 59; display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); font-size: 13px; line-height: 1.35;
+  border-bottom: 2px solid var(--ink); }
+#syncbar[hidden] { display: none; }
+#syncbar.relink { background: #FFE1DC; color: #7A1E10; }
+#syncbar.stale { background: #FFF1C9; color: #6B4A00; }
+#syncbar svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
+#syncbar span { flex: 1; display: flex; flex-direction: column; }
+#syncbar small { opacity: .85; font-size: 12px; }
+#syncbar button { flex: none; border: 2px solid var(--ink); background: #fff; color: var(--ink); border-radius: 10px;
+  padding: 6px 10px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+#syncbar button.x { box-shadow: none; border: none; background: transparent; padding: 6px; }
+#offline + #syncbar, #syncbar + #offline { padding-top: 10px; }
+.dot.warn { background: #E5A100; }

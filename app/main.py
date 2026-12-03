@@ -137,6 +137,7 @@ def me(request: Request, user=Depends(auth.current_user)):
         "mfa_pending": bool(user["mfa_state"]),
         "last_sync": user["last_sync"],
         "last_sync_error": user["last_sync_error"],
+        "sync": sync.sync_status(dict(user)),
         "calendar_url": https_url,
         "calendar_webcal": re.sub(r"^https?://", "webcal://", https_url),
     }
@@ -166,7 +167,7 @@ def _linked(uid: int, email: str, tokens: str):
         if (c.execute("SELECT provider FROM users WHERE id=?", (uid,)).fetchone() or ["none"])[0] != "garmin":
             _wipe(c, uid)   # 從範例資料換成真的 Garmin：先清掉範例資料
         c.execute("UPDATE users SET provider='garmin', garmin_email=?, garmin_tokens=?, mfa_state=NULL, "
-                  "last_sync_error=NULL WHERE id=?", (email, auth.encrypt(tokens), uid))
+                  "last_sync_error=NULL, last_sync_error_kind=NULL WHERE id=?", (email, auth.encrypt(tokens), uid))
 
 
 @app.post("/api/garmin/login")

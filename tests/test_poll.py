@@ -110,6 +110,53 @@ def test_poll_all_respects_hours_and_backs_off(user, monkeypatch):
 
 def test_friendly_error_messages():
     assert "限制" in sync.friendly_error(Exception("429 Too Many Requests"))
-    assert "重新連結" in sync.friendly_error(Exception("401 Client Error: Unauthorized"))
+    assert "重新登入" in sync.friendly_error(Exception("401 Client Error: Unauthorized"))
     assert "連不到" in sync.friendly_error(TimeoutError("read timed out"))
     assert "稍後" in sync.friendly_error(ValueError("weird"))
+
+
+# ───────── 同步狀態提示 ─────────
+def test_error_kinds():
+    assert sync.error_kind(Exception("HTTP 401 Unauthorized")) == "auth"
+    assert sync.error_kind(Exception("429 Too Many Requests")) == "rate"
+    assert sync.error_kind(TimeoutError("timed out")) == "network"
+    assert sync.error_kind(Exception("weird")) == "other"
+
+
+def test_sync_status_states():
+    now = datetime(2026, 12, 3, 10, 0, tzinfo=TZ)
+    base = {"provider": "garmin", "last_sync": (now - timedelta(hours=3)).isoformat(), "last_sync_error": None,
+            "last_sync_error_kind": None, "mfa_state": None}
+    st = lambda **kw: sync.sync_status({**base, **kw}, now)["state"]  # noqa: E731
+    assert st() == "ok"
+    assert st(last_sync_error="連不到 Garmin", last_sync_error_kind="network") == "retrying"   # 暫時的：不打擾
+    assert st(last_sync=(now - timedelta(hours=40)).isoformat()) == "stale"
+    assert st(last_sync_error="x", last_sync_error_kind="auth") == "relink"
+    assert st(mfa_state="xx") == "relink"
+    assert st(provider="demo") == "demo"
+    assert st(provider="apple", last_sync=None) == "ok"          # Apple 是捷徑送進來的，不判斷太久沒更新
+
+
+def test_poll_records_expired_login_and_notifies_once(user, monkeypatch):
+    sent = []
+    monkeypatch.setattr(FakeGarmin, "last_upload", lambda self: (_ for _ in ()).throw(Exception("401 Unauthorized")))
+    from app import push
+    monkeypatch.setattr(push, "send", lambda uid, title, body, url: sent.append((title, url)))
+    now = datetime.now(TZ).replace(hour=12)
+    sync.poll_all(now)
+    sync._poll_backoff.clear()
+    sync.poll_all(now)                                           # 第二次失敗不再推播
+    u = db.q1("SELECT * FROM users WHERE id=?", (user,))
+    assert u["last_sync_error_kind"] == "auth"
+    assert sync.sync_status(dict(u))["state"] == "relink"
+    assert sent == [("Garmin 登入已失效", "/#/me/relink")]
+    sync._poll_backoff.clear()
+
+
+def test_success_clears_error_kind(user):
+    with db.tx() as c:
+        c.execute("UPDATE users SET last_sync_error='x', last_sync_error_kind='auth' WHERE id=?", (user,))
+    sync.sync_user(user)
+    u = db.q1("SELECT * FROM users WHERE id=?", (user,))
+    assert u["last_sync_error"] is None and u["last_sync_error_kind"] is None
+    assert sync.sync_status(dict(u))["state"] == "ok"

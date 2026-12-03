@@ -599,12 +599,13 @@ async function viewDevice() {
     ${appbar("手錶與資料來源", { back: true })}
     ${dev ? `<section class="card warm">
       <div class="device"><span class="watch">${ico("watch")}</span><span><b>${esc(dev.name)}</b><small>${esc(dev.brand)}${dev.count > 1 ? `（帳號共有 ${dev.count} 支裝置）` : ""}</small></span>
-        <span class="chip"><span class="dot ${me.last_sync_error ? "off" : ""}"></span>${me.last_sync_error ? "同步失敗" : "已連線"}</span></div>
+        <span class="chip"><span class="dot ${syncDot()}"></span>${{ relink: "要重新登入", stale: "很久沒更新", retrying: "暫時連不到" }[me.sync?.state] || "已連線"}</span></div>
       <div class="tiles two" style="margin-top:12px">
         <div class="tile"><p class="k">韌體</p><p class="v" style="font-size:1rem">${esc(dev.firmware || "—")}</p></div>
         <div class="tile"><p class="k">手錶最後上傳</p><p class="v" style="font-size:1rem">${dev.last_upload ? new Date(dev.last_upload).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</p></div>
       </div>
       <p class="muted" style="margin-top:8px">${agoText(me.last_sync)}${me.last_sync_error ? `；錯誤：${esc(me.last_sync_error)}` : ""}</p>
+      ${me.sync?.state === "relink" ? `<button class="btn block" data-go="#/me/relink" style="margin-top:10px">${ico("link")}重新登入 Garmin（不會刪資料）</button>` : ""}
       <div class="btn-row"><button class="btn" id="sync">${ico("sync")}立即同步</button><button class="btn outline" id="full">重新抓一年資料</button></div>
     </section>` : ""}
     <section class="card" style="margin-top:12px"><h2>資料來源</h2>

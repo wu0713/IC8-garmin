@@ -906,6 +906,36 @@ function setNav(tab) {
   nav.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(`#/${b.dataset.tab}`)));
 }
 
+// ── 同步狀態提示：Garmin 登入失效、或太久沒有新資料時，每一頁頂端都提醒（暫時性的錯誤不打擾）
+function syncBar(h) {
+  let b = document.getElementById("syncbar");
+  const s = S.me?.sync || {};
+  const skip = /^#\/me\/(device|relink)/.test(h) || (s.state === "stale" && sessionStorage.getItem("ic8_stale_hide") === s.last_sync);
+  if (!(s.state === "relink" || s.state === "stale") || skip) { if (b) b.hidden = true; return; }
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "syncbar"; b.setAttribute("role", "alert");
+    document.body.prepend(b);
+  }
+  const ago = s.hours == null ? "" : s.hours < 48 ? `${Math.round(s.hours)} 小時` : `${Math.floor(s.hours / 24)} 天`;
+  b.className = s.state;
+  b.innerHTML = s.state === "relink"
+    ? `${ico("bolt")}<span><b>Garmin 登入已失效</b><small>資料停在 ${ago ? `${ago}前` : "上次同步"}，重新登入就會接著抓，不會刪資料</small></span>
+       <button type="button" data-act="relink">重新登入</button>`
+    : `${ico("sync")}<span><b>已經 ${ago || "很久"}沒有新資料</b><small>${s.error ? esc(s.error) : "手錶有同步到 Garmin Connect 嗎？可以按這裡馬上抓一次"}</small></span>
+       <button type="button" data-act="sync">立即同步</button><button type="button" class="x" data-act="hide" aria-label="先不要提醒">✕</button>`;
+  b.hidden = false;
+  b.querySelectorAll("[data-act]").forEach((x) => (x.onclick = async () => {
+    const a = x.dataset.act;
+    if (a === "relink") return go("#/me/relink");
+    if (a === "hide") { sessionStorage.setItem("ic8_stale_hide", s.last_sync || ""); b.hidden = true; return; }
+    x.disabled = true; x.textContent = "同步中…";
+    try { await api("/api/sync", { method: "POST" }); toast("同步完成"); }
+    catch (e) { toast(e.message); }
+    render();
+  }));
+}
+
 async function render() {
   const h = location.hash || "#/summary";
   offBanner(0);           // 換頁時先收起來；這頁有用到存的資料才會再出現
@@ -917,7 +947,7 @@ async function render() {
     if (S.me.provider === "none" && !h.startsWith("#/me") && !h.startsWith("#/learn")) { setNav(null); return viewLink(); }
     for (const r of ROUTES) {
       const m = h.match(r.re);
-      if (m) { setNav(r.tab); window.scrollTo(0, 0); return await r.fn(...m.slice(1)); }
+      if (m) { setNav(r.tab); syncBar(h); window.scrollTo(0, 0); return await r.fn(...m.slice(1)); }
     }
     go("#/summary");
   } catch (x) {

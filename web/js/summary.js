@@ -29,17 +29,19 @@ function viewGate(mode = "login") {
   };
 }
 
-function viewLink() {
+// relink：Garmin 登入失效時重新登入，保留所有資料，只換新的登入憑證
+function viewLink(relink = false) {
   const mfa = S.me.mfa_pending;
   $app.innerHTML = `
-    ${appbar("連結手錶")}
+    ${appbar(relink ? "重新登入 Garmin" : "連結手錶", relink ? { back: true } : {})}
+    ${relink ? `<div class="note-card" style="margin-bottom:12px">${ico("bolt")}<span>Garmin 偶爾會要求重新登入（例如改過密碼、或太久沒用）。<b>重新登入不會刪掉任何紀錄</b>，登入後會接著把這段時間的資料抓回來。</span></div>` : ""}
     <form class="card form" id="gl" ${mfa ? "hidden" : ""}>
       <div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
         <div><b>Garmin Connect</b><small>用 Garmin 帳號登入，密碼只用來換登入憑證，不會存下來。</small></div></div>
-      <label><span>Garmin 帳號 Email</span><input type="text" name="email" inputmode="email" autocomplete="username" autocapitalize="off" required></label>
+      <label><span>Garmin 帳號 Email</span><input type="text" name="email" inputmode="email" autocomplete="username" autocapitalize="off" required value="${relink ? esc(S.me.garmin_email || "") : ""}"></label>
       <label><span>Garmin 密碼</span><input type="password" name="password" autocomplete="current-password" required></label>
       <p class="err" id="e1" hidden></p>
-      <button class="btn block" type="submit">連結並同步</button>
+      <button class="btn block" type="submit">${relink ? "重新登入並同步" : "連結並同步"}</button>
     </form>
     <form class="card form" id="gm" ${mfa ? "" : "hidden"}>
       <h2>輸入 Garmin 驗證碼</h2>
@@ -48,17 +50,17 @@ function viewLink() {
       <p class="err" id="e2" hidden></p>
       <button class="btn block" type="submit">送出</button>
     </form>
-    <div class="card"><div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
+    ${relink ? "" : `<div class="card"><div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
         <div><b>我用 Apple Watch</b><small>透過 iPhone 的「捷徑」App 每天自動上傳，不用另外裝 App。</small></div></div>
       <button class="btn outline block" id="apple" style="margin-top:10px">改用 Apple Watch</button></div>
     ${S.meta?.allow_demo ? `<div class="card"><h2>先用範例資料看看</h2><p class="muted" style="margin-top:4px">不連手錶，用一年份的擬真資料體驗所有功能。</p>
       <button class="btn tonal block" id="demo">使用範例資料</button></div>` : ""}
     <div class="card"><h2>還沒有手錶資料也能先逛</h2><p class="muted" style="margin-top:4px">先選一隻夥伴、看看朋友的排行，之後再回來連結。</p>
-      <button class="btn outline block" data-go="#/me">先去選夥伴</button></div>`;
+      <button class="btn outline block" data-go="#/me">先去選夥伴</button></div>`}`;
   bindCommon();
   const after = async () => {
-    toast("連結成功，正在抓最近一年的資料…");
-    try { await api("/api/sync?full=true", { method: "POST" }); } catch (x) { toast(x.message); }
+    toast(relink ? "登入成功，正在補抓這段時間的資料…" : "連結成功，正在抓最近一年的資料…");
+    try { await api(relink ? "/api/sync" : "/api/sync?full=true", { method: "POST" }); } catch (x) { toast(x.message); }
     go("#/summary");
   };
   document.getElementById("gl").onsubmit = async (e) => {
@@ -76,7 +78,8 @@ function viewLink() {
     try { await busy(e.submitter, () => api("/api/garmin/mfa", { method: "POST", body: Object.fromEntries(new FormData(e.target)) })); await after(); }
     catch (x) { err.textContent = x.message; err.hidden = false; }
   };
-  document.getElementById("apple").onclick = (e) => act(e.currentTarget, async () => {
+  const apple = document.getElementById("apple");   // 重新登入頁沒有這顆
+  if (apple) apple.onclick = (e) => act(e.currentTarget, async () => {
     await api("/api/apple/link", { method: "POST" }); S.me.provider = "apple"; go("#/me/apple");
   });
   const demo = document.getElementById("demo");
@@ -98,6 +101,16 @@ async function syncNow(btn) {
   } catch (x) { toast(x.message); btn && (btn.disabled = false, btn.classList.remove("spinning")); }
 }
 
+// 手錶那一列的小字：暫時性的錯誤只在這裡說「會自動再試」，不用大框嚇人
+const syncDot = () => ({ relink: "off", stale: "warn", retrying: "warn" })[S.me?.sync?.state] || "";
+function syncLine(d) {
+  const s = S.me?.sync || {};
+  if (d.provider === "demo") return "範例資料，尚未連結 Garmin";
+  if (s.state === "relink") return "Garmin 登入已失效，要重新登入";
+  if (s.state === "retrying") return `${agoText(d.last_sync)}・暫時連不到，會自動再試`;
+  return agoText(d.last_sync);
+}
+
 // ───────────────────── 摘要 ─────────────────────
 async function viewSummary() {
   const [d, bc] = await Promise.all([api("/api/summary"), briefCard()]);
@@ -106,13 +119,12 @@ async function viewSummary() {
 
   $app.innerHTML = `
     ${appbar("摘要")}
-    ${d.last_sync_error ? `<div class="note-card" style="margin-bottom:12px">${ico("bolt")}<span>上次同步失敗：${esc(d.last_sync_error)}。按手錶那一列的「同步」再試一次；一直失敗就到「我的 → 手錶與資料來源」重新連結。</span></div>` : ""}
 
     ${bc}
     <div class="strip dev">
       <button class="dev-main" data-go="#/me/device" aria-label="手錶與資料來源">${ico("watch")}
         <span><b>${esc(dev?.name || (d.provider === "demo" ? "範例資料" : "Garmin"))}</b>
-          <small><span class="dot ${d.last_sync_error ? "off" : ""}"></span>${d.last_sync_error ? "同步失敗" : d.provider === "demo" ? "範例資料，尚未連結 Garmin" : agoText(d.last_sync)}</small></span></button>
+          <small><span class="dot ${syncDot()}"></span>${syncLine(d)}</small></span></button>
       <button class="dev-sync" id="sync" aria-label="立即同步" title="立即同步">${ico("sync")}</button>
     </div>
     <button class="card quest" data-go="${d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : "#/analysis"}" aria-label="今天的任務：${esc(t.title)}">
