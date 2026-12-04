@@ -353,3 +353,37 @@ def test_long_run_never_shorter_than_easy_run_at_low_volume():
     long_km = next(d["distance_km"] for d in days if d["kind"] == "long")
     easy_km = max(d["distance_km"] for d in days if d["kind"] in ("easy", "recovery"))
     assert long_km > easy_km
+
+
+# ───────── 模擬 1000 人找到的問題 ─────────
+
+@pytest.mark.parametrize("days", [(2, 6), (1, 4, 6), (0, 2, 4, 6)])
+@pytest.mark.parametrize("V", [8, 12, 20])
+def test_low_volume_weeks_never_too_hard(days, V):
+    """一週只跑 2–4 次、跑量少：強度時間不能超過 30%（縮短主課不夠就少排一堂）"""
+    for phase in ("build", "specific", "taper"):
+        r = _sched(phase, days=days, V=V, long_km=V * 0.4)
+        assert r["check"]["hard_share"] <= T.HARD_TIME_SHARE_CAP + 1e-9, (phase, days, V, r["check"])
+
+
+def test_taper_week_low_volume_not_double_target():
+    """減量期跑量很少：不能因為排了兩堂強度課就跑到目標的快兩倍"""
+    r = _sched("taper", days=(1, 3, 6), V=7, long_km=3.2)
+    assert r["check"]["total_km"] <= 7 * 1.5 + 4
+    assert any(w["kind"] in engine.QUALITY_KINDS for w in r["days"].values())   # 減量期還是留一堂
+
+
+def test_event_week_long_run_scales_with_volume():
+    """出差週跑量打 6 折，長跑也要跟著縮，不然一次長跑就佔掉大半週"""
+    prefs = {"days": [1, 3, 5, 6], "long_run_day": 6,
+             "events": [{"type": "travel", "name": "出差", "date": "2026-12-08", "end_date": "2026-12-10"}]}
+    a, g = ath(), goal()
+    diag = engine.diagnose(a, g)
+    snap = {"plan_start": MON.isoformat(), "diag": diag, "v_base": 30, "feasibility": engine.feasibility(diag, g, 17, None),
+            "level": "intermediate", "start_long_km": 14, "insertions": {}}
+    plan = engine.build_season(ath=a, goal=g, prefs={**prefs, "max_long_minutes": 150}, snap=snap, today=MON)
+    travel = next(w for w in plan["weeks"] if w["week_start"] == "2026-12-07")
+    assert travel["target_km"] < travel["curve_km"]
+    for w in plan["weeks"]:
+        if w["target_km"] >= 15:
+            assert w["long_km"] <= w["target_km"] * 0.55, w

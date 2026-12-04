@@ -117,6 +117,7 @@ LONG_STEP_KM = 2.0                 # 單次長跑每週最多 +2 km
 # ───────────── 第 5 層：每週質量課 ─────────────
 QUALITY_PER_PHASE = {"base": 0, "build": 1, "specific": 2, "taper": 2, "race": 1, "hold": 0, "recover": 0}
 HARD_TIME_SHARE_MAX = 0.20         # 高強度時間 ≤ 週總時間 20%
+HARD_TIME_SHARE_CAP = 0.30         # 強度課縮到最短還超過 30%（一週只跑 2–3 次時常見）→ 少排一堂強度課
 VOLUME_TOLERANCE = 0.05            # 週總量與目標誤差 ≤ 5%
 MAX_CONSECUTIVE_RUN_DAYS = 3
 MAX_CONSECUTIVE_RUN_DAYS_CONSISTENCY = 2

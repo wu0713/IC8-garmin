@@ -400,7 +400,9 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
     def why_q(k):
         return f"{ph_zh}第 {week['week_in_phase'] + 1} 週的強度課（{KIND_ZH[k]}從{INTRO.get(k, '進展期')}開始解鎖）"
 
-    for _ in range(4):
+    scale0 = scale
+    dropped_q = 0
+    for _ in range(30):
         fixed: dict[date, dict] = {}
         if L:
             if long_slot == "test":
@@ -412,8 +414,11 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
             fixed[d] = build_workout(k, zones=zones, week_km=V, goal=goal, scale=scale, why=why_q(k))
         # 跑量很少的週：強度課加長跑（含熱身緩和）就已經超過整週目標 → 先少排一堂強度課
         # （每週 6 km 的人排一堂間歇 + 長跑 + 輕鬆跑，實際會跑到 12 km）；減量週、比賽週不動
-        while (Q and phase not in ("taper", "race") and V
-               and sum(w["distance_km"] for w in fixed.values()) > V * (1 + T.VOLUME_TOLERANCE) + 1):
+        # 減量期最少留一堂強度課；比賽週的比賽本身就是強度，量太少時配速跑也可以拿掉
+        keep_q = 1 if phase == "taper" else 0
+        over = (lambda: sum(w["distance_km"] for w in fixed.values()) > V * (1 + T.VOLUME_TOLERANCE) + 1) if phase not in ("taper", "race") \
+            else (lambda: sum(w["distance_km"] for w in fixed.values()) > V * 1.4)
+        while len(Q) > keep_q and V and over():
             d = max(Q, key=lambda x: fixed[x]["distance_km"])
             del fixed[d]
             Q = {k: v for k, v in Q.items() if k != d}
@@ -462,9 +467,28 @@ def _distribute(week, ctx, S, L, long_slot, Q, mode, notes, cons_limit, tail):
         total_min = sum(w["minutes"] for w in out.values())
         hard_min = sum(w["hard_minutes"] for w in out.values())
         share = hard_min / total_min if total_min else 0
-        if share <= T.HARD_TIME_SHARE_MAX or scale <= 0.4 or not Q:
+        if share <= T.HARD_TIME_SHARE_MAX:
             break
-        scale *= 0.8
+        if not Q:
+            # 沒有強度課可以少排了，還是太硬（一週只跑 1–2 次、長跑又帶比賽配速）→ 長跑改成全程輕鬆
+            if long_slot == "long_m" and share > T.HARD_TIME_SHARE_CAP and phase != "race":
+                long_slot = "long"
+                notes.append("這週跑的次數少，長跑改成全程輕鬆，不加比賽配速段")
+                continue
+            break
+        if scale > 0.4:
+            scale *= 0.8
+            continue
+        # 主課已經縮到最短，強度時間還是超過 30%（一週只跑 2–3 次、跑量少）→ 少排一堂強度課，那天改輕鬆跑；比賽週不動
+        if share > T.HARD_TIME_SHARE_CAP and phase != "race":
+            d = max(Q, key=lambda x: out[x]["hard_minutes"])
+            Q = {k: v for k, v in Q.items() if k != d}
+            dropped_q += 1
+            scale = scale0
+            continue
+        break
+    if dropped_q:
+        notes.append(f"這週跑的次數少，強度時間太多容易累積疲勞，所以少排 {dropped_q} 堂強度課（改輕鬆跑）")
     if share > T.HARD_TIME_SHARE_MAX:
         notes.append(f"高強度時間佔 {round(share * 100)}%，超過 20%" + ("（測驗週，測驗本身就是全力）" if cp else "：強度課已縮到最短"))
     elif scale < (0.5 if phase == "taper" else 0.4 if phase == "race" else 1.0):
