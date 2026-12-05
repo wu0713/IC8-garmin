@@ -18,7 +18,7 @@ const tipHtml = (t) => `<div class="tip ${t.level}"><p class="muted">${LV[t.leve
 
 function seasonHead(w) {
   const pct = w.n_weeks ? Math.round(((w.week_idx ?? 0) + 1) / w.n_weeks * 100) : 0;
-  return `<button class="card" data-go="${w.imported ? "#/me/settings" : "#/season"}" style="display:block;width:100%;text-align:left;font:inherit;cursor:pointer" aria-label="看整季規劃">
+  return `<button class="card" data-go="${w.imported ? "#/me/settings/plan" : "#/season"}" style="display:block;width:100%;text-align:left;font:inherit;cursor:pointer" aria-label="看整季規劃">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span class="badge ${PHASE_CLS[w.phase] || ""}">${esc(w.phase_label || "—")}</span>
       <b>第 ${(w.week_idx ?? 0) + 1} / ${w.n_weeks} 週</b>
@@ -39,7 +39,9 @@ function decideNudge(t) {
 // 本週課表：最上面是「今天」大卡；下面的清單，過去變淡、今天反白、未來正常。整列點下去就能看內容或調整。
 const actText = (x) => `${fmt(x.km, 1)} km · ${x.minutes} 分${x.avg_hr ? ` · ${x.avg_hr} bpm` : ""}`;
 const isRunPlan = (p) => p && !["rest", "done", "strength"].includes(p.kind);
-const planText = (p) => `${p.time ? `${p.time}，` : ""}${p.distance_km ? `${fmt(p.distance_km, 1)} km、` : ""}約 ${p.minutes} 分${p.hr_cap ? `，心率 ≤ ${p.hr_cap}` : ""}`;
+// 比賽、活動沒有固定分鐘數（minutes 是 0）：不要寫「約 0 分」
+const planText = (p) => [p.time, p.distance_km ? `${fmt(p.distance_km, 1)} km` : "", p.minutes ? `約 ${p.minutes} 分` : ""].filter(Boolean).join("、")
+  .replace(/^(\d\d:\d\d)、/, "$1，") + (p.hr_cap ? `，心率 ≤ ${p.hr_cap}` : "");
 
 // 每一天點下去要做什麼：看報告／看內容／調整／肌力
 function dayAction(d, past) {
@@ -129,9 +131,15 @@ function busyBar(w) {
 // 拖曳換天：按住右邊的把手，拖到另一天放開就交換（手機和滑鼠都可以）
 function bindDragSwap(onDone) {
   document.querySelectorAll(".wk [data-grip]").forEach((g) => {
+    // iPhone：長按會開始選字、跳出放大鏡和選單；pointerdown 擋不住，要在 touchstart 擋
+    g.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    g.addEventListener("contextmenu", (e) => e.preventDefault());
     g.addEventListener("pointerdown", (e) => {
       e.preventDefault(); e.stopPropagation();
       const from = g.closest("li"), ul = from.parentElement;
+      document.body.classList.add("dragging");
+      try { getSelection()?.removeAllRanges(); } catch {}
+      g.blur();
       const r0 = from.getBoundingClientRect();
       const ghost = from.cloneNode(true);
       ghost.className = `${from.className} drag-ghost`;
@@ -166,6 +174,7 @@ function bindDragSwap(onDone) {
         cancelAnimationFrame(scroller);
         document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
         ghost.remove(); from.classList.remove("drag-from"); target?.classList.remove("drag-over");
+        document.body.classList.remove("dragging");
         if (!target) return;
         const a = from.dataset.date, b = target.dataset.date;
         try {
@@ -208,18 +217,23 @@ function monthHtml(m) {
       <span class="lg-ox">${sportIco("bike")}其他運動</span></div>
     ${(m.notices || []).map((n) => `<div class="tip warn" style="margin-top:10px"><p>${esc(n)}</p></div>`).join("")}
     <p class="muted" style="margin-top:8px">點任一天可以看內容或自己改課。${anyProj ? "虛線框是預估：真的到那一週，會再依當時的身體狀態微調；你手動改過的會保留。" : ""}</p>
-    <div class="btn-row"><button class="btn small tonal" data-go="#/me/settings">${m.mode === "manual" ? "修改我的每週課表" : m.mode === "imported" ? "匯入的課表" : "排課方式與比賽"}</button>
+    <div class="btn-row"><button class="btn small tonal" data-go="#/me/settings/${m.mode === "auto" ? "goal" : "plan"}">${m.mode === "manual" ? "修改我的每週課表" : m.mode === "imported" ? "匯入的課表" : "排課方式與比賽"}</button>
       <button class="btn small outline" data-go="#/season">整季規劃</button></div>`;
 }
 
+// 課表頁兩個分頁：本週（課表、建議）｜分析（能力概況、長期趨勢）；分析的資料切過去才抓
 async function viewAnalysis() {
+  const tab = S.anaTab || "week";
   const view = S.planView || "week";
   S.pym ||= localISO().slice(0, 7);
-  const [w, a, prof, m] = await Promise.all([api("/api/week"), api("/api/analysis"), api("/api/profile"),
-    view === "month" ? api(`/api/month?ym=${S.pym}`) : null]);
-  const r = w.readiness, ck = w.checkin;
+  const tabs = `<div class="seg ana-tabs" role="tablist" aria-label="課表頁">
+    <button role="tab" data-tab2="week" aria-pressed="${tab === "week"}" aria-selected="${tab === "week"}">本週課表</button>
+    <button role="tab" data-tab2="insight" aria-pressed="${tab === "insight"}" aria-selected="${tab === "insight"}">分析</button></div>`;
+  if (tab === "insight") return viewInsight(tabs);
+  const [w, m] = await Promise.all([api("/api/week"), view === "month" ? api(`/api/month?ym=${S.pym}`) : null]);
   $app.innerHTML = `
-    ${appbar("課表與分析")}
+    ${appbar("課表")}
+    ${tabs}
     ${seasonHead(w)}
     <section class="card" aria-labelledby="wh" style="margin-top:14px">
       <div class="section-head" style="margin:0 0 8px"><h2 id="wh">課表</h2>
@@ -231,22 +245,24 @@ async function viewAnalysis() {
     <section class="section" aria-labelledby="th">
       <h2 id="th" style="margin-bottom:10px">本週建議</h2>
       ${w.tips.map(tipHtml).join("")}
-      ${w.notes.length ? `<p class="muted" style="margin-top:10px">${w.notes.map(esc).join("；")}</p>` : ""}
-    </section>
+      ${w.notes.length ? `<details class="help" style="margin-top:10px"><summary>${ico("info")}這週為什麼這樣排</summary>
+        <ul>${w.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>` : ""}
+    </section>`;
+  bindCommon();
+  bindAnaTabs();
+  bindWeek(w, m);
+}
 
-    <section class="card" style="margin-top:16px" aria-labelledby="fh">
-      <h2 id="fh">今天身體感覺如何？</h2>
-      <p class="muted">恢復分數 ${r.score}。填了之後會告訴你今天的課要不要調整、痛的地方怎麼處理；要不要改由你決定。</p>
-      <div class="feel">${[["1", "很糟"], ["2", "累"], ["3", "普通"], ["4", "不錯"], ["5", "超好"]].map(([v, t]) =>
-        `<button data-feel="${v}" aria-pressed="${ck?.feeling == v}"><b>${v}</b>${t}</button>`).join("")}</div>
-      <h3 style="margin-top:14px">有沒有哪裡痛？</h3>
-      <p class="muted">同一個地方連續痛 3 天，課表會自動暫停（停損規則）。</p>
-      <div class="pain">${[["none", "都不痛"], ...Object.entries(S.meta.pain_sites)].map(([k, t]) =>
-        `<button data-pain="${k}" aria-pressed="${(ck?.pain || (ck ? "none" : "")) === k}">${t}</button>`).join("")}</div>
-      <button class="btn outline block" id="skip">今天沒辦法跑（跳過，不補）</button>
-    </section>
+function bindAnaTabs() {
+  document.querySelectorAll("[data-tab2]").forEach((b) => (b.onclick = () => { S.anaTab = b.dataset.tab2; viewAnalysis(); }));
+}
 
-    <section class="card" style="margin-top:16px" aria-labelledby="ph">
+async function viewInsight(tabs) {
+  const [a, prof] = await Promise.all([api("/api/analysis"), api("/api/profile")]);
+  $app.innerHTML = `
+    ${appbar("課表")}
+    ${tabs}
+    <section class="card" style="margin-top:14px" aria-labelledby="ph">
       <h2 id="ph">我的能力概況</h2><p class="muted">依近 4 週的資料，分數越低越需要補足。</p>
       <ul class="list" style="margin-top:8px">${prof.dims.map((d) => `<li style="padding:6px 0">
         <div style="display:flex;justify-content:space-between;font-size:.9375rem"><b style="font-weight:500">${d.label}</b><span class="muted">${esc(d.value)}</span></div>
@@ -268,6 +284,10 @@ async function viewAnalysis() {
         ${lineChart(a.ef_trend.map((p) => ({ label: p.date.slice(5).replace("-", "/"), value: Math.round(p.ef * 1000) / 10 })), { color: "var(--c-hrv)", trend: true, h: 160 })}</div>` : ""}
     </section>`;
   bindCommon();
+  bindAnaTabs();
+}
+
+function bindWeek(w, m) {
   const refresh = () => viewAnalysis();
   document.querySelectorAll("[data-pv]").forEach((b) => (b.onclick = () => { S.planView = b.dataset.pv; refresh(); }));
   const openAdjust = (date) => {
@@ -282,7 +302,7 @@ async function viewAnalysis() {
       ${p.why ? `<p class="why-line">為什麼排這堂：${esc(p.why)}</p>` : ""}
       <ul class="steps-list">${stepsHtml(p.steps)}</ul>
       <p style="margin-top:8px">${learnLink(p.kind === "long_m" ? "long" : p.kind === "test" ? "race_pace" : p.kind, `${p.title}是什麼？怎麼跑？`)}</p>
-      <p class="muted" style="margin-top:8px">右邊是配速（每公里）和心率上限。心率上限是硬規則：到上限前 2 下就放慢。開啟「把課表推到 Garmin 手錶」後，輕鬆跑會用心率當目標、強度課用配速。</p>
+      ${help("右邊是配速（每公里）和心率上限。心率上限是硬規則：到上限前 2 下就放慢。開啟「把課表推到 Garmin 手錶」後，輕鬆跑會用心率當目標、強度課用配速。", "怎麼看配速和心率上限")}
       <div class="btn-row"><button class="btn tonal" id="d-adj">調整這堂課</button><button class="btn outline" id="d-x">關閉</button></div>`, (box, close) => {
       box.querySelector("#d-x").onclick = close;
       box.querySelector("#d-adj").onclick = () => { close(); adjustSheet(day, w.days.filter((x) => x.editable && x.date !== day.date && x.status !== "done"), refresh); };
@@ -316,7 +336,7 @@ async function viewAnalysis() {
       if (d.activity_id) return go(`#/workout/${encodeURIComponent(d.activity_id)}`);
       if (d.race) return sheet(`<h2>${esc(d.race.name)}</h2><p class="muted" style="margin-top:4px">${d.date.replaceAll("-", "/")}</p>
         <p style="margin-top:10px">${esc(d.race.summary)}</p>
-        <div class="btn-row"><button class="btn tonal" data-go="#/me/settings">修改行程</button></div>`, (box, close) => { bindCommon(box); box.querySelectorAll("[data-go]").forEach((x) => x.addEventListener("click", close)); });
+        <div class="btn-row"><button class="btn tonal" data-go="#/me/settings/goal">修改行程</button></div>`, (box, close) => { bindCommon(box); box.querySelectorAll("[data-go]").forEach((x) => x.addEventListener("click", close)); });
       if (d.activity_id && d.plan == null) return go(`#/workout/${encodeURIComponent(d.activity_id)}`);
       if (!d.editable) return sheet(`<h2>${d.weekday} ${+d.date.slice(5, 7)}/${+d.date.slice(8)}</h2><p class="muted" style="margin-top:6px">${d.past ? (d.plan ? `當天排的是「${esc(d.plan.title)}」，沒有跑步紀錄。` : "這天沒有排課，也沒有跑步紀錄。") : "太遠的日子還不能調整，最多可以排到 60 天後。"}</p>`);
       adjustSheet(d, d.swappable ? m.days.filter((x) => x.swappable && x.date !== d.date && !x.actual_km) : [], refresh);
@@ -327,20 +347,55 @@ async function viewAnalysis() {
     await api("/api/override", { method: "PUT", body: { date: b.dataset.quick, kind: b.dataset.kind } });
     toast("課表已更新", { undo: () => undoOverride(day), after: refresh }); refresh();
   })));
-  document.querySelectorAll("[data-feel]").forEach((b) => (b.onclick = () => act(b, async () => {
-    const res = await api("/api/checkin", { method: "POST", body: { feeling: +b.dataset.feel } });
-    if (!checkinSheet(res.advice, refresh)) { toast(res.plan.notes.find((n) => n.includes("恢復分數")) || "收到"); refresh(); }
-  })));
-  document.querySelectorAll("[data-pain]").forEach((b) => (b.onclick = () => act(b, async () => {
-    const res = await api("/api/checkin", { method: "POST", body: { pain: b.dataset.pain } });
-    if (res.plan.stoploss?.some((x) => x.rule === "pain")) toast("已暫停課表，先休息、建議就醫");
-    if (!checkinSheet(res.advice, refresh)) { toast(b.dataset.pain === "none" ? "收到" : "記下了"); refresh(); }
-  })));
   document.querySelectorAll("[data-resume]").forEach((b) => (b.onclick = () => act(b, async () => {
     await api("/api/plan/resume", { method: "POST" }); toast("已恢復課表"); refresh();
   })));
+}
+
+// ── 今天身體狀況（摘要頁）：還沒回報就問感覺，選完再問哪裡痛；回報過縮成一行，可以「修改」──
+const FEEL = { 1: "很糟", 2: "累", 3: "普通", 4: "不錯", 5: "超好" };
+function checkinHtml(ck, open = false) {
+  const answered = ck && ck.feeling != null;
+  if (answered && !open) {
+    const pain = ck.pain && ck.pain !== "none" ? `${S.meta.pain_sites[ck.pain] || ck.pain}痛` : ck.pain === "none" ? "都不痛" : "";
+    return `<section class="card ck-done" id="ck"><span>${ico("check")}<b>今天的身體狀況</b>
+      <small>${FEEL[ck.feeling]}${pain ? `・${esc(pain)}` : ""}${ck.skip ? "・今天休息" : ""}</small></span>
+      <button class="btn small outline" id="ck-edit">修改</button></section>`;
+  }
+  return `<section class="card ck-card" id="ck" aria-labelledby="fh">
+    <h2 id="fh">今天身體感覺如何？</h2>
+    <div class="feel">${Object.entries(FEEL).map(([v, t]) => `<button data-feel="${v}" aria-pressed="${ck?.feeling == v}"><b>${v}</b>${t}</button>`).join("")}</div>
+    <div class="ck-more" ${answered ? "" : "hidden"}>
+      <h3>有沒有哪裡痛？</h3>
+      <div class="pain">${[["none", "都不痛"], ...Object.entries(S.meta.pain_sites)].map(([k, t]) =>
+        `<button data-pain="${k}" aria-pressed="${(ck?.pain || "") === k}">${t}</button>`).join("")}</div>
+      <p class="muted" style="margin-top:6px">同一個地方連續痛 3 天，課表會自動暫停。</p>
+      <button class="btn outline block" id="skip">今天沒辦法跑（跳過，不補）</button>
+    </div>
+  </section>`;
+}
+
+function bindCheckin(ck, refresh) {
+  const box = document.getElementById("ck");
+  if (!box) return;
+  const redraw = (open) => { box.outerHTML = checkinHtml(ck, open); bindCheckin(ck, refresh); };
+  const edit = document.getElementById("ck-edit");
+  if (edit) edit.onclick = () => redraw(true);
+  box.querySelectorAll("[data-feel]").forEach((b) => (b.onclick = () => act(b, async () => {
+    const res = await api("/api/checkin", { method: "POST", body: { feeling: +b.dataset.feel } });
+    ck = { ...(ck || {}), feeling: +b.dataset.feel };
+    if (checkinSheet(res.advice, refresh)) return;
+    toast(res.plan.notes.find((n) => n.includes("恢復分數")) || "收到，還有哪裡痛嗎？");
+    redraw(true);
+  })));
+  box.querySelectorAll("[data-pain]").forEach((b) => (b.onclick = () => act(b, async () => {
+    const res = await api("/api/checkin", { method: "POST", body: { pain: b.dataset.pain } });
+    ck = { ...(ck || {}), pain: b.dataset.pain };
+    if (res.plan.stoploss?.some((x) => x.rule === "pain")) toast("已暫停課表，先休息、建議就醫");
+    if (!checkinSheet(res.advice, refresh)) { toast(b.dataset.pain === "none" ? "收到，今天好好跑" : "記下了"); refresh(); }
+  })));
   const skip = document.getElementById("skip");
-  skip.onclick = () => act(skip, async () => {
+  if (skip) skip.onclick = () => act(skip, async () => {
     await api("/api/checkin", { method: "POST", body: { skip: true } });
     toast("今天改成休息；這堂不會補回來", { undo: () => api("/api/checkin", { method: "POST", body: { skip: false } }), after: refresh });
     refresh();

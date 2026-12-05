@@ -125,6 +125,28 @@ def _base_url(request: Request) -> str:
     return PUBLIC_BASE_URL or str(request.base_url).rstrip("/")
 
 
+ONBOARD_DAYS = 30   # 註冊 30 天內才顯示新手引導，老朋友不會突然冒出來
+
+
+def onboarding(user) -> dict | None:
+    """新手三步驟：連結手錶、選夥伴、設定目標和跑步日。全部完成、按了先不用、或註冊太久就不顯示。"""
+    prefs = db.get_prefs(user["id"])
+    try:
+        created = datetime.fromisoformat(user["created_at"]).date()
+    except (TypeError, ValueError):
+        created = None
+    if prefs.get("onboard_hide") or (created and (today_local() - created).days > ONBOARD_DAYS):
+        return None
+    steps = {
+        "watch": user["provider"] in ("garmin", "apple"),
+        "partner": bool(db.q1("SELECT 1 x FROM character WHERE user_id=?", (user["id"],))),
+        "goal": bool(prefs.get("goal_set")),
+    }
+    if all(steps.values()):
+        return None
+    return {**steps, "done": sum(steps.values()), "demo": user["provider"] == "demo"}
+
+
 @app.get("/api/me")
 def me(request: Request, user=Depends(auth.current_user)):
     base = _base_url(request)
@@ -137,6 +159,8 @@ def me(request: Request, user=Depends(auth.current_user)):
         "mfa_pending": bool(user["mfa_state"]),
         "last_sync": user["last_sync"],
         "last_sync_error": user["last_sync_error"],
+        "sync": sync.sync_status(dict(user)),
+        "onboarding": onboarding(user),
         "calendar_url": https_url,
         "calendar_webcal": re.sub(r"^https?://", "webcal://", https_url),
     }
@@ -166,7 +190,7 @@ def _linked(uid: int, email: str, tokens: str):
         if (c.execute("SELECT provider FROM users WHERE id=?", (uid,)).fetchone() or ["none"])[0] != "garmin":
             _wipe(c, uid)   # 從範例資料換成真的 Garmin：先清掉範例資料
         c.execute("UPDATE users SET provider='garmin', garmin_email=?, garmin_tokens=?, mfa_state=NULL, "
-                  "last_sync_error=NULL WHERE id=?", (email, auth.encrypt(tokens), uid))
+                  "last_sync_error=NULL, last_sync_error_kind=NULL WHERE id=?", (email, auth.encrypt(tokens), uid))
 
 
 @app.post("/api/garmin/login")
@@ -398,6 +422,8 @@ def put_prefs(body: dict, user=Depends(auth.current_user)):
             else:
                 prefs[k] = v
     # 基本檢查
+    if "goal" in body or "days" in body:
+        prefs["goal_set"] = True
     prefs["days"] = sorted({int(d) for d in prefs.get("days", []) if 0 <= int(d) <= 6})
     if not prefs["days"]:
         raise HTTPException(400, "至少要選一天可以跑步")
@@ -587,6 +613,13 @@ def get_game(user=Depends(auth.current_user)):
 class CharacterIn(BaseModel):
     species: str
     nickname: str | None = Field(default=None, max_length=12)
+
+
+@app.get("/api/diary")
+def get_diary(user=Depends(auth.current_user)):
+    """夥伴週記：最近 4 個完整週的回顧資料（台詞在前端組）"""
+    from . import diary
+    return diary.weeks(user["id"])
 
 
 @app.put("/api/character")

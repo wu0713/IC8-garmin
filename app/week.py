@@ -182,7 +182,7 @@ def build_workout(kind: str, *, km: float = 0, zones: dict, week_km: float = 30,
 
 
 def build_to_km(kind: str, km: float, *, zones: dict, goal: dict | None = None, why: str = "", **kw) -> dict:
-    """手動指定公里數的課（自己排課、手動調整）：質量課依指定的總距離縮放主課。"""
+    """手動指定公里數的課（自己排課、手動調整）：強度課依指定的總距離縮放主課。"""
     if kind in ("easy", "recovery", "long", "long_m", "progression", "rest"):
         return build_workout(kind, km=km, zones=zones, goal=goal, why=why, **kw)
     w = build_workout(kind, zones=zones, week_km=km * 5, goal=goal, why=why)
@@ -229,7 +229,7 @@ def _violations(assign: dict[date, str], phase: str, cons_limit: int) -> list[st
     q = sorted(d for d, k in assign.items() if k in QUALITY_KINDS)
     for a, b in zip(q, q[1:]):
         if (b - a).days < 2:
-            bad.append("兩堂質量課間隔不到 48 小時")
+            bad.append("兩堂強度課間隔不到 48 小時")
     longs = sorted(d for d, k in assign.items() if k in LONGISH)
     for a, b in zip(longs, longs[1:]):
         if (b - a).days < 3:
@@ -238,7 +238,7 @@ def _violations(assign: dict[date, str], phase: str, cons_limit: int) -> list[st
         for off in (-1, 1):
             k = assign.get(L + timedelta(days=off))
             if k in QUALITY_KINDS:
-                bad.append("長跑前一天或後一天排了質量課")
+                bad.append("長跑前一天或後一天排了強度課")
         if phase in ("specific", "taper"):
             for d, k in assign.items():
                 if k in I_KINDS and 0 < abs((d - L).days) < 3:
@@ -356,7 +356,7 @@ def schedule_week(week: dict, ctx: dict) -> dict:
         return {"days": {}, "notes": ["這週沒有可以跑的日子"], "check": {"ok": True}}
     _, S, L, Q = best
     if len(Q) < target_q:
-        notes.append(f"可跑的日子排不下 {target_q} 堂質量課又同時滿足間隔規則，本週少排 {target_q - len(Q)} 堂")
+        notes.append(f"可以跑的日子太擠，強度課之間要隔一天，所以這週少排 {target_q - len(Q)} 堂強度課")
     if long_slot and not L:
         notes.append("可跑的日子沒有適合放長跑的一天")
     if len(S) < len(cands):

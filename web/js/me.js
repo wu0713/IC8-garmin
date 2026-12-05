@@ -57,7 +57,8 @@ async function viewMe() {
           <img src="${st.file}" alt="${i > g.stage ? "尚未解鎖" : esc(st.name)}">Lv ${g.rules.stage_levels[i]}</div>`).join("")}</div>
         <div class="btn-row"><button class="btn tonal" data-go="#/me/partner">${ico("trophy")}紀錄與經驗值</button><button class="btn tonal" data-go="#/me/badges">${ico("shield")}稱號與成就</button></div>
       </div></section>
-      ${questCard(g)}`;
+      ${questCard(g)}
+      <span id="diary" hidden></span>`;
   }
   $app.innerHTML = `
     ${appbar("夥伴與設定")}
@@ -67,11 +68,7 @@ async function viewMe() {
         <div class="seg" role="group" aria-label="排序" style="min-width:200px">
           ${[["week_km", "本週"], ["month_km", "本月"], ["xp", "等級"]].map(([k, t]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${t}</button>`).join("")}</div></div>
       <div class="card board" style="padding:4px 10px">
-        ${lb.map((p, i) => `<div class="row ${p.me ? "me" : ""}" style="cursor:default">
-          <span class="rank num">${i + 1}</span>
-          <span>${p.character ? charThumb(p.character.species, p.stage) : `<span class="ri">${ico("paw")}</span>`}</span>
-          <span><b>${esc(p.name)}</b>${p.title ? `<em class="lb-title ${p.title_hidden ? "rb" : ""}">《${esc(p.title)}》</em>` : ""}<small>${p.character ? `${esc(p.character.nickname)}，Lv ${p.level}` : "還沒選夥伴"}</small></span>
-          <span class="rv"><b class="num">${sort === "xp" ? `Lv ${p.level}` : fmt(p[sort], 1)}</b>${sort === "xp" ? "" : " km"}</span></div>`).join("") || `<p class="muted" style="padding:12px">還沒有人上榜。</p>`}
+        ${boardRows(lb, sort)}
       </div>
       ${lb.length < 2 ? `<p class="muted" style="margin-top:6px">把網址和邀請碼傳給朋友，他們註冊後就會出現在這裡。</p>` : ""}
     </section>
@@ -92,6 +89,8 @@ async function viewMe() {
     </div></section>`;
   bindCommon();
   document.querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { S.lbSort = b.dataset.sort; viewMe(); }));
+  const more = document.getElementById("lb-more");
+  if (more) more.onclick = () => { document.querySelector(".board").innerHTML = boardRows(lb, sort, true); };
   document.getElementById("big").onchange = (e) => {
     const on = e.target.checked;
     document.documentElement.classList.toggle("big", on);
@@ -99,7 +98,7 @@ async function viewMe() {
   };
   document.getElementById("logout").onclick = async () => {
     await api("/api/logout", { method: "POST" }).catch(() => {});
-    S.token = null; localStorage.removeItem("ic8_token"); go("#/login");
+    S.token = null; localStorage.removeItem("ic8_token"); offClear(); go("#/login");
   };
   const pet = document.getElementById("pet-btn");
   // 點夥伴：跳一下；有專屬特效的種族，環繞的小東西會散開再飛回來，加一圈光波
@@ -123,6 +122,7 @@ async function viewMe() {
     if (st && g.trait) { st.classList.remove("tr-hit"); void st.offsetWidth; st.classList.add("tr-hit"); clearTimeout(st._t); st._t = setTimeout(() => st.classList.remove("tr-hit"), 1800); }
   };
   if (g.character) celebrate(g);
+  if (g.character) api("/api/diary").then(drawDiary).catch(() => {});
   // 新解鎖的稱號：背景查一次，有新的就跳提示（第一次打開只記錄，不提示）
   if (g.character) api("/api/badges").then((r) => {
     const key = `ic8_badges_${S.me.username}`, now = r.badges.filter((b) => b.unlocked).map((b) => b.id);
@@ -131,6 +131,83 @@ async function viewMe() {
     const fresh = seen ? r.badges.filter((b) => b.unlocked && !seen.includes(b.id)) : [];
     if (fresh.length) toast(`解鎖新稱號「${fresh.map((b) => b.name).join("」「")}」！到成就牆掛上它吧`);
   }).catch(() => {});
+}
+
+// ── 夥伴週記：夥伴用自己的口吻回顧上一週；箭頭往回翻最近 4 週 ──
+function diaryText(d, w, rng) {
+  const say = (pool, data = {}) => voiceLine(d.species, d.stage, pool, data, rng) || "";
+  const facts = [];
+  if (w.runs) facts.push(`跑了 ${w.runs} 次，一共 ${fmt(w.km, 1)} 公里${w.long_km >= 8 && w.runs > 1 ? `，最長一趟 ${fmt(w.long_km, 1)} 公里` : ""}。`);
+  if (w.cross.length) facts.push(`${w.runs ? "還" : ""}做了${w.cross.map((c) => `${c.name} ${c.count} 次`).join("、")}。`);
+  if (w.quests_all) facts.push("每週任務全部完成！");
+  if (w.badges.length) facts.push(`拿到新稱號${w.badges.map((b) => `「${b}」`).join("")}。`);
+  if (w.level_to > w.level_from) facts.push(`從 Lv ${w.level_from} 升到 Lv ${w.level_to}${w.stage_up ? "，還進化了！" : "。"}`);
+  return { open: say("diary_open"), facts, close: say(`diary_${w.grade}`) };
+}
+
+// 夥伴頁上只佔一行：上週評語＋次數公里；點開才看完整週記（抽屜裡可以往回翻 4 週）
+const GRADE = { great: "很棒的一週", ok: "普通的一週", rest: "休息的一週" };
+function drawDiary(d) {
+  const box = document.getElementById("diary");
+  if (!box || !d.weeks?.length || !S.voices?.[d.species]) return;
+  const key = `ic8_diary_${S.me.username}`;
+  const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+  const w0 = d.weeks[0];
+  let seen = ""; try { seen = localStorage.getItem(key) || ""; } catch {}
+  const fresh = seen < w0.start;
+  const stat = w0.runs ? `跑 ${w0.runs} 次・${fmt(w0.km, 1)} km` : w0.cross.length ? `${w0.cross[0].name} ${w0.cross[0].count} 次` : "沒有運動";
+  box.outerHTML = `<button class="card dy-row ${w0.grade}" id="diary" type="button" aria-label="夥伴週記：${md(w0.start)} 到 ${md(w0.end)}，${GRADE[w0.grade]}">
+    <span class="dy-ico">${ico("book")}</span>
+    <span class="dy-main"><b>夥伴週記${fresh ? '<span class="new-dot">新</span>' : ""}</b><small>${md(w0.start)}–${md(w0.end)}・${GRADE[w0.grade]}</small></span>
+    <span class="dy-stat">${stat}</span>${ico("chevron")}</button>`;
+  // 新的一週還沒看過：夥伴的泡泡提醒一次
+  if (fresh) {
+    const bub = document.querySelector(".hero .mood-bubble");
+    const line = voiceLine(d.species, d.stage, "diary_open", {}, seededRng(Number(w0.start.replaceAll("-", ""))));
+    if (bub && line) { bub.lastChild.textContent = `${line}（點下面的週記看看）`; bub._keep = bub.lastChild.textContent; }
+  }
+  document.getElementById("diary").onclick = () => {
+    try { localStorage.setItem(key, w0.start); } catch {}
+    document.querySelector("#diary .new-dot")?.remove();
+    let i = 0;
+    sheet(`<div id="dy-sheet"></div>`, (panel) => {
+      const draw = () => {
+        const w = d.weeks[i];
+        const t = diaryText(d, w, seededRng(Number(w.start.replaceAll("-", "")) + d.species.length));
+        panel.querySelector("#dy-sheet").innerHTML = `
+          <div class="section-head" style="margin:0"><h2>${ico("book")}夥伴週記</h2>
+            <span class="dy-nav"><button type="button" data-d="1" aria-label="上一週" ${i >= d.weeks.length - 1 ? "disabled" : ""}>‹</button>
+              <span class="muted">${md(w.start)}–${md(w.end)}</span>
+              <button type="button" data-d="-1" aria-label="下一週" ${i === 0 ? "disabled" : ""}>›</button></span></div>
+          <div class="dy-page ${w.grade}">
+            <span class="dy-pet">${charThumb(d.species, d.stage)}</span>
+            <div class="dy-text">
+              ${t.open ? `<p class="dy-open">${esc(t.open)}</p>` : ""}
+              ${t.facts.length ? `<p>${t.facts.map(esc).join("")}</p>` : `<p class="muted">這週沒有運動紀錄。</p>`}
+              ${t.close ? `<p class="dy-close">${esc(t.close)}</p>` : ""}
+            </div>
+          </div>`;
+        panel.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { i += Number(b.dataset.d); draw(); }));
+      };
+      draw();
+    });
+  };
+}
+
+// 跑友排行：只列前 3 名；自己不在前 3 名就接在後面；「看全部」展開
+const LB_TOP = 3;
+function boardRows(lb, sort, all = false) {
+  if (!lb.length) return `<p class="muted" style="padding:12px">還沒有人上榜。</p>`;
+  const row = (p, i) => `<div class="row ${p.me ? "me" : ""}" style="cursor:default">
+    <span class="rank num">${i + 1}</span>
+    <span>${p.character ? charThumb(p.character.species, p.stage) : `<span class="ri">${ico("paw")}</span>`}</span>
+    <span><b title="${esc(p.name)}">${esc(p.name)}${p.title ? `<em class="lb-title ${p.title_hidden ? "rb" : ""}">《${esc(p.title)}》</em>` : ""}</b><small>${p.character ? `${esc(p.character.nickname)}，Lv ${p.level}` : "還沒選夥伴"}</small></span>
+    <span class="rv"><b class="num">${sort === "xp" ? `Lv ${p.level}` : fmt(p[sort], 1)}</b>${sort === "xp" ? "" : " km"}</span></div>`;
+  if (all || lb.length <= LB_TOP + 1) return lb.map(row).join("");
+  const me = lb.findIndex((p) => p.me);
+  let html = lb.slice(0, LB_TOP).map(row).join("");
+  if (me >= LB_TOP) html += (me > LB_TOP ? `<div class="gap" aria-hidden="true">⋯</div>` : "") + row(lb[me], me);
+  return html + `<button type="button" class="more" id="lb-more">看全部 ${lb.length} 人</button>`;
 }
 
 // 稱號與成就牆
@@ -353,7 +430,19 @@ function previewPet(id, stage) {
 }
 
 // ───────────────────── 目標與課表偏好 ─────────────────────
-async function viewSettings() {
+// 目標與課表偏好：先看一張目錄，點進去每頁只放一組設定；改了就自動儲存（不用捲到最下面按儲存）
+const SET_PAGES = [
+  ["goal", "flag", "目標與比賽", "想跑的比賽、目標時間、其他行程"],
+  ["when", "cal", "什麼時候跑", "可以跑的日子、時間、長跑放哪天"],
+  ["plan", "run", "課表內容", "想做的課、程度、排課方式"],
+  ["me", "heart", "我的狀況與數據", "最近跑量、最大心率、每日目標"],
+  ["other", "gear", "其他", "推到手錶、排行榜、行事曆提醒"],
+];
+
+async function viewSettings(sec) {
+  if (!sec) return viewSettingsIndex();
+  const page = SET_PAGES.find(([k]) => k === sec);
+  if (!page) return go("#/me/settings");
   const p = await api("/api/prefs");
   const m = S.meta, g = p.goal, sr = p.self_report || {};
   const chk = (n, v, on, t) => `<label><input type="checkbox" name="${n}" value="${v}" ${on ? "checked" : ""}><span>${t}</span></label>`;
@@ -361,9 +450,9 @@ async function viewSettings() {
   const ET = m.event_types;
   const multiDay = ["travel", "illness", "endurance", "trail"];
   $app.innerHTML = `
-    ${appbar("目標與課表偏好", { back: true })}
-    <form class="form settings" id="pf">
-      <section class="card"><h2>我的目標</h2><p class="card-sub">課表會依這裡的方向安排。</p>
+    ${appbar(page[2], { back: true, actions: `<span class="save-state" id="savest" aria-live="polite"></span>` })}
+    <form class="form settings" id="pf" data-page="${sec}">
+      <section class="card" data-sec="goal"><h2>我的目標</h2><p class="card-sub">課表會依這裡的方向安排。</p>
         <label><span>用一句話描述</span><input type="text" name="goal_name" value="${esc(g.name)}" placeholder="明年三月半馬破 1:45"></label>
         <fieldset><legend>現在比較想要</legend><div class="chips g2">${Object.entries(m.goal_types).map(([k, v]) => rad("goal_type", k, g.type === k, v)).join("")}</div></fieldset>
         <div id="race" ${g.type === "race" ? "" : "hidden"}>
@@ -371,11 +460,12 @@ async function viewSettings() {
             <label><span>距離（公里）</span><input type="number" step="0.0001" min="1" name="event_distance_km" value="${esc(g.event_distance_km || "")}"></label></div>
           <div class="chips" style="margin-top:6px">${[[5, "5K"], [10, "10K"], [21.0975, "半馬"], [42.195, "全馬"]].map(([k, t]) => `<button type="button" class="btn small outline" data-dist="${k}">${t}</button>`).join("")}</div>
           <label><span>目標時間（建議填）</span><input type="text" name="target_time" value="${esc(g.target_time || "")}" placeholder="1:45:00"></label>
-          <p class="card-sub" style="margin-top:8px">可行性檢查和配速都靠目標時間。儲存後會先做可行性檢查：時間不夠時不會硬排課，會請你選擇改目標、延後賽期，或接受較高風險。</p>
+          ${help("配速和「來不來得及」都靠目標時間來算。時間不夠時不會硬排課，會請你選擇改目標、延後比賽，或接受比較高的受傷風險。", "為什麼要填目標時間")}
         </div></section>
 
-      <section class="card" id="intro"><h2>我最近的跑步狀況</h2>
-        <p class="card-sub">剛買手錶、App 裡的紀錄不到 4 週時，課表會用這裡填的當起點；紀錄滿 4 週後就改用實際資料。舊紀錄也可以到「我的 → 匯入舊紀錄」上傳。</p>
+      <section class="card" id="intro" data-sec="me"><h2>我最近的跑步狀況</h2>
+        <p class="card-sub">紀錄還不到 4 週時，課表用這裡填的當起點。</p>
+        ${help("紀錄滿 4 週後就改用實際資料。舊紀錄也可以到「夥伴 → 匯入舊紀錄」上傳，就不用填這裡。")}
         <div class="two" style="margin-top:8px">
           <label><span>近一個月每週平均（km）</span><input type="number" min="0" max="250" step="1" name="sr_weekly_km" value="${esc(sr.weekly_km ?? "")}" placeholder="20"></label>
           <label><span>近一個月最長一次（km）</span><input type="number" min="0" max="100" step="0.5" name="sr_longest_km" value="${esc(sr.longest_km ?? "")}" placeholder="10"></label></div>
@@ -389,11 +479,12 @@ async function viewSettings() {
           <label><span>成績</span><input type="text" name="sr_race_time" value="${esc(sr.race_time || "")}" placeholder="25:30 或 1:52:00"></label></div>
       </section>
 
-      <section class="card"><h2>我的程度</h2>
+      <section class="card" data-sec="plan"><h2>我的程度</h2>
         <div class="chips g2" style="margin-top:12px">${Object.entries(m.levels || {}).map(([k, v]) => rad("level", k, (p.level || "auto") === k, v)).join("")}</div>
-        <p class="card-sub" style="margin-top:8px">決定課表一開始要不要就有強度課。「自動判斷」看你近 8 週的跑量、成績和有沒有練過強度；新手會先打有氧底子，有經驗的人從第一週就節奏、坡道、間歇混合練。</p></section>
+        <p class="card-sub" style="margin-top:8px">決定課表一開始要不要就有強度課。</p>
+        ${help("「自動判斷」看你近 8 週的跑量、成績和有沒有練過強度；新手會先打有氧底子，有經驗的人從第一週就節奏、坡道、間歇混合練。")}</section>
 
-      <section class="card"><h2>排課方式</h2>
+      <section class="card" data-sec="plan"><h2>排課方式</h2>
         <div class="chips ${p.imported ? "g3" : "g2"}" style="margin-top:12px">${rad("plan_mode", "auto", !["manual", "imported"].includes(p.plan_mode), "自動排課")}${rad("plan_mode", "manual", p.plan_mode === "manual", "每週固定課表")}${p.imported ? rad("plan_mode", "imported", p.plan_mode === "imported", "照匯入的課表") : ""}</div>
         <p class="card-sub" id="mode-hint" style="margin-top:8px"></p>
         <div id="tpl" ${p.plan_mode === "manual" ? "" : "hidden"}>
@@ -404,7 +495,8 @@ async function viewSettings() {
         </div>
         <div style="margin-top:14px;border-top:2px dashed var(--line, #ccd);padding-top:12px">
           <h3>匯入自己的逐日課表</h3>
-          <p class="card-sub">上傳 Word（.docx）課表：要有一張「配速與代號」表和一張每日行事曆表（週一到週日七欄，每格像「11/10 5 km E」）。匯入後每天照表排，App 不會自動改課；疼痛、晨間心率偏高等停損規則仍然有效。</p>
+          <p class="card-sub">教練給的 Word（.docx）課表可以直接匯入，每天照表排。</p>
+          ${help("檔案要有一張「配速與代號」表和一張每日行事曆表（週一到週日七欄，每格像「11/10 5 km E」）。匯入後 App 不會自動改課；疼痛、晨間心率偏高等安全規則仍然有效。", "檔案格式")}
           ${p.imported ? `<p style="margin-top:8px">目前匯入：<b>${esc(p.imported.name)}</b><br><small class="muted">${p.imported.start} 到 ${p.imported.end}，共 ${p.imported.n_days} 天</small></p>
             ${(p.imported.unknown || []).length ? `<p class="muted" style="margin-top:4px">這幾格看不懂，照原文顯示：${p.imported.unknown.map(esc).join("、")}</p>` : ""}` : ""}
           <div class="btn-row" style="margin-top:8px"><label class="btn small tonal" style="cursor:pointer">${p.imported ? "換一份課表" : "選擇 .docx 檔"}<input type="file" id="impf" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
@@ -412,8 +504,9 @@ async function viewSettings() {
           <p class="err" id="imperr" hidden></p>
         </div></section>
 
-      <section class="card"><h2>固定行程與比賽</h2>
-        <p class="card-sub">每種行程有自己的賽前減量和賽後恢復（按損傷類型，不是按時間長短）。例如超長單車沒有肌肉損傷，但會睡眠不足，所以隔週是恢復週、前 3 天心率壓低。行程落在目標賽前 3 週內會提醒你。</p>
+      <section class="card" data-sec="goal"><h2>固定行程與比賽</h2>
+        <p class="card-sub">比賽、出差、生病都加在這裡，前後幾天會自動減量和恢復。</p>
+        ${help("每種行程有自己的賽前減量和賽後恢復，看的是對身體造成哪種損傷，不是時間長短。例如超長單車沒有肌肉損傷，但會睡眠不足，所以隔週是恢復週、前 3 天心率壓低。行程落在目標賽前 3 週內會提醒你。")}
         <ul class="list" id="evs" style="margin-top:6px"></ul>
         <div class="race-add"><p class="race-add-h">新增一個行程或比賽</p>
         <div class="two"><label><span>類型</span><select id="et">${Object.entries(ET).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("")}</select></label>
@@ -425,7 +518,7 @@ async function viewSettings() {
         <p class="muted" id="ehint" style="margin-top:6px"></p>
         <button class="btn tonal block" type="button" id="eadd" style="margin-top:12px">加入</button></div></section>
 
-      <section class="card"><h2>什麼時候跑</h2><p class="card-sub">勾選有空的日子，課表只會排在這些天。</p>
+      <section class="card" data-sec="when"><h2>什麼時候跑</h2><p class="card-sub">勾選有空的日子，課表只會排在這些天。</p>
         <fieldset><legend>可以跑的日子</legend><div class="chips days">${WD.map((w, i) => chk("days", i, p.days.includes(i), w)).join("")}</div></fieldset>
         <div class="two"><label><span>長跑放在</span><select name="long_run_day">${WD.map((w, i) => `<option value="${i}" ${p.long_run_day == i ? "selected" : ""}>週${w}</option>`).join("")}</select></label>
           <label><span>通常幾點跑</span><input type="time" name="run_time" value="${esc(p.run_time)}"></label></div>
@@ -433,28 +526,31 @@ async function viewSettings() {
           <label><span>長跑最多（分鐘）</span><input type="number" min="30" max="400" name="max_long_minutes" value="${p.max_long_minutes}"></label></div>
         <p class="card-sub" style="margin-top:8px">可跑時間撐不起目標需要的跑量時，可行性檢查會告訴你。</p></section>
 
-      <section class="card"><h2>想做的課</h2>
-        <p class="card-sub">每週幾堂強度課、跑量加多快、什麼時候減量，都由能力診斷和分期決定，不用自己調。這裡只選你喜歡的形式：沒勾的課會換成效果接近、你有勾的課（例如沒勾坡道就換成間歇，沒勾變速就換成節奏跑）；基礎期的坡道、變速沒勾就不排。沒勾快步，輕鬆跑後面就不加快步。</p>
+      <section class="card" data-sec="plan"><h2>想做的課</h2>
+        <p class="card-sub">選你喜歡的課，沒勾的會換成效果接近的。</p>
+        ${help("每週幾堂強度課、跑量加多快、什麼時候減量都會自動決定，不用自己調。沒勾的課會換成效果接近、你有勾的課（例如沒勾坡道就換成間歇，沒勾變速就換成節奏跑）；基礎期的坡道、變速沒勾就不排。沒勾快步，輕鬆跑後面就不加快步。")}
         <div class="chips g2" style="margin-top:12px">${Object.entries(m.workouts).map(([k, v]) => chk("workouts", k, p.workouts[k], v)).join("")}</div></section>
 
-      <section class="card"><h2>每日目標</h2>
+      <section class="card" data-sec="me"><h2>每日目標</h2>
         <div class="three"><label><span>步數</span><input type="number" min="1000" step="500" name="step_goal" value="${p.step_goal ?? ""}" placeholder="自動"></label>
           <label><span>熱量（kcal）</span><input type="number" min="100" step="50" name="kcal_goal" value="${p.kcal_goal ?? 500}"></label>
         <label><span>睡眠（小時）</span><input type="number" min="5" max="12" step="0.5" name="sleep_goal" value="${p.sleep_goal ?? 8}"></label></div>
         <p class="card-sub" style="margin-top:8px">步數留空會用 Garmin 的目標。</p></section>
 
-      <section class="card"><h2>個人數據</h2><p class="card-sub">最大心率實測最好，留空會自動估算。45 歲以上每 3 週減量一次。</p>
+      <section class="card" data-sec="me"><h2>個人數據</h2><p class="card-sub">最大心率留空會自動估算。</p>
         <div class="two"><label><span>最大心率</span><input type="number" name="max_hr" value="${p.max_hr ?? ""}" placeholder="自動"></label>
           <label><span>年齡</span><input type="number" name="age" min="10" max="95" value="${p.age ?? ""}"></label></div>
         <label><span>性別（用在心率負荷公式）</span><select name="sex"><option value="M" ${p.sex === "M" ? "selected" : ""}>男</option><option value="F" ${p.sex === "F" ? "selected" : ""}>女</option></select></label>
-        <p class="card-sub" style="margin-top:8px">配速區間從你的成績推算，跑滿 8 趟合格的輕鬆跑後會用心率資料自動校正，所以不用自己填配速。</p></section>
+        ${help("最大心率實測最準。45 歲以上每 3 週減量一次。配速區間從你的成績推算，跑滿 8 趟合格的輕鬆跑後會用心率資料自動校正，所以不用自己填配速。")}</section>
 
-      <section class="card"><h2>其他</h2>
+      <section class="card" data-sec="other"><h2>其他</h2>
         <label class="check"><input type="checkbox" name="push_to_garmin" ${p.push_to_garmin ? "checked" : ""} ${S.me.provider !== "garmin" ? "disabled" : ""}><span>把課表推到 Garmin 手錶${S.me.provider !== "garmin" ? `<small>要先連結 Garmin 才能用</small>` : ""}</span></label>
         <label class="check"><input type="checkbox" name="show_on_board" ${p.show_on_board !== false ? "checked" : ""}><span>在跑友排行顯示我</span></label>
         <label class="inline-num"><span>行事曆提醒<small>開始前幾分鐘，0 = 不提醒</small></span><input type="number" min="0" max="240" name="calendar_alarm_min" value="${p.calendar_alarm_min}"></label></section>
-      <div class="save-bar"><p class="err" id="perr" hidden></p><button class="btn block" type="submit">儲存並重排課表</button></div>
+      <p class="err" id="perr" hidden></p>
     </form>`;
+  // 只顯示這一頁的設定；其他欄位還在表單裡（藏起來），儲存時一起送，不會被清掉
+  document.querySelectorAll("#pf [data-sec]").forEach((x) => (x.hidden = x.dataset.sec !== sec));
   bindCommon();
   const f = document.getElementById("pf");
   const q = (id) => document.getElementById(id);
@@ -463,7 +559,7 @@ async function viewSettings() {
     q("evs").innerHTML = events.map((e, i) => `<li class="row" style="cursor:default;grid-template-columns:1fr auto;min-height:48px">
       <span><b>${esc(e.name || ET[e.type]?.label)}</b><small>${esc(ET[e.type]?.label || "")} · ${e.date.replaceAll("-", "/")}${e.end_date ? `–${e.end_date.slice(5).replace("-", "/")}` : ""}${e.distance_km ? `，${e.distance_km} km` : ""}${e.target_time ? `，目標 ${esc(e.target_time)}` : ""}</small></span>
       <button class="btn small outline" type="button" data-rm="${i}">移除</button></li>`).join("") || `<li class="muted" style="padding:6px 0">還沒有加入行程。</li>`;
-    document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { events.splice(+b.dataset.rm, 1); drawEvents(); }));
+    document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { events.splice(+b.dataset.rm, 1); drawEvents(); save(); }));
   };
   drawEvents();
   const etHint = () => {
@@ -482,17 +578,17 @@ async function viewSettings() {
       end_date: multiDay.includes(t) && q("ee").value ? q("ee").value : null,
       distance_km: +q("ek").value || null, target_time: q("ett").value });
     events.sort((a, b) => a.date.localeCompare(b.date));
-    ["en", "ed", "ee", "ek", "ett"].forEach((id) => (q(id).value = "")); drawEvents(); toast("已加入，記得按最下面的儲存");
+    ["en", "ed", "ee", "ek", "ett"].forEach((id) => (q(id).value = "")); drawEvents(); save();
   };
-  document.querySelectorAll("[data-dist]").forEach((b) => (b.onclick = () => (f.event_distance_km.value = b.dataset.dist)));
+  document.querySelectorAll("[data-dist]").forEach((b) => (b.onclick = () => { f.event_distance_km.value = b.dataset.dist; save(); }));
   const modeHint = () => {
     const mode = f.plan_mode.value, man = mode === "manual";
     q("tpl").hidden = !man;
     q("mode-hint").textContent = mode === "imported"
       ? "每天照你匯入的課表（課名、公里數、配速都照文件）。App 不會自動改課；任何一天仍可在課表頁自己改。"
       : man
-      ? "每週固定照你排的課（填公里數）。App 不會自動改課，但配速和心率上限仍依你的能力計算；疼痛等停損規則一樣有效。"
-      : "依規格書自動排：先診斷你的限制因子，再決定分期、加量和每週課表。任何一天都可以在課表頁自己改。";
+      ? "每週固定照你排的課（填公里數）。App 不會自動改課，但配速和心率上限仍依你的能力計算；疼痛等安全規則一樣有效。"
+      : "自動排：先看你最需要加強哪一塊，再決定每個階段練什麼、跑量怎麼加。任何一天都可以在課表頁自己改。";
   };
   q("impf").onchange = async (e) => {
     const file = e.target.files[0], err = q("imperr");
@@ -514,8 +610,26 @@ async function viewSettings() {
   f.querySelectorAll("[name=plan_mode]").forEach((r) => (r.onchange = modeHint)); modeHint();
   f.querySelectorAll("[name=goal_type]").forEach((r) => (r.onchange = () => (q("race").hidden = f.goal_type.value !== "race")));
   const num = (v) => (v === "" || v == null ? null : +v);
-  f.onsubmit = async (e) => {
-    e.preventDefault();
+  // 自動儲存：改完 0.8 秒後送出；同時只送一個，送的時候又改了就再送一次
+  const st = q("savest");
+  let timer = null, saving = false, again = false;
+  const save = (delay = 800) => { clearTimeout(timer); st.textContent = "…"; st.className = "save-state"; timer = setTimeout(doSave, delay); };
+  const doSave = async () => {
+    if (saving) { again = true; return; }
+    saving = true; st.textContent = "儲存中…";
+    const err = q("perr");
+    try {
+      await api("/api/prefs", { method: "PUT", body: body() });
+      err.hidden = true; st.textContent = "已儲存"; st.className = "save-state ok";
+      if (S.me?.onboarding && (sec === "goal" || sec === "when")) S.me.onboarding.goal = true;
+    } catch (x) { err.textContent = x.message; err.hidden = false; st.textContent = "沒存到"; st.className = "save-state bad"; }
+    saving = false;
+    if (again) { again = false; doSave(); }
+  };
+  f.addEventListener("input", (e) => { if (!e.target.closest(".race-add") && e.target.id !== "impf") save(e.target.type === "text" || e.target.type === "number" ? 1200 : 500); });
+  f.addEventListener("change", (e) => { if (!e.target.closest(".race-add") && e.target.id !== "impf") save(400); });
+  f.onsubmit = (e) => { e.preventDefault(); save(0); };
+  const body = () => {
     const d = new FormData(f);
     const body = {
       goal: { name: d.get("goal_name"), type: d.get("goal_type"), event_date: d.get("event_date") || null, event_distance_km: num(d.get("event_distance_km")), target_time: d.get("target_time") || "" },
@@ -533,10 +647,28 @@ async function viewSettings() {
         race_km: num(d.get("sr_race_km")), race_time: d.get("sr_race_time") || null },
       template: Object.fromEntries(WD.map((_, i) => [i, { kind: d.get(`tk${i}`), km: num(d.get(`tm${i}`)) }]).filter(([, t]) => t.kind && t.kind !== "rest")),
     };
-    const err = q("perr");
-    try { await busy(e.submitter, () => api("/api/prefs", { method: "PUT", body })); toast("已儲存，課表已重排"); history.back(); }
-    catch (x) { err.textContent = x.message; err.hidden = false; }
+    return body;
   };
+}
+
+async function viewSettingsIndex() {
+  const p = await api("/api/prefs");
+  const g = p.goal, ET = S.meta.event_types;
+  const dist = (k) => ({ 5: "5K", 10: "10K", 21.0975: "半馬", 42.195: "全馬" })[k] || (k ? `${k} km` : "");
+  const sum = {
+    goal: g.type === "race" && g.event_date ? `${g.name || "目標賽"}・${g.event_date.slice(5).replace("-", "/")}・${dist(g.event_distance_km)}${g.target_time ? `・${g.target_time}` : ""}`
+      : (S.meta.goal_types[g.type] || g.name || "還沒設定"),
+    when: `週${p.days.map((i) => WD[i]).join("、")}・${p.run_time}・長跑週${WD[p.long_run_day]}`,
+    plan: `${{ auto: "自動排課", manual: "每週固定課表", imported: "照匯入的課表" }[p.plan_mode] || "自動排課"}・${Object.values(p.workouts).filter(Boolean).length} 種課`,
+    me: `最大心率 ${p.max_hr || "自動"}${p.age ? `・${p.age} 歲` : ""}`,
+    other: [p.push_to_garmin ? "推到手錶" : "", p.show_on_board !== false ? "上排行榜" : "不上排行榜", p.calendar_alarm_min ? `提前 ${p.calendar_alarm_min} 分提醒` : ""].filter(Boolean).join("・"),
+  };
+  $app.innerHTML = `
+    ${appbar("目標與課表偏好", { back: true })}
+    ${menuGroup("", SET_PAGES.map(([k, icon, title]) => [`#/me/settings/${k}`, icon, title, sum[k]]))}
+    ${(p.events || []).length ? `<p class="muted" style="margin-top:10px">已排的行程：${p.events.map((e) => `${esc(e.name || ET[e.type]?.label)}（${e.date.slice(5).replace("-", "/")}）`).join("、")}</p>` : ""}
+    <p class="muted" style="margin-top:10px">改了會自動儲存，課表也會跟著重排。</p>`;
+  bindCommon();
 }
 
 // ───────────────────── 健康參考範圍 ─────────────────────
@@ -565,7 +697,7 @@ async function viewHealth() {
       <ul class="list" style="margin-top:6px">${h.refs.map((r) => `<li style="padding:8px 0;border-top:1px solid var(--line)"><b>${r.name}</b>
         <p style="color:var(--ink-2);font-size:.9375rem">${esc(r.range)}${r.you ? `；你：${esc(r.you)}` : ""}</p></li>`).join("")}</ul>
       <p class="muted" style="margin-top:10px">${esc(h.disclaimer)}</p></section>
-    <button class="btn tonal block" data-go="#/me/settings">修改最大心率或年齡</button>`;
+    <button class="btn tonal block" data-go="#/me/settings/me">修改最大心率或年齡</button>`;
   bindCommon();
 }
 
@@ -599,12 +731,13 @@ async function viewDevice() {
     ${appbar("手錶與資料來源", { back: true })}
     ${dev ? `<section class="card warm">
       <div class="device"><span class="watch">${ico("watch")}</span><span><b>${esc(dev.name)}</b><small>${esc(dev.brand)}${dev.count > 1 ? `（帳號共有 ${dev.count} 支裝置）` : ""}</small></span>
-        <span class="chip"><span class="dot ${me.last_sync_error ? "off" : ""}"></span>${me.last_sync_error ? "同步失敗" : "已連線"}</span></div>
+        <span class="chip"><span class="dot ${syncDot()}"></span>${{ relink: "要重新登入", stale: "很久沒更新", retrying: "暫時連不到" }[me.sync?.state] || "已連線"}</span></div>
       <div class="tiles two" style="margin-top:12px">
         <div class="tile"><p class="k">韌體</p><p class="v" style="font-size:1rem">${esc(dev.firmware || "—")}</p></div>
         <div class="tile"><p class="k">手錶最後上傳</p><p class="v" style="font-size:1rem">${dev.last_upload ? new Date(dev.last_upload).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</p></div>
       </div>
       <p class="muted" style="margin-top:8px">${agoText(me.last_sync)}${me.last_sync_error ? `；錯誤：${esc(me.last_sync_error)}` : ""}</p>
+      ${me.sync?.state === "relink" ? `<button class="btn block" data-go="#/me/relink" style="margin-top:10px">${ico("link")}重新登入 Garmin（不會刪資料）</button>` : ""}
       <div class="btn-row"><button class="btn" id="sync">${ico("sync")}立即同步</button><button class="btn outline" id="full">重新抓一年資料</button></div>
     </section>` : ""}
     <section class="card" style="margin-top:12px"><h2>資料來源</h2>

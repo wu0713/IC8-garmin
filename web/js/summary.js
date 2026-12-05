@@ -29,17 +29,21 @@ function viewGate(mode = "login") {
   };
 }
 
-function viewLink() {
+// relink：Garmin 登入失效時重新登入，保留所有資料，只換新的登入憑證
+function viewLink(relink = false) {
   const mfa = S.me.mfa_pending;
   $app.innerHTML = `
-    ${appbar("連結手錶")}
+    ${appbar(relink ? "重新登入 Garmin" : "連結手錶", relink ? { back: true } : {})}
+    ${relink ? "" : `<div class="card onboard-hello"><b>歡迎加入！三個步驟就能開始：</b>
+      <ol><li class="cur">連結手錶，把跑步紀錄抓進來</li><li>選一隻夥伴陪你跑</li><li>設定目標和可以跑的日子，課表就排好了</li></ol></div>`}
+    ${relink ? `<div class="note-card" style="margin-bottom:12px">${ico("bolt")}<span>Garmin 偶爾會要求重新登入（例如改過密碼、或太久沒用）。<b>重新登入不會刪掉任何紀錄</b>，登入後會接著把這段時間的資料抓回來。</span></div>` : ""}
     <form class="card form" id="gl" ${mfa ? "hidden" : ""}>
       <div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
         <div><b>Garmin Connect</b><small>用 Garmin 帳號登入，密碼只用來換登入憑證，不會存下來。</small></div></div>
-      <label><span>Garmin 帳號 Email</span><input type="text" name="email" inputmode="email" autocomplete="username" autocapitalize="off" required></label>
+      <label><span>Garmin 帳號 Email</span><input type="text" name="email" inputmode="email" autocomplete="username" autocapitalize="off" required value="${relink ? esc(S.me.garmin_email || "") : ""}"></label>
       <label><span>Garmin 密碼</span><input type="password" name="password" autocomplete="current-password" required></label>
       <p class="err" id="e1" hidden></p>
-      <button class="btn block" type="submit">連結並同步</button>
+      <button class="btn block" type="submit">${relink ? "重新登入並同步" : "連結並同步"}</button>
     </form>
     <form class="card form" id="gm" ${mfa ? "" : "hidden"}>
       <h2>輸入 Garmin 驗證碼</h2>
@@ -48,17 +52,17 @@ function viewLink() {
       <p class="err" id="e2" hidden></p>
       <button class="btn block" type="submit">送出</button>
     </form>
-    <div class="card"><div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
+    ${relink ? "" : `<div class="card"><div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
         <div><b>我用 Apple Watch</b><small>透過 iPhone 的「捷徑」App 每天自動上傳，不用另外裝 App。</small></div></div>
       <button class="btn outline block" id="apple" style="margin-top:10px">改用 Apple Watch</button></div>
     ${S.meta?.allow_demo ? `<div class="card"><h2>先用範例資料看看</h2><p class="muted" style="margin-top:4px">不連手錶，用一年份的擬真資料體驗所有功能。</p>
       <button class="btn tonal block" id="demo">使用範例資料</button></div>` : ""}
     <div class="card"><h2>還沒有手錶資料也能先逛</h2><p class="muted" style="margin-top:4px">先選一隻夥伴、看看朋友的排行，之後再回來連結。</p>
-      <button class="btn outline block" data-go="#/me">先去選夥伴</button></div>`;
+      <button class="btn outline block" data-go="#/me">先去選夥伴</button></div>`}`;
   bindCommon();
   const after = async () => {
-    toast("連結成功，正在抓最近一年的資料…");
-    try { await api("/api/sync?full=true", { method: "POST" }); } catch (x) { toast(x.message); }
+    toast(relink ? "登入成功，正在補抓這段時間的資料…" : "連結成功，正在抓最近一年的資料…");
+    try { await api(relink ? "/api/sync" : "/api/sync?full=true", { method: "POST" }); } catch (x) { toast(x.message); }
     go("#/summary");
   };
   document.getElementById("gl").onsubmit = async (e) => {
@@ -76,7 +80,8 @@ function viewLink() {
     try { await busy(e.submitter, () => api("/api/garmin/mfa", { method: "POST", body: Object.fromEntries(new FormData(e.target)) })); await after(); }
     catch (x) { err.textContent = x.message; err.hidden = false; }
   };
-  document.getElementById("apple").onclick = (e) => act(e.currentTarget, async () => {
+  const apple = document.getElementById("apple");   // 重新登入頁沒有這顆
+  if (apple) apple.onclick = (e) => act(e.currentTarget, async () => {
     await api("/api/apple/link", { method: "POST" }); S.me.provider = "apple"; go("#/me/apple");
   });
   const demo = document.getElementById("demo");
@@ -98,37 +103,103 @@ async function syncNow(btn) {
   } catch (x) { toast(x.message); btn && (btn.disabled = false, btn.classList.remove("spinning")); }
 }
 
+// 手錶那一列的小字：暫時性的錯誤只在這裡說「會自動再試」，不用大框嚇人
+const syncDot = () => ({ relink: "off", stale: "warn", retrying: "warn" })[S.me?.sync?.state] || "";
+function syncLine(d) {
+  const s = S.me?.sync || {};
+  if (d.provider === "demo") return "範例資料，尚未連結 Garmin";
+  if (s.state === "relink") return "Garmin 登入已失效，要重新登入";
+  if (s.state === "retrying") return `${agoText(d.last_sync)}・暫時連不到，會自動再試`;
+  return agoText(d.last_sync);
+}
+
+// 新手引導：註冊後前 30 天，三步驟還沒做完就在摘要最上面提醒
+function onboardCard() {
+  const o = S.me?.onboarding;
+  if (!o) return "";
+  const step = (ok, n, title, sub, href, btn) => `<li class="${ok ? "ok" : ""}">
+    <span class="ob-n">${ok ? ico("check") : n}</span><span><b>${title}</b><small>${sub}</small></span>
+    ${ok ? "" : `<button class="btn small ${n === nextStep ? "" : "tonal"}" data-go="${href}">${btn}</button>`}</li>`;
+  const nextStep = !o.watch ? 1 : !o.partner ? 2 : 3;
+  return `<section class="card onboard" aria-labelledby="obh">
+    <div class="section-head" style="margin:0"><h2 id="obh">開始使用</h2><span class="muted">${o.done} / 3 完成</span></div>
+    <span class="qbar" style="margin:8px 0 4px"><span style="width:${(o.done / 3) * 100}%"></span></span>
+    <ol class="ob-steps">
+      ${step(o.watch, 1, o.demo ? "連結你的手錶" : "連結手錶", o.demo ? "現在看到的是範例資料，連結後才是你自己的紀錄" : "Garmin 或 Apple Watch，之後跑完會自己抓進來", "#/me/device", "去連結")}
+      ${step(o.partner, 2, "選一隻夥伴", "你跑步牠就會長大，還會依你常做的運動長出不同樣子", "#/me/pick", "去選")}
+      ${step(o.goal, 3, "設定目標和跑步日", "想跑哪場比賽、哪幾天可以跑，課表會照這個排", "#/me/settings/goal", "去設定")}
+    </ol>
+    <button class="linkbtn" id="ob-hide">先不用，之後再說</button>
+  </section>`;
+}
+
+// 比賽倒數：有設目標賽才出現；最後 7 天夥伴會用自己的口吻講比賽前的話
+// 比賽倒數縮成一行（點了到整季規劃）；最後 7 天夥伴的叮嚀改由今日任務卡的泡泡講
+function raceStrip(r) {
+  if (!r || r.days === 0) return "";       // 比賽當天：今日任務卡就是比賽，不再重複
+  const dist = { 5: "5K", 10: "10K", 21.1: "半馬", 21.0975: "半馬", 42.2: "全馬", 42.195: "全馬" }[r.distance_km] || `${fmt(r.distance_km, 1)} km`;
+  const phase = r.phase_label && r.week_in_phase ? `${r.phase_label}第 ${r.week_in_phase} 週` : "";
+  return `<button class="race-strip ${r.final ? "final" : ""}" data-go="#/season" aria-label="目標賽倒數：${esc(r.name)}，還有 ${r.days} 天">
+    <span class="race-flag">${ico("flag")}</span>
+    <span class="rs-main"><b>${esc(r.name)}</b><small>${r.date.slice(5).replace("-", "/")}・${dist}${phase ? `・${esc(phase)}` : ""}</small></span>
+    <span class="rs-days"><span class="num">${r.days}</span>天</span>${ico("chevron")}</button>`;
+}
+function raceLine(r, partner) {
+  if (!r || !r.final || !partner?.species) return "";
+  return voiceLine(partner.species, partner.stage, r.days === 0 ? "raceday" : "race", { race: r.name, days: r.days },
+    seededRng(Number(r.date.replaceAll("-", "")) + r.days)) || "";
+}
+
+
+// 今日任務卡：最上面。夥伴只在這裡出現一次，泡泡裡講晨報／晚報的重點（比賽前 7 天改講賽前叮嚀）
+function todayCard(d, bd) {
+  const t = d.today, r = d.readiness;
+  const said = raceLine(d.race, d.partner) || bd?.line || "";
+  const meta = [t.time && t.distance_km ? `${t.time} 開始` : "", t.distance_km ? `${fmt(t.distance_km, 1)} 公里` : "",
+    t.minutes ? `約 ${t.minutes} 分鐘` : "", t.hr_cap ? `心率 ≤ ${t.hr_cap}` : ""].filter(Boolean).join("、");
+  const go = d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : "#/analysis";
+  return `<section class="card quest" aria-label="今天的任務：${esc(t.title)}">
+    <button class="quest-main" data-go="${go}">
+      <span class="quest-top">
+        <span><span class="tag">今日任務 ${new Date().getMonth() + 1}/${new Date().getDate()}</span>
+          <h2>${esc(t.title.replace(" ✅", ""))}</h2>
+          <p>${meta ? esc(meta) : esc(t.summary)}</p></span>
+        <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
+      </span>
+    </button>
+    ${said ? `<button class="pet-say tone-${bd?.tone || "good"}" data-go="#/brief/${bd?.kind || "morning"}">
+      <span class="bubble">${esc(said)}</span>
+      <small>${bd ? `${esc(bd.label)}：${esc(bd.headline)}` : "看今天的報告"}${ico("chevron")}</small></button>` : ""}
+    <button class="quest-main" data-go="${go}">
+      <span class="quest-bot">
+        <span class="hp"><span>今日體力</span><span class="segbar ${r.level}"><span style="width:${r.score}%"></span></span><span class="num">${r.score}/100</span></span>
+        <span class="muted">${{ green: "狀態不錯，照課表跑", yellow: "狀態普通，別勉強", red: "需要恢復，放輕鬆" }[r.level]}${t.minutes && meta ? `。${esc(t.summary)}` : ""}</span>
+        <span class="q-cta">${d.today_activity ? "看今天的訓練報告" : t.steps?.length ? "看課表內容與調整" : "看本週課表"}${ico("chevron")}</span>
+      </span>
+    </button>
+  </section>`;
+}
+
 // ───────────────────── 摘要 ─────────────────────
 async function viewSummary() {
-  const [d, bc] = await Promise.all([api("/api/summary"), briefCard()]);
+  const [d, bd] = await Promise.all([api("/api/summary"), briefData()]);
   const dev = d.device, t = d.today, r = d.readiness;
   const avatar = d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ico("paw");
 
   $app.innerHTML = `
     ${appbar("摘要")}
-    ${d.last_sync_error ? `<div class="note-card" style="margin-bottom:12px">${ico("bolt")}<span>上次同步失敗：${esc(d.last_sync_error)}。按手錶那一列的「同步」再試一次；一直失敗就到「我的 → 手錶與資料來源」重新連結。</span></div>` : ""}
+    ${onboardCard()}
 
-    ${bc}
+    ${todayCard(d, bd)}
+    ${checkinHtml(d.checkin)}
+    ${raceStrip(d.race)}
     <div class="strip dev">
       <button class="dev-main" data-go="#/me/device" aria-label="手錶與資料來源">${ico("watch")}
         <span><b>${esc(dev?.name || (d.provider === "demo" ? "範例資料" : "Garmin"))}</b>
-          <small><span class="dot ${d.last_sync_error ? "off" : ""}"></span>${d.last_sync_error ? "同步失敗" : d.provider === "demo" ? "範例資料，尚未連結 Garmin" : agoText(d.last_sync)}</small></span></button>
+          <small><span class="dot ${syncDot()}"></span>${syncLine(d)}</small></span></button>
       <button class="dev-sync" id="sync" aria-label="立即同步" title="立即同步">${ico("sync")}</button>
     </div>
-    <button class="card quest" data-go="${d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : "#/analysis"}" aria-label="今天的任務：${esc(t.title)}">
-      <span class="quest-top">
-        <span><span class="tag">今日任務 ${new Date().getMonth() + 1}/${new Date().getDate()}</span>
-          <h2>${esc(t.title.replace(" ✅", ""))}</h2>
-          <p>${t.distance_km && t.minutes ? `${t.time} 開始，${fmt(t.distance_km, 1)} 公里、約 ${t.minutes} 分鐘${t.hr_cap ? `，心率 ≤ ${t.hr_cap}` : ""}` : esc(t.summary)}</p></span>
-        <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
-      </span>
-      <span class="quest-bot">
-        <span class="hp"><span>今日體力</span><span class="segbar ${r.level}"><span style="width:${r.score}%"></span></span><span class="num">${r.score}/100</span></span>
-        <span class="muted">${{ green: "狀態不錯，照課表跑", yellow: "狀態普通，別勉強", red: "需要恢復，放輕鬆" }[r.level]}${t.minutes ? `。${esc(t.summary)}` : ""}</span>
-        <span style="color:var(--primary);font-weight:700">${d.today_activity ? "看今天的訓練報告" : t.steps?.length ? "看課表內容與調整" : "看本週課表"}</span>
-      </span>
-    </button>
-    ${d.ask_intro ? `<button class="card intro-ask" data-go="#/me/settings" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;margin-bottom:12px">
+    ${d.ask_intro ? `<button class="card intro-ask" data-go="#/me/settings/me" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;margin-bottom:12px">
       ${ico("flag")}<span><b>剛開始用？告訴我你最近的跑步狀況</b><small class="muted" style="display:block">紀錄還不到 4 週，課表只能保守地排。填 1 分鐘的問卷，或上傳 Strava 等 App 的舊紀錄，課表會更貼近你的程度。</small></span>${ico("chevron")}</button>` : ""}
     ${d.plan_provisional ? `<div style="margin-bottom:12px">${decideNudge(d.plan_provisional.time)}</div>` : ""}
     ${d.strength_today ? `<button class="card st-today" data-go="#/strength/${d.strength_today.date}">
@@ -146,6 +217,14 @@ async function viewSummary() {
 `;
   bindCommon();
   document.getElementById("sync").onclick = (e) => syncNow(e.currentTarget);
+  bindCheckin(d.checkin, () => viewSummary());
+  const obHide = document.getElementById("ob-hide");
+  if (obHide) obHide.onclick = async () => {
+    obHide.closest(".onboard").remove();
+    S.me.onboarding = null;
+    try { await api("/api/prefs", { method: "PUT", body: { onboard_hide: true } }); } catch {}
+    toast("之後可以在「夥伴」頁找到這些設定");
+  };
   celebratePB(d.new_pbs);
 }
 
@@ -180,8 +259,8 @@ function progressInner(pg, pts) {
     <p class="pg-now num">${esc(pg.now)}</p>
     <p class="muted">${delta}${gap != null ? (gap <= 0 ? "，已經跑得出目標成績 🎉" : `，離目標還差 ${secFmt(gap)}`) : ""}</p>
     ${lineChart(pts, { color: "var(--c-run)", h: 170, invert: true, yfmt: axisTime, goal: pg.target_s, goalLabel: pg.target_s ? "目標" : "" })}
-    <p class="muted" style="margin-top:4px">用近 120 天裡最快的一趟（3–10 公里）推算，越上面越快。${pg.race_km > 15
-      ? "半馬、全馬還要看長距離有沒有練夠，實際成績通常會比這個慢一些。" : ""}</p>`;
+    ${pg.race_km > 15 ? `<p class="muted" style="margin-top:4px">半馬、全馬還要看長跑練得夠不夠，實際通常會慢一些。</p>` : ""}
+    ${help("用近 120 天裡最快的一趟（3–10 公里）推算其他距離的成績。圖越上面越快。", "怎麼算的")}`;
 }
 
 // 切換預估距離：只重畫這張卡，選擇記在這台裝置
@@ -232,14 +311,17 @@ async function viewMetrics() {
   try { dist = localStorage.getItem(PG_KEY()); } catch {}
   const [d, pg] = await Promise.all([api("/api/summary"), api(`/api/progress${dist ? `?dist=${dist}` : ""}`).catch(() => null)]);
   const listMode = localStorage.getItem("ic8_cards") === "list";
+  // 手錶沒量到的項目（今天沒值、近 7 天也都沒有）：不佔一整張卡，收成一行
+  const empty = (c) => c.key !== "partner" && c.value == null && !(c.spark || []).some((v) => v != null);
+  const shown = d.cards.filter((c) => !empty(c)), missing = d.cards.filter(empty);
   $app.innerHTML = `
     ${appbar("指標", { actions: `
       <button class="icon-btn" id="mode" aria-label="${listMode ? "格狀顯示" : "清單顯示"}">${ico(listMode ? "grid" : "list")}</button>
       <button class="text-btn" id="edit">編輯</button>` })}
     ${progressCard(pg)}
-    <p class="muted" style="margin:14px 0 10px">點任一張卡片看週、月、6 個月、年的趨勢。按「編輯」選要顯示哪些、調整順序。</p>
+    <p class="muted" style="margin:14px 0 10px">點卡片看長期趨勢。</p>
       <div class="metrics ${listMode ? "list" : ""}">
-        ${d.cards.map((c) => c.key === "partner" ? `
+        ${shown.map((c) => c.key === "partner" ? `
           <button class="mcard partner" style="--mc:var(--pill)" data-go="${c.species ? "#/me" : "#/me/pick"}">
             <span class="mh" style="color:var(--c-run)">${micon("partner")}${esc(c.label)}</span>
             <span class="mv num">${esc(c.value)}</span><span class="ms">${esc(c.sub)}</span>
@@ -252,7 +334,9 @@ async function viewMetrics() {
             <span class="ms" style="display:block">${c.value == null ? "手錶沒有這項資料" : esc(c.sub || "")}</span></span>
             ${c.spark ? sparkline(c.spark, mcolor(c.key)) : ""}
           </button>`).join("")}
-      </div>`;
+      </div>
+      ${missing.length ? `<div class="m-missing">${ico("watch")}<span><b>手錶還沒量到：</b>${missing.map((c) => `<a href="#/metric/${c.key}">${esc(c.label)}</a>`).join("、")}
+        <small>戴著手錶睡覺、或在手錶上打開這些功能後，就會自動出現。</small></span></div>` : ""}`;
   bindCommon();
   bindProgress();
   document.getElementById("mode").onclick = () => { localStorage.setItem("ic8_cards", listMode ? "grid" : "list"); viewMetrics(); };

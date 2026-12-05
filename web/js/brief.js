@@ -11,6 +11,16 @@ const briefKindNow = () => {
 const BRIEF_NAME = { morning: "晨報", evening: "晚報", weekly: "週報" };
 
 // 今天頁最上面的小卡：夥伴的一句話
+// 摘要頁今日任務卡上，夥伴泡泡裡講的那一句（晨報／晚報的重點）
+async function briefData() {
+  const kind = briefKindNow();
+  const [b] = await Promise.all([api(`/api/brief/${kind}`).catch(() => null), loadChars().catch(() => null)]);
+  if (!b) return null;
+  const c = b.chat;
+  const line = c.lines.find((l, i) => i > 0 && /安靜心率|今天.{0,4}做了|沒有運動/.test(l)) || c.lines[1] || c.lines[0];
+  return { kind, line, headline: b.headline, tone: LEVEL_TONE[b.level], name: c.name, label: BRIEF_NAME[kind] };
+}
+
 async function briefCard() {
   const kind = briefKindNow();
   const [b] = await Promise.all([api(`/api/brief/${kind}`).catch(() => null), loadChars().catch(() => null)]);

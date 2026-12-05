@@ -325,7 +325,7 @@ def test_skip_means_rest_and_no_makeup():
 
 def test_pain_pauses_everything():
     days, notes = _assemble(stoploss=[{"rule": "pain", "label": "膝蓋", "title": "膝蓋連續 3 天疼痛", "action": "停跑"}])
-    assert all(d["kind"] == "rest" for d in days) and any("停損" in n for n in notes)
+    assert all(d["kind"] == "rest" for d in days) and any("安全規則" in n for n in notes)
 
 
 def test_every_workout_builds_and_converts_to_garmin():

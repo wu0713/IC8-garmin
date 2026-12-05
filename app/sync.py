@@ -149,18 +149,74 @@ def replan(user_id: int, api=None) -> dict:
     return result
 
 
-def friendly_error(e: Exception) -> str:
-    """把 Garmin／網路的例外翻成使用者看得懂、知道下一步怎麼做的中文。"""
+def error_kind(e: Exception) -> str:
+    """auth：要重新登入；rate／network／server：暫時的，會自己好；other：不明。"""
     t = f"{type(e).__name__} {e}".lower()
     if "429" in t or "too many" in t or "rate" in t:
-        return "Garmin 暫時限制連線次數，過幾分鐘會自動再試。"
+        return "rate"
     if any(k in t for k in ("401", "403", "unauthorized", "forbidden", "login", "token", "auth")):
-        return "Garmin 登入已失效，請到「夥伴 → 手錶與資料來源」重新連結。"
+        return "auth"
     if any(k in t for k in ("timeout", "timed out", "connection", "resolve", "unreachable", "ssl")):
-        return "連不到 Garmin，可能是網路不穩，稍後會自動再試。"
+        return "network"
     if "500" in t or "502" in t or "503" in t:
-        return "Garmin 伺服器暫時有問題，稍後會自動再試。"
-    return "同步時發生錯誤，稍後會自動再試；一直失敗請到「手錶與資料來源」按「開始檢查」。"
+        return "server"
+    return "other"
+
+
+ERROR_TEXT = {
+    "rate": "Garmin 暫時限制連線次數，過幾分鐘會自動再試。",
+    "auth": "Garmin 登入已失效，請重新登入 Garmin（資料不會被刪掉）。",
+    "network": "連不到 Garmin，可能是網路不穩，稍後會自動再試。",
+    "server": "Garmin 伺服器暫時有問題，稍後會自動再試。",
+    "other": "同步時發生錯誤，稍後會自動再試；一直失敗請到「手錶與資料來源」按「開始檢查」。",
+}
+
+
+def friendly_error(e: Exception) -> str:
+    """把 Garmin／網路的例外翻成使用者看得懂、知道下一步怎麼做的中文。"""
+    return ERROR_TEXT[error_kind(e)]
+
+
+def record_error(user_id: int, e: Exception, notify=None):
+    """記下同步失敗；第一次變成「登入失效」時推播一次，請他重新登入。"""
+    kind = error_kind(e)
+    prev = db.q1("SELECT last_sync_error_kind k FROM users WHERE id=?", (user_id,))
+    with db.tx() as c:
+        c.execute("UPDATE users SET last_sync_error=?, last_sync_error_kind=? WHERE id=?", (ERROR_TEXT[kind], kind, user_id))
+    if kind == "auth" and (prev or {}).get("k") != "auth":
+        try:
+            send = notify
+            if send is None:
+                from . import push
+                send = push.send
+            send(user_id, "Garmin 登入已失效", "資料暫停更新了，點這裡重新登入 Garmin（不會刪資料）", "/#/me/relink")
+        except Exception as x:
+            log.warning("登入失效通知送不出去 user=%s: %s", user_id, x)
+
+
+STALE_HOURS = 36
+
+
+def sync_status(user: dict, now: datetime | None = None) -> dict:
+    """給畫面用的同步狀態：
+    ok：正常｜retrying：暫時失敗、會自己再試（小字提示就好）｜stale：太久沒有新資料｜relink：要重新登入 Garmin。"""
+    prov = user.get("provider")
+    if prov not in ("garmin", "apple"):
+        return {"state": prov or "none"}
+    now = now or datetime.now(TZ)
+    last = _parse_dt(user.get("last_sync"))
+    hours = round((now - last).total_seconds() / 3600, 1) if last else None
+    kind = user.get("last_sync_error_kind")
+    if prov == "garmin" and (kind == "auth" or user.get("mfa_state")):
+        state = "relink"
+    elif prov == "garmin" and (hours is None or hours > STALE_HOURS):
+        state = "stale"
+    elif user.get("last_sync_error"):
+        state = "retrying"
+    else:
+        state = "ok"
+    return {"state": state, "hours": hours, "last_sync": user.get("last_sync"),
+            "error": user.get("last_sync_error"), "kind": kind}
 
 
 def sync_user(user_id: int, full: bool = False, days: int | None = None, prov=None) -> dict:
@@ -217,15 +273,14 @@ def sync_user(user_id: int, full: bool = False, days: int | None = None, prov=No
                         c.execute("UPDATE users SET garmin_tokens=? WHERE id=?", (auth.encrypt(new_tokens), user_id))
             result = replan(user_id, getattr(prov, "api", None))
             with db.tx() as c:
-                c.execute("UPDATE users SET last_sync=?, last_sync_error=NULL WHERE id=?",
+                c.execute("UPDATE users SET last_sync=?, last_sync_error=NULL, last_sync_error_kind=NULL WHERE id=?",
                           (datetime.now(TZ).isoformat(timespec="seconds"), user_id))
             result["synced"] = {"activities": sum(1 for a in acts if not a.get("cross")),
                                 "other_activities": sum(1 for a in acts if a.get("cross")), "days": len(days)}
             return result
         except Exception as e:
             log.exception("同步失敗 user=%s", user_id)
-            with db.tx() as c:
-                c.execute("UPDATE users SET last_sync_error=? WHERE id=?", (friendly_error(e), user_id))
+            record_error(user_id, e)
             raise
 
 
@@ -318,6 +373,8 @@ def poll_all(now: datetime | None = None):
         except Exception as e:
             fails += 1
             _poll_backoff[uid] = (fails, now + timedelta(minutes=min(240, 10 * 2 ** fails)))
+            if error_kind(e) == "auth":       # 自動偵測時發現登入失效也要記下來，不然畫面看不出來
+                record_error(uid, e)
             log.warning("自動偵測失敗 user=%s（第 %s 次）: %s", uid, fails, e)
 
 

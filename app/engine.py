@@ -84,7 +84,7 @@ LIMITER_SHAPE = {
     "speed": "跑量維持，強度課提高到每週 3 次，專項期拉長",
     "pacing": "基礎期正常，但輕鬆跑配速會先往慢調、配心率警示，跑滿 8 趟後用資料校正",
     "consistency": "前 6 週不加量，先把「每週跑幾次」固定下來；連續跑步最多 2 天",
-    "balanced": "標準分期：基礎 35%、進展 25%、專項 30%、減量 10%",
+    "balanced": "照一般的節奏安排：打底 35%、進展 25%、比賽專項 30%、賽前減量 10% 的時間",
 }
 
 
@@ -133,7 +133,7 @@ def diagnose(ath: dict, goal: dict) -> dict:
         if best:
             pred_pace = riegel(best["seconds"], best["km"], long["km"]) / long["km"]
             ratio = round(long_pace / pred_pace, 2)
-            why.append(f"脅鉤比：長距離實際配速 ÷ 短距離推估配速 = {ratio}")
+            why.append(f"長跑配速和短距離推估配速的比值 = {ratio}")
     else:
         why.append(f"耐力能力：近 12 週沒有 ≥ 目標距離 60%（{goal_km * T.LONG_MIN_SHARE:.1f} km）的長跑")
 
@@ -152,14 +152,14 @@ def diagnose(ath: dict, goal: dict) -> dict:
     if ratio is not None and ratio > T.DECOUPLE_HIGH:
         if long_hr is not None and long_hr < T.LONG_HR_PACING:
             flags.append("pacing")
-            rule = rule or f"脅鉤比 {ratio} > {T.DECOUPLE_HIGH} 且長距離心率 < 80%：不是跑不動，是沒有在控速"
+            rule = rule or f"長跑後段心率飄高（{ratio}，超過 {T.DECOUPLE_HIGH}），但心率不到最大心率 80%：不是跑不動，是前段跑太快"
         else:
             flags.append("endurance")
-            rule = rule or (f"脅鉤比 {ratio} > {T.DECOUPLE_HIGH} 且長距離心率 > 88%" if long_hr and long_hr > T.LONG_HR_ENDURANCE
-                            else f"脅鉤比 {ratio} > {T.DECOUPLE_HIGH}（心率 80–88% 或沒有心率：規格書未定義，視為耐力受限）")
+            rule = rule or (f"長跑後段心率飄高（{ratio}，超過 {T.DECOUPLE_HIGH}），而且心率超過最大心率 88%：耐力還不夠" if long_hr and long_hr > T.LONG_HR_ENDURANCE
+                            else f"長跑後段心率飄高（{ratio}，超過 {T.DECOUPLE_HIGH}）：先當成耐力不夠")
     elif ratio is not None and ratio <= T.DECOUPLE_LOW and goal.get("target_s") and pred_goal_s and pred_goal_s > goal["target_s"]:
         flags.append("speed")
-        rule = rule or f"脅鉤比 {ratio} ≤ {T.DECOUPLE_LOW}，耐力夠，但目前速度推估 {fmt_time(pred_goal_s)} 慢於目標"
+        rule = rule or f"長跑後段心率很穩（{ratio}），耐力夠，但目前速度推估 {fmt_time(pred_goal_s)} 慢於目標"
     elif long is None:
         flags.append("endurance")
         rule = rule or "沒有夠長的長跑可以證明耐力，先當作耐力受限"
@@ -617,7 +617,7 @@ def derive_zones(diag: dict, goal: dict, phase: str, max_hr: float, model: dict 
             e_fast, e_slow = cal, cal + span
             e_source = "regression"
             notes.append(f"輕鬆跑配速已用你 {model['sample_count']} 趟輕鬆跑的心率資料校正"
-                         + (f"（以 WBGT {model['ref_wbgt']}°C 計）" if model.get("uses_wbgt") else "（還沒有天氣資料，未扣除溫濕度影響）"))
+                         + ("，也扣除了天氣悶熱的影響" if model.get("uses_wbgt") else "（還沒有天氣資料，沒扣除天氣悶熱的影響）"))
     elif diag.get("easy_too_fast") or "pacing" in diag["flags"]:
         if phase in ("base", "hold"):
             e_fast += T.EASY_SLOWDOWN_S

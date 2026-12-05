@@ -290,7 +290,11 @@ button.card:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(-
   @keyframes twinkle { 0%, 100% { opacity: 0; transform: translateY(0) scale(.6); } 40% { opacity: 1; transform: translateY(-8px) scale(1); } }
   @keyframes hop { 0% { transform: scale(1.08, .88); } 40% { transform: translateY(-24px) scale(.97, 1.04) rotate(-3deg); } 75% { transform: translateY(0) scale(1.06, .92); } 100% { transform: none; } }
 }
-.board .row { grid-template-columns: 26px 48px 1fr auto; }
+.board .row { grid-template-columns: 26px 48px minmax(0, 1fr) auto; }
+.board .row > span:nth-child(3) b, .board .row > span:nth-child(3) small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .gap { text-align: center; color: var(--ink-3); letter-spacing: 4px; padding: 2px 0; border-top: 1px dashed var(--line); }
+.board .more { width: 100%; border: 0; border-top: 1px dashed var(--line); background: none; padding: 12px; font: inherit; font-weight: 700;
+  color: var(--accent, #4B44C8); cursor: pointer; min-height: 44px; }
 .board .rank { font-family: var(--pix); font-weight: 700; font-size: 1.25rem; color: var(--ink-3); text-align: center; }
 .board .row:first-child .rank { color: var(--ink); background: var(--pill); border: 1px solid var(--ink); }
 .board img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
@@ -1339,3 +1343,169 @@ ol.steps { margin: 0; padding-left: 1.4em; font-size: .9375rem; line-height: 1.7
 }
 .board .lb-title.rb { background: linear-gradient(90deg, #E0457B, #E08A00, #2BA84A, #1F8FD6, #7B5CF0, #C43FD6);
   -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* 離線中：頂端細條，告訴使用者現在看的是哪個時間的資料 */
+#offline { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px calc(8px) 14px; padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  background: #2B2D42; color: #fff; font-size: 13px; font-weight: 600; }
+#offline[hidden] { display: none; }
+#offline svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
+#offline span { flex: 1; }
+#offline button { border: 1.5px solid rgba(255, 255, 255, .7); background: transparent; color: #fff; border-radius: 8px;
+  padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+
+/* 同步狀態提示：Garmin 登入失效（relink）或太久沒新資料（stale） */
+#syncbar { position: sticky; top: 0; z-index: 59; display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); font-size: 13px; line-height: 1.35;
+  border-bottom: 2px solid var(--ink); }
+#syncbar[hidden] { display: none; }
+#syncbar.relink { background: #FFE1DC; color: #7A1E10; }
+#syncbar.stale { background: #FFF1C9; color: #6B4A00; }
+#syncbar svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
+#syncbar span { flex: 1; display: flex; flex-direction: column; }
+#syncbar small { opacity: .85; font-size: 12px; }
+#syncbar button { flex: none; border: 2px solid var(--ink); background: #fff; color: var(--ink); border-radius: 10px;
+  padding: 6px 10px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+#syncbar button.x { box-shadow: none; border: none; background: transparent; padding: 6px; }
+#offline + #syncbar, #syncbar + #offline { padding-top: 10px; }
+.dot.warn { background: #E5A100; }
+
+/* 新手引導 */
+.onboard { margin-bottom: 12px; border-color: var(--ink); background: linear-gradient(160deg, #EEF0FF, var(--surface) 55%); }
+.ob-steps { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 8px; }
+.ob-steps li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; }
+.ob-steps li span:nth-child(2) { display: flex; flex-direction: column; }
+.ob-steps small { color: var(--ink-2); font-size: .8125rem; }
+.ob-n { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center;
+  font-weight: 800; background: #fff; }
+.ob-steps li.ok .ob-n { background: var(--ok); color: #fff; border-color: var(--ok); }
+.ob-steps li.ok .ob-n svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 3; }
+.ob-steps li.ok b { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.onboard .linkbtn { background: none; border: none; color: var(--ink-2); font: inherit; font-size: .8125rem;
+  text-decoration: underline; cursor: pointer; padding: 6px 0 0; }
+.onboard-hello { margin-bottom: 12px; }
+.onboard-hello ol { margin: 6px 0 0; padding-left: 1.3em; line-height: 1.8; color: var(--ink-2); }
+.onboard-hello li.cur { color: var(--ink); font-weight: 700; }
+
+/* 比賽倒數：旗子圖示（一行倒數用） */
+.race-flag { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 2px solid var(--ink);
+  border-radius: 12px; background: #F2C94C; box-shadow: 2px 2px 0 var(--ink); }
+.race-flag svg { width: 24px; height: 24px; stroke: var(--ink); fill: none; stroke-width: 2.2; }
+
+/* 夥伴週記 */
+.diary { margin-top: 12px; }
+.diary h2 { display: flex; align-items: center; gap: 6px; }
+.diary h2 svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+.new-dot { margin-left: 4px; font-size: 11px; font-weight: 800; color: #fff; background: #E0457B; border-radius: 999px; padding: 1px 7px; }
+.dy-nav { display: flex; align-items: center; gap: 4px; }
+.dy-nav button { width: 30px; height: 30px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 18px;
+  line-height: 1; cursor: pointer; color: var(--ink); }
+.dy-nav button:disabled { opacity: .3; cursor: default; }
+.dy-page { display: grid; grid-template-columns: 56px 1fr; gap: 12px; margin-top: 10px; padding: 12px; border-radius: 12px;
+  border: 2px dashed rgba(0, 0, 0, .18);
+  background: repeating-linear-gradient(transparent 0 27px, rgba(70, 90, 200, .10) 27px 28px), #FFFDF6; }
+.dy-page.great { background-color: #FFF8E2; }
+.dy-page.rest { background-color: #F3F4F8; }
+.dy-pet img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.dy-text p { margin: 0 0 6px; line-height: 1.75; font-size: .9375rem; }
+.dy-open { font-weight: 700; }
+.dy-close { color: var(--ink-2); }
+
+/* 指標頁：手錶沒量到的項目收成一行 */
+.m-missing { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border: 2px dashed var(--line);
+  border-radius: 12px; font-size: .875rem; color: var(--ink-2); }
+.m-missing svg { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; margin-top: 2px; }
+.m-missing a { color: var(--ink); font-weight: 700; display: inline-block; padding: 4px 0; }
+.m-missing small { display: block; margin-top: 4px; }
+
+/* 摘要：今日任務卡（夥伴泡泡併進來）、一行比賽倒數 */
+.card.quest { cursor: default; }
+.quest-main { display: block; width: 100%; border: 0; background: none; padding: 0; margin: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.quest-bot .q-cta { color: var(--primary); font-weight: 700; display: inline-flex; align-items: center; gap: 2px; }
+.quest-bot .q-cta svg, .pet-say small svg, .race-strip > svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+.pet-say { display: block; width: 100%; border: 0; border-bottom: var(--edge); background: var(--surface-hi); padding: 12px 14px; text-align: left;
+  font: inherit; color: inherit; cursor: pointer; }
+.pet-say .bubble { position: relative; display: block; width: 100%; box-sizing: border-box; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px;
+  font-size: .9375rem; line-height: 1.5; }
+.pet-say .bubble::after { content: ""; position: absolute; top: -9px; right: 46px; width: 14px; height: 14px; background: #fff;
+  border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); transform: rotate(45deg); }
+.pet-say small { display: flex; align-items: center; gap: 2px; margin-top: 8px; font-weight: 700; color: var(--primary); font-size: .8125rem; }
+.pet-say.tone-warn { background: #FFF6D9; }
+.pet-say.tone-bad { background: #FDE6E2; }
+.race-strip { display: grid; grid-template-columns: 40px 1fr auto 18px; gap: 10px; align-items: center; width: 100%; margin: 14px 0 12px;
+  padding: 10px 12px; border: var(--edge); border-radius: 12px; background: linear-gradient(135deg, #FFF6DA, var(--surface) 70%);
+  box-shadow: 3px 3px 0 var(--ink); font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 60px; }
+.race-strip.final { background: linear-gradient(135deg, #FFE0D4, var(--surface) 70%); }
+.race-strip .race-flag { width: 40px; height: 40px; }
+.rs-main { display: flex; flex-direction: column; min-width: 0; }
+.rs-main b, .rs-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-main small { color: var(--ink-2); font-size: .8125rem; }
+.rs-days { font-weight: 700; white-space: nowrap; }
+.rs-days .num { font-size: 1.625rem; margin-right: 2px; }
+
+/* 摘要頁的身體回報 */
+.ck-card { margin-top: 12px; }
+.ck-card h2 { font-size: 1.0625rem; margin-bottom: 8px; }
+.ck-card h3 { margin-top: 12px; }
+.ck-done { margin-top: 12px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.ck-done > span { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ck-done svg { width: 18px; height: 18px; stroke: var(--ok); fill: none; stroke-width: 3; }
+.ck-done small { color: var(--ink-2); }
+
+.ana-tabs { margin: 0 0 4px; }
+.ana-tabs button { min-height: 44px; font-weight: 700; }
+
+/* 設定：自動儲存狀態 */
+.save-state { margin-left: auto; font-size: .8125rem; font-weight: 700; color: var(--ink-3); min-width: 4em; text-align: right; }
+.save-state.ok { color: var(--ok); }
+.save-state.bad { color: var(--bad); }
+
+/* 手指好按：可點的東西至少 44px 高（看起來不變大的，用 padding 撐開點擊範圍） */
+.btn.small { min-height: 44px; }
+.m-missing a { padding: 10px 6px; margin: -6px -2px; min-width: 44px; text-align: center; }
+.dy-nav button { width: 44px; height: 44px; }
+.title-chip { min-height: 32px; padding-top: 6px; padding-bottom: 6px; position: relative; }
+.title-chip::after, .lr-link::after { content: ""; position: absolute; inset: -8px -4px; }
+.lr-link { position: relative; display: inline-block; padding: 6px 0; }
+
+/* 收起來的說明 */
+details.help { margin-top: 6px; font-size: .875rem; color: var(--ink-2); }
+details.help summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; font-weight: 700; color: var(--primary); list-style: none; }
+details.help summary::-webkit-details-marker { display: none; }
+details.help summary svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+details.help p, details.help ul { margin: 0 0 6px; line-height: 1.65; }
+details.help ul { padding-left: 1.2em; }
+details.help li + li { margin-top: 4px; }
+
+/* 夥伴週記：頁面上只佔一行 */
+.dy-row { display: grid; grid-template-columns: 36px 1fr auto 18px; gap: 10px; align-items: center; width: 100%; margin-top: 12px;
+  padding: 10px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 60px; }
+.dy-row.great { background: linear-gradient(135deg, #FFF6DA, var(--surface) 70%); }
+.dy-ico { width: 36px; height: 36px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
+.dy-ico svg { width: 20px; height: 20px; stroke: var(--ink); fill: none; stroke-width: 2; }
+.dy-main { display: flex; flex-direction: column; min-width: 0; }
+.dy-main small { color: var(--ink-2); font-size: .8125rem; }
+.dy-stat { font-size: .8125rem; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.dy-row > svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+#dy-sheet h2 { display: flex; align-items: center; gap: 6px; }
+#dy-sheet h2 svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+/* 課表拖曳：iPhone 長按不要選字、不要跳選單、不要藍色點按光圈 */
+.wk li, .wk .grip, .drag-ghost { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.wk .grip:focus, .wk .grip:focus-visible, .drag-ghost .grip { outline: none; }
+body.dragging, body.dragging * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; cursor: grabbing; }
+
+.verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* 訓練報告：只有「要加強」的項目直接顯示說明 */
+.rp-items li { padding: 10px 0; border-top: 1px solid var(--line); }
+.rp-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.rp-row b { font-weight: 600; }
+.rp-why { font-size: .875rem; color: var(--ink-2); margin-top: 4px; }
+.goal-row { display: grid; grid-template-columns: 40px 1fr auto 18px; gap: 10px; align-items: center; width: 100%; margin-top: 14px;
+  text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 12px 14px; }
+.goal-row .race-flag { width: 40px; height: 40px; }
+.goal-row > svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+.rp-row > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+.rp-row .num { margin-right: 0 !important; }
+.rp-items .badge { font-size: .75rem; padding: 2px 8px; min-height: 0; line-height: 1.5; }

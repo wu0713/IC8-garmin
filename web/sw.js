@@ -1,5 +1,5 @@
 // 快取 App 外殼和角色圖片，讓網路不穩時也打得開；API 一律走網路。
-const CACHE = "ic8-shell-v64";
+const CACHE = "ic8-shell-v76";
 const SHELL = ["/", "/style.css", "/js/core.js", "/js/summary.js", "/js/activity.js", "/js/analysis.js",
   "/js/me.js", "/js/brief.js", "/js/apple.js", "/js/strength.js", "/js/learn.js", "/js/runner.js", "/js/share.js", "/js/main.js", "/manifest.webmanifest", "/characters/manifest.json", "/icons/apple-touch-icon.png"];
 
@@ -21,7 +21,7 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== PICS).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== PICS && k !== "ic8-api").map((k) => caches.delete(k))))
     .then(prunePics)
     .then(() => self.clients.claim()));
 });

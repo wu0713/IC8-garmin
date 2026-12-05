@@ -15,8 +15,9 @@ async function viewActivity() {
   const today = localISO();
   const wdNow = (new Date().getDay() + 6) % 7;  // 0=週一
   const loadTxt = a.load_change == null ? "持續記錄跑步，就能和前 4 週比較。"
-    : wdNow < 6 ? `這週還沒結束，目前累積的訓練負荷是前 4 週平均週負荷的 ${Math.round((1 + a.load_change) * 100)}%。`
-    : `這週訓練負荷比前 4 週平均${a.load_change >= 0 ? "高" : "低"} ${Math.abs(Math.round(a.load_change * 100))}%。`;
+    : a.load_change <= -0.999 ? "這週還沒有運動紀錄。"
+    : wdNow < 6 ? `這週到目前為止的訓練量，是前 4 週平均一週的 ${Math.round((1 + a.load_change) * 100)}%。`
+    : `這週訓練量比前 4 週平均${a.load_change >= 0 ? "多" : "少"} ${Math.abs(Math.round(a.load_change * 100))}%。`;
   ACT_MORE = a.activities.length ? a.activities[a.activities.length - 1].date : null;
 
   $app.innerHTML = `
@@ -245,10 +246,11 @@ function reportHtml(w) {
     <div class="today-head"><span><span class="muted">訓練報告</span><h2 id="rph" style="font-size:1.25rem">${esc(r.headline)}</h2>
       ${w.plan && !["rest", "done"].includes(w.plan.kind) ? `<span class="muted">當天課表：${esc(w.plan.title)}${w.plan.minutes ? `（${w.plan.minutes} 分）` : ""}</span>` : `<span class="muted">這天沒有排課，只分析跑步本身</span>`}</span>
       <span class="score ${lv}" aria-label="這堂課 ${r.score} 分">${r.score}</span></div>
-    <ul class="list" style="margin-top:10px">${r.items.map((i) => `<li style="padding:10px 0;border-top:1px solid var(--line)">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-weight:600">${i.label}</b>
+    <ul class="list rp-items" style="margin-top:10px">${r.items.map((i) => `<li>
+      <div class="rp-row"><b>${i.label}</b>
         <span><span class="num" style="margin-right:6px">${esc(i.value)}</span><span class="badge ${(V[i.verdict] || V.info)[0]}">${(V[i.verdict] || V.info)[1]}</span></span></div>
-      <p style="font-size:.875rem;color:var(--ink-2)">${esc(i.text)}</p></li>`).join("")}</ul>
+      ${i.verdict === "bad" ? `<p class="rp-why">${esc(plain(i.text))}</p>` : ""}</li>`).join("")}</ul>
+    ${r.items.some((i) => i.verdict !== "bad" && i.text) ? `<details class="help"><summary>${ico("info")}看每一項的說明</summary><ul>${r.items.filter((i) => i.verdict !== "bad" && i.text).map((i) => `<li><b>${i.label}：</b>${esc(plain(i.text))}</li>`).join("")}</ul></details>` : ""}
     ${r.improve.length ? `<h3 style="margin-top:12px">下次可以這樣調整</h3>
       <ul style="margin:6px 0 0;padding-left:1.2em;font-size:.9375rem;line-height:1.6">${r.improve.map((x) => `<li><b>${x.label}：</b>${esc(x.tip)}</li>`).join("")}</ul>`
       : `<p style="margin-top:10px">這堂沒有需要調整的地方，維持這個感覺。</p>`}
@@ -271,30 +273,52 @@ function fatigueHtml(f) {
   </section>`;
 }
 
+// 離目標還有多遠：一行就好，點了看整季規劃
 function progressHtml(p) {
   if (!p) return "";
-  return `<section class="card" style="margin-top:14px" aria-labelledby="pgh">
-    <h2 id="pgh" style="font-size:1.0625rem">離目標還有多遠</h2>
-    <p style="margin-top:6px">目前 VDOT <b>${p.cur_vdot}</b>，${esc(p.distance_label)}大約能跑 <b>${esc(p.pred || "—")}</b>${p.target ? `；目標 <b>${esc(p.target)}</b>（VDOT ${p.target_vdot}）` : ""}。</p>
-    ${p.gap_pct != null ? `<p style="margin-top:4px">${p.gap_pct <= 0 ? "目前能力已經達標，接下來是把它穩定在比賽當天發揮出來。" : `還差 ${p.gap_pct}% 的能力。${p.verdict === "unrealistic" && p.realistic ? `以剩下的時間，比較實際的成績是 ${esc(p.realistic)}，課表先照這個排。` : ""}`}</p>` : ""}
-    <p class="muted" style="margin-top:6px">VDOT 由近期最好的 3–10 km 成績推算，跑出新成績或檢核點測驗後會更新。</p>
-    <button class="btn tonal block" style="margin-top:8px" data-go="#/season">看整季規劃</button>
-  </section>`;
+  const gap = p.gap_pct == null ? "" : p.gap_pct <= 0 ? "已達標" : `還差 ${p.gap_pct}%`;
+  return `<button class="card goal-row" data-go="#/season">
+    <span class="race-flag">${ico("flag")}</span>
+    <span class="rs-main"><b>離目標還有多遠</b><small>${esc(p.distance_label)}現在約 ${esc(p.pred || "—")}${p.target ? `，目標 ${esc(p.target)}` : ""}</small></span>
+    ${gap ? `<span class="badge ${p.gap_pct <= 0 ? "done" : "today"}">${gap}</span>` : ""}${ico("chevron")}</button>`;
 }
 
+// 現在的實力：把「實力評估、可行性、能力診斷」合成一張。結論和要注意的事直接看到，怎麼判斷的收起來
 function assessHtml(s) {
-  const a = s.assess || {}, lv = s.level || {};
+  const a = s.assess || {}, lv = s.level || {}, f = s.feasibility || {}, d = s.diag || {}, g = s.goal;
   const V = { realistic: ["ok", "目標合理"], ambitious: ["tight", "目標偏積極"], unrealistic: ["infeasible", "目標太遠"] };
+  const FV = { ok: ["ok", "時間夠，有緩衝"], tight: ["tight", "時間剛好，沒有緩衝"], volume_short: ["tight", "做得到，但跑量不足"], infeasible: ["infeasible", "時間不夠"] };
   const SEV = { danger: "alert", warn: "warn", info: "" };
-  const g = s.goal;
+  const how = [
+    ...(lv.label ? [`程度：${lv.label}${lv.source === "manual" ? "（自己指定）" : ""}${lv.shape ? `。${lv.shape}` : ""}`] : []),
+    ...(lv.why || []),
+    ...(a.cur_vdot ? [`目前跑力（VDOT）約 ${a.cur_vdot}：用近期最快的 3–10 公里成績推算的能力分數，越高越快。`] : []),
+    ...(f.why || []),
+    ...(d.limiter_label ? [`最該加強：${d.limiter_label}。${d.shape || ""}`] : []),
+    ...(d.rule ? [`判斷依據：${d.rule}`] : []),
+    ...(d.why || []),
+    "這些判斷在開季時做一次並固定下來，避免課表每天變樣；配速則會跟著新成績更新。程度不準可以到「目標與課表偏好 → 課表內容」自己指定。",
+  ];
   return `<section class="card" style="margin-top:14px" aria-labelledby="ah">
-    <div class="section-head" style="margin:0"><h2 id="ah">實力評估</h2><span class="badge">${esc(lv.label || "")}${lv.source === "manual" ? "（自己指定）" : ""}</span></div>
-    <p style="margin-top:6px">${a.cur_vdot ? `目前 VDOT 約 <b>${a.cur_vdot}</b>，${esc(s.distance_label)}現在大約能跑 <b>${esc(a.pred_goal || "—")}</b>` : "還沒有夠快的紀錄可以推估能力，先用平常配速估計"}${g.target ? `；目標 ${esc(g.target)}` : ""}。</p>
-    ${a.verdict && V[a.verdict] ? `<p style="margin-top:6px"><span class="verdict ${V[a.verdict][0]}">${V[a.verdict][1]}</span> ${esc(a.text || "")}</p>` : ""}
-    ${lv.shape ? `<p style="margin-top:8px"><b>課表形狀：</b>${esc(lv.shape)}</p>` : ""}
-    ${(lv.why || []).length ? `<ul class="why">${lv.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    ${(a.risks || []).map((r) => `<div class="tip ${SEV[r.severity] || ""}" style="margin-top:10px"><h3>${r.severity === "danger" ? "⚠️ " : ""}${esc(r.title)}</h3><p>${esc(r.text)}</p></div>`).join("")}
-    <p class="muted" style="margin-top:8px">程度判斷不準的話，可以到「我的 → 目標與課表 → 我的程度」自己指定。</p>
+    <div class="section-head" style="margin:0"><h2 id="ah">現在的實力</h2>${lv.label ? `<span class="badge">${esc(lv.label)}</span>` : ""}</div>
+    <p style="margin-top:6px">${a.pred_goal ? `${esc(s.distance_label)}現在大約能跑 <b>${esc(a.pred_goal)}</b>` : "還沒有夠快的紀錄可以推估，先用平常配速估計"}${g.target ? `，目標 <b>${esc(g.target)}</b>` : ""}。</p>
+    <div class="verdicts">
+      ${a.verdict && V[a.verdict] ? `<span class="verdict ${V[a.verdict][0]}">${V[a.verdict][1]}</span>` : ""}
+      ${f.verdict && FV[f.verdict] ? `<span class="verdict ${FV[f.verdict][0]}">${FV[f.verdict][1]}</span>` : ""}
+      ${d.limiter_label ? `<span class="verdict">${d.limiter === "balanced" ? "沒有明顯弱點" : `最該加強：${esc(plain(d.limiter_label))}`}</span>` : ""}
+    </div>
+    ${a.text ? `<p class="muted" style="margin-top:6px">${esc(plain(a.text))}</p>` : ""}
+    ${(a.risks || []).map((r) => `<div class="tip ${SEV[r.severity] || ""}" style="margin-top:10px"><h3>${r.severity === "danger" ? "⚠️ " : ""}${esc(plain(r.title))}</h3><p>${esc(plain(r.text))}</p></div>`).join("")}
+    ${f.verdict === "infeasible" ? `
+      <p style="margin-top:10px">${s.provisional ? `還沒選之前，課表先照「做得到的成績」${s.provisional_time ? `（${esc(s.provisional_time)}）` : ""}排。三個選項各有代價：` : "你選了照原目標練，課表會疊到時間允許的最高跑量，受傷風險較高。"}</p>
+      <div class="choice">
+        ${f.achievable ? `<button data-choice="achievable"><b>把目標改成 ${f.achievable}</b><small>賽期不變，用剩下的時間做得到的成績。</small></button>` : ""}
+        ${f.suggested_date ? `<button data-choice="postpone"><b>改報 ${f.suggested_date.replaceAll("-", "/")} 之後的比賽</b><small>目標不變，給身體足夠的時間（需要 ${f.required_weeks} 週）。</small></button>` : ""}
+        ${s.decision !== "accept_risk" ? `<button data-choice="accept_risk"><b>照原目標練，接受較高的受傷風險</b><small>跑量只疊到 ${fmt(f.v_reachable, 0)} km/週，強度課配速仍以目標推算。</small></button>` : ""}
+      </div>` : ""}
+    ${f.assumed_target ? `<p class="muted" style="margin-top:8px">你沒填目標時間，先用目前能力推估的成績檢查。</p>` : ""}
+    ${excuseHtml(d, s.excused_weeks || [])}
+    <details class="help"><summary>${ico("info")}怎麼判斷的</summary><ul>${how.map((x) => `<li>${esc(plain(x))}</li>`).join("")}</ul></details>
   </section>`;
 }
 
@@ -313,9 +337,8 @@ function excuseHtml(d, excused) {
 }
 
 async function viewSeason() {
-  const [s, rn] = await Promise.all([api("/api/season"), api("/api/runner").catch(() => null)]);
-  const f = s.feasibility, g = s.goal, d = s.diag;
-  const VERDICT = { ok: ["ok", "可行，有緩衝"], tight: ["tight", "可行但沒有緩衝"], volume_short: ["tight", "做得到，但跑量不足"], infeasible: ["infeasible", "時間不夠"] };
+  const s = await api("/api/season");
+  const g = s.goal;
   const TAG = { deload: "減量週", peak: "峰值", repeat: "重跑", phase_repeat: "回上一階段", flat: "固定頻率" };
   const maxK = Math.max(...s.weeks.map((w) => Math.max(w.target_km || 0, w.actual_km || 0)), 1);
   const sec = (x) => { const v = Math.round(x), h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), ss = v % 60;
@@ -329,37 +352,15 @@ async function viewSeason() {
       <h2>${esc(g.name || (s.mode === "race" ? "目標賽" : "訓練週期"))}</h2>
       <p class="muted" style="margin-top:4px">${s.mode === "race"
         ? `${g.race_date.replaceAll("-", "/")}，${fmt(g.distance_km, g.distance_km % 1 ? 1 : 0)} 公里${g.target ? `，目標 ${g.target}` : "，沒填目標時間（用目前能力推估）"}。從 ${s.plan_start.slice(5).replace("-", "/")} 起共 ${s.n_weeks} 週。`
-        : `${g.race_passed ? "目標賽已經結束。" : ""}沒有設定比賽：以 ${s.n_weeks} 週為一個週期循環，週期結束會依新資料重新診斷。設定比賽日期和目標時間，就會照規格書的分期倒數。`}</p>
+        : `${g.race_passed ? "目標賽已經結束。" : ""}沒有設定比賽：每 ${s.n_weeks} 週一個循環。設定比賽日期，就會倒數著安排每個階段。`}</p>
       <div class="phasebar" aria-label="分期">${s.phases.map((p) => `<span class="${PHASE_CLS[p.phase]}" style="flex:${p.weeks}" title="${esc(p.label)} ${p.weeks} 週">${p.weeks >= 2 ? `${esc(p.label)} ${p.weeks}` : ""}</span>`).join("")}</div>
       <ul class="why">${s.phases.map((p) => `<li><b>${esc(p.label)}</b> ${p.weeks} 週：${esc(p.purpose)}</li>`).join("")}</ul>
     </section>
 
     ${assessHtml(s)}
 
-    ${f && f.verdict ? `<section class="card" style="margin-top:14px" aria-labelledby="fh">
-      <div class="section-head" style="margin:0"><h2 id="fh">可行性檢查</h2><span class="verdict ${(VERDICT[f.verdict] || ["", ""])[0]}">${(VERDICT[f.verdict] || ["", f.verdict])[1]}</span></div>
-      <ul class="why">${f.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-      ${f.verdict === "infeasible" ? `
-        <p style="margin-top:10px">${s.provisional ? `還沒選之前，課表先照「做得到的成績」${s.provisional_time ? `（${esc(s.provisional_time)}）` : ""}排：強度課和長跑照常，跑量只疊到時間允許的範圍。三個選項各有代價：` : "你選了照原目標練，課表會疊到時間允許的最高跑量，受傷風險較高。"}</p>
-        <div class="choice">
-          ${f.achievable ? `<button data-choice="achievable"><b>把目標改成 ${f.achievable}</b><small>賽期不變，用剩下的時間做得到的成績${f.achievable_basis ? `（依據：${esc(f.achievable_basis)}）` : ""}。</small></button>` : ""}
-          ${f.suggested_date ? `<button data-choice="postpone"><b>改報 ${f.suggested_date.replaceAll("-", "/")} 之後的比賽</b><small>目標不變，給身體足夠的疊量時間（需要 ${f.required_weeks} 週）。</small></button>` : ""}
-          ${s.decision !== "accept_risk" ? `<button data-choice="accept_risk"><b>照原目標練，接受較高的受傷風險</b><small>跑量只疊到 ${fmt(f.v_reachable, 0)} km/週，強度課配速仍以目標推算。</small></button>` : ""}
-        </div>` : ""}
-      ${f.assumed_target ? `<p class="muted" style="margin-top:8px">你沒填目標時間，先用目前能力推估的成績檢查。到「我的 → 目標與課表」填上目標會更準。</p>` : ""}
-    </section>` : ""}
-
-    <section class="card" style="margin-top:14px" aria-labelledby="dh">
-      <div class="section-head" style="margin:0"><h2 id="dh">能力診斷</h2><span class="badge">${esc(d.limiter_label)}</span></div>
-      <p style="margin-top:6px"><b>課表形狀：</b>${esc(d.shape)}</p>
-      <p class="why-line">判斷依據：${esc(d.rule)}</p>
-      <ul class="why">${d.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-      ${excuseHtml(d, s.excused_weeks || [])}
-      <p class="muted" style="margin-top:6px">診斷在開季時做一次並固定下來，避免課表每天變樣；配速區間則會跟著新成績更新。</p>
-    </section>
-
-    ${s.warnings.length || s.triggers.length ? `<section class="section">${s.warnings.map((x) => `<div class="tip warn"><h3>${esc(x)}</h3></div>`).join("")}
-      ${s.triggers.map((t) => `<div class="tip alert"><p class="muted">停損 · ${t.date.slice(5).replace("-", "/")}</p><h3>${esc(t.title)}</h3><p class="act">${esc(t.action)}</p></div>`).join("")}</section>` : ""}
+    ${s.warnings.length || s.triggers.length ? `<section class="section">${s.warnings.map((x) => `<div class="tip warn"><h3>${esc(plain(x))}</h3></div>`).join("")}
+      ${s.triggers.map((t) => `<div class="tip alert"><p class="muted">安全規則 · ${t.date.slice(5).replace("-", "/")}</p><h3>${esc(t.title)}</h3><p class="act">${esc(t.action)}</p></div>`).join("")}</section>` : ""}
 
     <section class="section" aria-labelledby="wh2">
       <h2 id="wh2" style="margin-bottom:8px">每週跑量</h2>
@@ -371,9 +372,10 @@ async function viewSeason() {
             <span class="num" style="font-weight:700">${fmt(w.target_km, 1)} km</span></div>
           <div class="bar" aria-hidden="true"><i style="width:${(w.target_km / maxK) * 100}%"></i>${w.actual_km != null ? `<i class="act" style="width:${(w.actual_km / maxK) * 100}%"></i>` : ""}</div>
           <p class="muted" style="font-size:.8125rem;margin-top:4px">長跑 ${fmt(w.long_km, 1)} km${w.quality.length ? `；${esc(w.quality.join("、"))}` : "；只有輕鬆跑"}${w.actual_km != null ? `；已跑 ${fmt(w.actual_km, 1)} km` : ""}
-            ${[...w.notes, ...w.sched_notes].length ? `<br>${esc([...w.notes, ...w.sched_notes].join("；"))}` : ""}</p></div>`).join("")}
+            ${[...w.notes, ...w.sched_notes].length ? `<br>${esc(plain([...w.notes, ...w.sched_notes].join("；")))}` : ""}</p></div>`).join("")}
       </div>
-      <p class="muted" style="margin-top:6px">深色細線是實際跑量。每 3–4 週一個減量週（× 0.7），峰值在賽前第 3–4 週，最後三週照 75% → 55% → 35% 遞減。</p>
+      <p class="muted" style="margin-top:6px">淺色是計畫，深色細線是實際跑量。</p>
+      ${help("每 3–4 週一個減量週（跑量 × 0.7），讓身體吸收訓練；跑量最高的一週在賽前第 3–4 週，最後三週照 75% → 55% → 35% 遞減，比賽當天腿最有力。", "跑量為什麼這樣排")}
     </section>
 
     ${s.checkpoints.length ? `<section class="section" aria-labelledby="ch">
@@ -389,14 +391,13 @@ async function viewSeason() {
 
     <section class="card" style="margin-top:16px" aria-labelledby="zh">
       <h2 id="zh">這階段的配速與心率上限</h2>
-      <p class="muted">輕鬆跑用「目前」能力（VDOT ${s.zones.vdot_easy}），強度課依階段往目標內推（VDOT ${s.zones.vdot_quality}）。最大心率 ${s.max_hr}${s.max_hr_source === "estimated" ? "（公式估算，建議實測）" : ""}。</p>
+      <p class="muted">輕鬆跑照你現在的能力，強度課會隨著階段往目標配速靠近。最大心率 ${s.max_hr}${s.max_hr_source === "estimated" ? "（估算）" : ""}。</p>
       <table class="zt"><thead><tr><th>區間</th><th>配速 /km</th><th>心率上限</th></tr></thead><tbody>
         ${zrow("E", "輕鬆 E")}${zrow("M", "馬拉松 M")}${zrow("T", "節奏 T")}${zrow("I", "間歇 I")}${zrow("R", "快步 R")}${zrow("RP", "目標配速")}</tbody></table>
-      ${s.zones.notes.map((n) => `<p class="why-line">${esc(n)}</p>`).join("")}
-      <p class="muted" style="margin-top:8px">輕鬆跑個人化校正：${s.model?.active ? `已啟用（${s.model.sample_count} 趟）` : esc(s.model?.reason || "資料不足")}。只有前後半心率漂移 < 5% 的輕鬆跑才算數。</p>
-      <button class="btn tonal block" data-go="#/me/health">心率區間說明（和手錶的 Z2 為什麼不一樣）</button>
-    </section>
-    ${rn ? `<div style="margin-top:16px">${runnerHtml(rn)}</div>` : ""}`;
+      ${help([`輕鬆跑用的能力分數（跑力）${s.zones.vdot_easy}，強度課 ${s.zones.vdot_quality}。`, ...s.zones.notes.map(plain),
+        `輕鬆跑個人化校正：${s.model?.active ? `已啟用（${s.model.sample_count} 趟）` : plain(s.model?.reason || "資料不足")}。只有前後半心率差不到 5% 的輕鬆跑才算數。`].join(" "), "配速怎麼算的")}
+      <button class="btn tonal block" data-go="#/me/health">個人最佳、成績預測、心率區間說明</button>
+    </section>`;
   bindCommon();
   document.querySelectorAll("[data-choice]").forEach((b) => (b.onclick = () => act(b, async () => {
     const c = b.dataset.choice;
