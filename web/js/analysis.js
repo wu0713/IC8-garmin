@@ -441,6 +441,8 @@ function adjustSheet(day, others, done) {
   sheet(`
     <h2>${day.weekday} ${+dateStr.slice(5, 7)}/${+dateStr.slice(8)}：${esc(p.title || "休息日")}</h2>
     ${p.summary ? `<p class="muted" style="margin-top:4px">${esc(p.summary)}</p>` : ""}
+    ${p.steps?.length ? `<p style="margin-top:8px"><b>整堂共 ${fmt(p.distance_km, 1)} km${p.minutes ? `、約 ${p.minutes} 分鐘` : ""}</b></p>
+      <ul class="steps-list">${stepsHtml(p.steps)}</ul>` : ""}
     ${p.projected ? `<p class="muted" style="margin-top:4px">這是預估的課。你在這裡改的內容會固定下來。</p>` : ""}
     <h3 style="margin-top:16px">改成</h3>
     <div class="opts">${KINDS.map(([k, t, sub]) => `<button class="opt" data-kind="${k}" aria-pressed="${p.kind === k}"><b>${t}</b><small>${sub}</small></button>`).join("")}</div>

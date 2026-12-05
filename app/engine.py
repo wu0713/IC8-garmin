@@ -749,6 +749,11 @@ def expand_events(events: list[dict], goal: dict, plan_start: date, n_weeks: int
 
 # ═════════════════════════════ L8 檢核點 ═════════════════════════════
 
+def nice_test_km(km: float) -> float:
+    """測驗距離取好記的整數（3、4、5、6、8、10…），往短的取；最短 3 km。"""
+    return float(max([x for x in T.TEST_KM_STEPS if x <= km + 1e-9] or [T.MIN_TEST_KM]))
+
+
 def make_checkpoints(n_weeks: int, phases: list[str], goal: dict, plan_start: date) -> list[dict]:
     if not goal.get("race_date") or n_weeks < 6:
         return []
@@ -762,7 +767,7 @@ def make_checkpoints(n_weeks: int, phases: list[str], goal: dict, plan_start: da
         used.add(idx)
         km = goal["distance_km"] / spec["div"]
         if spec["div"] > 1:
-            km = max(T.MIN_TEST_KM, round(km, 1))
+            km = nice_test_km(km)
         cp = {"week": idx, "week_start": (plan_start + timedelta(weeks=idx)).isoformat(), "test_km": round(km, 2),
               "effort": spec["effort"], "purpose": spec["purpose"], "event_type": spec["event"],
               "key": bool(spec.get("key")), "label": f"測驗：{km:g} km {spec['effort']}"}
@@ -957,7 +962,7 @@ def build_season(*, ath: dict, goal: dict, prefs: dict, snap: dict, today: date)
             allow = min(allow, longs[cp["week"]] + T.LONG_STEP_KM)
         allow = max(allow, T.MIN_TEST_KM)
         if cp["test_km"] > allow:
-            km = max(T.MIN_TEST_KM, math.floor(allow))
+            km = nice_test_km(allow)
             cp.update({"test_km": km, "label": f"測驗：{km:g} km {cp['effort']}",
                        "shortened": f"原本 {goal['distance_km'] / 1:g} km，依目前長跑距離縮短，避免一次跳太多"})
             if cp_goal.get("target_s"):

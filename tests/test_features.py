@@ -149,7 +149,7 @@ def test_season_race_phases(uid):
     assert phases[-1] == "race" and s["weeks"][-1]["events"]
     assert "taper" in phases and "build" in phases
     assert phases.index("build") < phases.index("taper")
-    assert [c["test_km"] for c in s["checkpoints"]][:1] == [5.3]
+    assert [c["test_km"] for c in s["checkpoints"]][:1] == [5.0]
 
 
 def test_month_view(uid):
