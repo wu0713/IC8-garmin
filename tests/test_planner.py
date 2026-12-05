@@ -387,3 +387,17 @@ def test_event_week_long_run_scales_with_volume():
     for w in plan["weeks"]:
         if w["target_km"] >= 15:
             assert w["long_km"] <= w["target_km"] * 0.55, w
+
+
+def test_novice_base_phase_test_is_comfortable_not_all_out():
+    """新手第一次測驗（和基礎期的測驗）改成「舒服跑完看時間」，不排全力；也不算進高強度時間。"""
+    a, g = ath(weekly_km=[8] * 12, novice=True), goal(distance_km=5, target_s=34 * 60, race_date="2027-03-05")
+    diag = engine.diagnose(a, g)
+    snap = {"plan_start": MON.isoformat(), "diag": diag, "v_base": 8, "feasibility": engine.feasibility(diag, g, 16, None),
+            "level": "novice", "start_long_km": 3.5, "insertions": {}}
+    se = engine.build_season(ath=a, goal=g, prefs={"days": [1, 3, 6], "long_run_day": 6, "max_long_minutes": 150, "events": []},
+                             snap=snap, today=MON)
+    base_cps = [c for c in se["checkpoints"] if se["weeks"][c["week"]]["phase"] == "base" or not c.get("key")][:1]
+    assert base_cps and all(c["effort"] == T.EASY_TEST_EFFORT and "全力" not in c["label"] for c in base_cps)
+    w = build_workout("test", zones=_zones("base"), test=base_cps[0], goal=g)
+    assert w["hard_minutes"] == 0 and w["intensity"] == "easy"

@@ -201,10 +201,21 @@ class Ctx:
             avail = set(int(x) for x in self.prefs["days"])
             all_d = [ws + timedelta(days=k) for k in range(7) if k in avail]
             left = [d for d in all_d if d >= not_before]
-            if all_d and len(left) < len(all_d):
-                frac = len(left) / len(all_d)
-                w = {**w, "target_km": round(w["target_km"] * frac, 1),
-                     "long_km": w["long_km"] if len(left) >= 2 else min(w["long_km"], round(w["target_km"] * frac, 1))}
+            # 加入前這週已經跑的量也要算：已經跑了 25 km、目標 28 km 的人，剩下的日子只排 3 km，不是再排一整份
+            pre_rows = db.q("SELECT distance_m FROM activities WHERE user_id=? AND date>=? AND date<?",
+                            (self.uid, ws.isoformat(), not_before.isoformat()))
+            pre = sum((a["distance_m"] or 0) for a in pre_rows) / 1000
+            if all_d and len(left) < len(all_d) or pre:
+                frac = len(left) / len(all_d) if all_d else 0
+                tgt = min(w["target_km"] * frac, max(0.0, w["target_km"] - pre))
+                # 新手重點是「每週跑 3 次」的習慣：次數還沒到就照次數補，不看量
+                if self.ath["novice"] and w["idx"] < 3:
+                    need = max(0, 3 - len(pre_rows))
+                    tgt = max(tgt, min(w["target_km"] * frac, need * T.MIN_EASY_KM))
+                if tgt < T.MIN_EASY_KM and pre and pre >= w["target_km"] - T.MIN_EASY_KM:
+                    tgt = 0.0                         # 加入前就跑得差不多了：剩下的日子不排
+                w = {**w, "target_km": round(tgt, 1), "pre_join_km": round(pre, 1), "no_long": w.get("no_long") or not tgt,
+                     "long_km": w["long_km"] if len(left) >= 2 and tgt >= w["long_km"] * 1.5 else min(w["long_km"], round(tgt, 1))}
         tail = {k: v["kind"] for k, v in prev["days"].items() if k >= (ws - timedelta(days=3)).isoformat()}
         res = schedule_week(w, {
             "avail": set(int(x) for x in self.prefs["days"]), "long_run_day": self.prefs["long_run_day"],

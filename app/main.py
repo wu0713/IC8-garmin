@@ -526,6 +526,10 @@ def checkin(body: CheckinIn, user=Depends(auth.current_user)):
     if d == today_local().isoformat() and (body.feeling is not None or body.pain is not None):
         ck = db.q1("SELECT feeling, pain FROM checkins WHERE user_id=? AND date=?", (user["id"], d)) or {}
         out["advice"] = coach.checkin_advice(user["id"], d, ck.get("feeling"), ck.get("pain"))
+        try:                                  # 晨報也跟著重算，首頁才不會一邊說「很糟」一邊說「狀態不錯」
+            briefs.build_and_save(user["id"], "morning")
+        except Exception as e:
+            log.warning("填完身體狀況重算晨報失敗: %s", e)
     return out
 
 

@@ -18,7 +18,8 @@ async function briefData() {
   if (!b) return null;
   const c = b.chat;
   const line = c.lines.find((l, i) => i > 0 && /安靜心率|今天.{0,4}做了|沒有運動/.test(l)) || c.lines[1] || c.lines[0];
-  return { kind, line, headline: b.headline, tone: LEVEL_TONE[b.level], name: c.name, label: BRIEF_NAME[kind] };
+  return { kind, line, headline: b.headline, level: b.level, enough: !/資料還不夠/.test(b.headline || ""),
+    tone: LEVEL_TONE[b.level], name: c.name, label: BRIEF_NAME[kind] };
 }
 
 async function briefCard() {

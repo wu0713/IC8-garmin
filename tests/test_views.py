@@ -504,3 +504,35 @@ def test_leaderboard_cache_updates_and_includes_apple():
         assert a in calls and rows[a]["week_km"] >= before + 4.9   # 跑了一趟：馬上更新
     finally:
         game.compute = orig
+
+
+def test_join_mid_week_counts_runs_before_joining(monkeypatch):
+    """週六才加入、這週一到五已經跑超過目標：剩下的日子不再排跑步，也不會警告「跑得比計畫多」。"""
+    from datetime import date, timedelta
+    from app import auth, db, sync, views
+    T = date(2026, 12, 5)                                   # 週六
+    uid = auth.create_user("joiner_sat", "secret12")
+    with db.tx() as c:
+        c.execute("UPDATE users SET provider='garmin' WHERE id=?", (uid,))
+        n = 0
+        for wk in range(1, 13):                             # 過去 12 週，每週 3 次、共約 24 km
+            for d, km in ((1, 7), (3, 7), (6, 10)):
+                ds = (T - timedelta(days=T.weekday()) - timedelta(weeks=wk) + timedelta(days=d)).isoformat()
+                c.execute("INSERT INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s,avg_hr,max_hr) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?)", (uid, f"h{n}", ds, ds + " 06:00:00", "running", "跑步", km * 1000, km * 360, 140, 180))
+                n += 1
+        for d, km in ((0, 12), (1, 9), (3, 10), (4, 8)):    # 這週一到五已經跑 39 km
+            ds = (T - timedelta(days=T.weekday()) + timedelta(days=d)).isoformat()
+            c.execute("INSERT INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s,avg_hr,max_hr) "
+                      "VALUES(?,?,?,?,?,?,?,?,?,?)", (uid, f"w{d}", ds, ds + " 06:00:00", "running", "跑步", km * 1000, km * 360, 140, 180))
+    import sys
+    for name, mod in list(sys.modules.items()):
+        if name.startswith("app") and hasattr(mod, "today_local"):
+            monkeypatch.setattr(mod, "today_local", lambda: T)
+    sync.compute(uid, today=T)
+    w = views.this_week(uid)
+    runs = [x for x in w["days"] if x["date"] >= T.isoformat() and x["plan"] and x["plan"]["kind"] not in ("rest", "done", "strength")]
+    assert not runs, runs
+    assert w["pre_join_km"] == 39
+    assert not any(t["title"] == "這週跑得比計畫多" for t in w["tips"])
+    assert any(t["title"] == "這週的量已經跑夠了" for t in w["tips"])
