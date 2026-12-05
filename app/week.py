@@ -166,12 +166,15 @@ def build_workout(kind: str, *, km: float = 0, zones: dict, week_km: float = 30,
     if kind == "test":
         t = test or {"test_km": km, "effort": "全力"}
         control = t.get("effort") == "控速"
-        main = _step("interval", z, "RP" if control else None, km=t["test_km"],
-                     note="照比賽配速控速，演練裝備與補給" if control else "全力跑完，跑完會依成績重算配速")
-        main["zone"] = "TEST"
-        st = [_step("warmup", z, "E", km=2.5, note="熱身，最後加 3–4 次快步"), main, _step("cooldown", z, "E", km=1.5)]
+        easy_t = t.get("effort") == T.EASY_TEST_EFFORT
+        main = _step("interval", z, "E" if easy_t else "RP" if control else None, km=t["test_km"],
+                     note=("用舒服、還能講話的速度跑完，記下花了多少時間" if easy_t
+                           else "照比賽配速控速，演練裝備與補給" if control else "全力跑完，跑完會依成績重算配速"))
+        if not easy_t:
+            main["zone"] = "TEST"
+        st = [main] if easy_t else [_step("warmup", z, "E", km=2.5, note="熱身，最後加 3–4 次快步"), main, _step("cooldown", z, "E", km=1.5)]
         eq = t.get("equivalent_s")
-        return _wrap("test", f"🎯 {t.get('label') or '測驗'}", "hard", st,
+        return _wrap("test", f"🎯 {t.get('label') or '測驗'}", "easy" if easy_t else "hard", st,
                      f"{t['purpose'] if t.get('purpose') else '檢核點'}。" + (f"目標進度的等效成績約 {_fmt(eq)}。" if eq else ""), why)
     if kind == "progression":
         third = km / 3
@@ -287,6 +290,10 @@ def schedule_week(week: dict, ctx: dict) -> dict:
     notes: list[str] = []
     mode = {d: (ev.get(d.isoformat()) or (None, ""))[0] for d in dates}
     nb = ctx.get("not_before")
+    # 這週的量已經跑完了（例如週中才加入、加入前就跑夠了）：剩下的日子不再排跑步
+    if (week.get("pre_join_km") or 0) > 0 and (week.get("target_km") or 0) == 0 and not week.get("checkpoint"):
+        return {"days": {}, "notes": [f"加入前這週已經跑了 {week['pre_join_km']:g} km，已經達到這週的量，剩下的日子休息或散步就好"],
+                "check": {"ok": True, "total_km": 0, "target_km": 0, "volume_ok": True, "hard_share": 0, "hard_ok": True, "violations": []}}
     cands = [d for d in dates if d.weekday() in ctx["avail"] and mode[d] not in ("rest", "event") and (not nb or d >= nb)]
     normal = {d for d in cands if mode[d] is None}
     tail = {date.fromisoformat(k): v for k, v in (ctx.get("prev_tail") or {}).items()}

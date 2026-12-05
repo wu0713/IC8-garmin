@@ -31,9 +31,9 @@ function seasonHead(w) {
 }
 
 function decideNudge(t) {
-  return `<button class="decide-nudge" data-go="#/season">
-      <span class="dot" aria-hidden="true"></span>
-      <span><b>原目標來不及：先照 ${esc(t || "做得到的成績")} 排</b><small>課表照常有強度課和長跑。要延後賽期或照原目標練，點這裡選。</small></span>${ico("chevron")}</button>`;
+  return `<button class="decide-nudge calm" data-go="#/season">
+      ${ico("info")}
+      <span><b>目標偏快，課表先照 ${esc(t || "做得到的成績")} 排</b><small>照常練就好。想改目標或延後比賽，點這裡看選項。</small></span>${ico("chevron")}</button>`;
 }
 
 // 本週課表：最上面是「今天」大卡；下面的清單，過去變淡、今天反白、未來正常。整列點下去就能看內容或調整。
@@ -85,7 +85,7 @@ function todayHero(d) {
 }
 
 function weekHtml(w) {
-  const pct = w.planned ? Math.round((w.done / w.planned) * 100) : 0;
+  const pct = w.pre_join_km > 0 && w.target_km ? Math.min(100, Math.round(w.actual_km / w.target_km * 100)) : w.planned ? Math.round((w.done / w.planned) * 100) : 0;
   const todayISO = localISO();
   let sepDone = false;
   const rows = w.days.map((d) => {
@@ -116,7 +116,9 @@ function weekHtml(w) {
   return `
     ${todayHero(w.days.find((d) => d.is_today))}
     ${busyBar(w)}
-    <div class="wk-sum"><p><b class="num">${w.done}</b> / ${w.planned} 堂完成<span class="muted">　已跑 ${fmt(w.actual_km, 1)} / ${fmt(w.planned_km, 1)} km${w.target_km ? `（目標 ${fmt(w.target_km, 1)}）` : ""}</span></p>
+    <div class="wk-sum"><p>${w.pre_join_km > 0
+      ? `<span class="muted">這週已跑 <b class="num">${fmt(w.actual_km, 1)}</b> km（含加入前 ${fmt(w.pre_join_km, 1)}）${w.target_km ? `／目標 ${fmt(w.target_km, 1)}` : ""}${w.planned ? `，剩下排 ${w.planned} 堂` : "，已經跑夠了"}</span>`
+      : `<b class="num">${w.done}</b> / ${w.planned} 堂完成<span class="muted">　已跑 ${fmt(w.actual_km, 1)} / ${fmt(w.planned_km, 1)} km${w.target_km ? `（目標 ${fmt(w.target_km, 1)}）` : ""}</span>`}</p>
       <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="本週完成度"><span style="width:${pct}%"></span></div></div>
     <ul class="wk">${rows}</ul>
     ${rows.includes("data-grip") ? `<p class="muted wk-hint">按住右邊的 ${ico("grip")} 拖到另一天，就能交換兩天的課。</p>` : ""}`;

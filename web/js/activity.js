@@ -284,7 +284,7 @@ function progressHtml(p) {
 }
 
 // 現在的實力：把「實力評估、可行性、能力診斷」合成一張。結論和要注意的事直接看到，怎麼判斷的收起來
-function assessHtml(s) {
+function assessHtml(s, simple = false) {
   const a = s.assess || {}, lv = s.level || {}, f = s.feasibility || {}, d = s.diag || {}, g = s.goal;
   const V = { realistic: ["ok", "目標合理"], ambitious: ["tight", "目標偏積極"], unrealistic: ["infeasible", "目標太遠"] };
   const FV = { ok: ["ok", "時間夠，有緩衝"], tight: ["tight", "時間剛好，沒有緩衝"], volume_short: ["tight", "做得到，但跑量不足"], infeasible: ["infeasible", "時間不夠"] };
@@ -308,7 +308,7 @@ function assessHtml(s) {
       ${d.limiter_label ? `<span class="verdict">${d.limiter === "balanced" ? "沒有明顯弱點" : `最該加強：${esc(plain(d.limiter_label))}`}</span>` : ""}
     </div>
     ${a.text ? `<p class="muted" style="margin-top:6px">${esc(plain(a.text))}</p>` : ""}
-    ${(a.risks || []).map((r) => `<div class="tip ${SEV[r.severity] || ""}" style="margin-top:10px"><h3>${r.severity === "danger" ? "⚠️ " : ""}${esc(plain(r.title))}</h3><p>${esc(plain(r.text))}</p></div>`).join("")}
+    ${(a.risks || []).filter((r) => !simple || r.severity === "danger").map((r) => `<div class="tip ${SEV[r.severity] || ""}" style="margin-top:10px"><h3>${r.severity === "danger" ? "⚠️ " : ""}${esc(plain(r.title))}</h3><p>${esc(plain(r.text))}</p></div>`).join("")}
     ${f.verdict === "infeasible" ? `
       <p style="margin-top:10px">${s.provisional ? `還沒選之前，課表先照「做得到的成績」${s.provisional_time ? `（${esc(s.provisional_time)}）` : ""}排。三個選項各有代價：` : "你選了照原目標練，課表會疊到時間允許的最高跑量，受傷風險較高。"}</p>
       <div class="choice">
@@ -317,14 +317,16 @@ function assessHtml(s) {
         ${s.decision !== "accept_risk" ? `<button data-choice="accept_risk"><b>照原目標練，接受較高的受傷風險</b><small>跑量只疊到 ${fmt(f.v_reachable, 0)} km/週，強度課配速仍以目標推算。</small></button>` : ""}
       </div>` : ""}
     ${f.assumed_target ? `<p class="muted" style="margin-top:8px">你沒填目標時間，先用目前能力推估的成績檢查。</p>` : ""}
-    ${excuseHtml(d, s.excused_weeks || [])}
+    ${excuseHtml(d, s.excused_weeks || [], simple)}
     <details class="help"><summary>${ico("info")}怎麼判斷的</summary><ul>${how.map((x) => `<li>${esc(plain(x))}</li>`).join("")}</ul></details>
   </section>`;
 }
 
 // 跑量偏低的週：如果是生病、出差或沒戴錶，標記後不算進基線和一致性
-function excuseHtml(d, excused) {
-  const low = d.low_week_list || [];
+function excuseHtml(d, excused, recentOnly = false) {
+  // 簡單模式只問最近 4 週：剛加入的人不用回想好幾個月前的事
+  const since = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
+  const low = (d.low_week_list || []).filter((x) => !recentOnly || x.week >= since);
   const weeks = [...new Map([...low.map((x) => [x.week, x.km]), ...excused.map((w) => [w, null])]).entries()].sort();
   if (!weeks.length) return "";
   const md = (w) => w.slice(5).replace("-", "/");
@@ -343,8 +345,12 @@ function wkHide(weeks, i) {
   return i < cur || i > cur + 7;
 }
 
+// 整季規劃分「簡單／詳細」：新手預設簡單（只看每週跑多少、長跑多長、有哪些課），想看判斷依據再切詳細
+const SV_KEY = () => `ic8_season_view_${S.me?.username || ""}`;
+
 async function viewSeason() {
   const s = await api("/api/season");
+  const simple = (localStorage.getItem(SV_KEY()) || (s.level?.level === "novice" ? "simple" : "detail")) === "simple";
   const g = s.goal;
   const TAG = { deload: "減量週", peak: "峰值", repeat: "重跑", phase_repeat: "回上一階段", flat: "固定頻率" };
   const maxK = Math.max(...s.weeks.map((w) => Math.max(w.target_km || 0, w.actual_km || 0)), 1);
@@ -355,16 +361,19 @@ async function viewSeason() {
 
   $app.innerHTML = `
     ${appbar("整季規劃", { back: true })}
+    <div class="seg" role="group" aria-label="顯示方式" style="margin-bottom:12px">
+      <button type="button" data-sv="simple" aria-pressed="${simple}">簡單</button>
+      <button type="button" data-sv="detail" aria-pressed="${!simple}">詳細</button></div>
     <section class="card">
       <h2>${esc(g.name || (s.mode === "race" ? "目標賽" : "訓練週期"))}</h2>
       <p class="muted" style="margin-top:4px">${s.mode === "race"
         ? `${g.race_date.replaceAll("-", "/")}，${fmt(g.distance_km, g.distance_km % 1 ? 1 : 0)} 公里${g.target ? `，目標 ${g.target}` : "，沒填目標時間（用目前能力推估）"}。從 ${s.plan_start.slice(5).replace("-", "/")} 起共 ${s.n_weeks} 週。`
         : `${g.race_passed ? "目標賽已經結束。" : ""}沒有設定比賽：每 ${s.n_weeks} 週一個循環。設定比賽日期，就會倒數著安排每個階段。`}</p>
       <div class="phasebar" aria-label="分期">${s.phases.map((p) => `<span class="${PHASE_CLS[p.phase]}" style="flex:${p.weeks}" title="${esc(p.label)} ${p.weeks} 週">${p.weeks >= 2 ? `${esc(p.label)} ${p.weeks}` : ""}</span>`).join("")}</div>
-      <ul class="why">${s.phases.map((p) => `<li><b>${esc(p.label)}</b> ${p.weeks} 週：${esc(p.purpose)}</li>`).join("")}</ul>
+      <ul class="why">${s.phases.map((p) => `<li><b>${esc(p.label)}</b> ${p.weeks} 週：${esc(plain(p.purpose))}</li>`).join("")}</ul>
     </section>
 
-    ${assessHtml(s)}
+    ${assessHtml(s, simple)}
 
     ${s.warnings.length || s.triggers.length ? `<section class="section">${s.warnings.map((x) => `<div class="tip warn"><h3>${esc(plain(x))}</h3></div>`).join("")}
       ${s.triggers.map((t) => `<div class="tip alert"><p class="muted">安全規則 · ${t.date.slice(5).replace("-", "/")}</p><h3>${esc(t.title)}</h3><p class="act">${esc(t.action)}</p></div>`).join("")}</section>` : ""}
@@ -379,7 +388,7 @@ async function viewSeason() {
             <span class="num" style="font-weight:700">${fmt(w.target_km, 1)} km</span></div>
           <div class="bar" aria-hidden="true"><i style="width:${(w.target_km / maxK) * 100}%"></i>${w.actual_km != null ? `<i class="act" style="width:${(w.actual_km / maxK) * 100}%"></i>` : ""}</div>
           <p class="muted" style="font-size:.8125rem;margin-top:4px">長跑 ${fmt(w.long_km, 1)} km${w.quality.length ? `；${esc(w.quality.join("、"))}` : "；只有輕鬆跑"}${w.actual_km != null ? `；已跑 ${fmt(w.actual_km, 1)} km` : ""}
-            ${[...w.notes, ...w.sched_notes].length ? `<br>${esc(plain([...w.notes, ...w.sched_notes].join("；")))}` : ""}</p></div>`).join("")}
+            ${!simple && [...w.notes, ...w.sched_notes].length ? `<br>${esc(plain([...w.notes, ...w.sched_notes].join("；")))}` : ""}</p></div>`).join("")}
       </div>
       ${s.weeks.some((_, wi) => wkHide(s.weeks, wi)) ? `<button type="button" class="btn outline block" id="wk-all" style="margin-top:8px">看全部 ${s.weeks.length} 週</button>` : ""}
       <p class="muted" style="margin-top:6px">淺色是計畫，深色細線是實際跑量。</p>
@@ -390,8 +399,8 @@ async function viewSeason() {
       <h2 id="ch" style="margin-bottom:8px">檢核點</h2>
       ${s.checkpoints.map((c) => { const r = c.result; return `<div class="card" style="margin-top:10px">
         <div class="section-head" style="margin:0"><h3>${c.date.slice(5).replace("-", "/")} · ${esc(c.label)}</h3>${c.key ? `<span class="badge">關鍵</span>` : ""}</div>
-        <p class="muted">${esc(c.purpose)}${c.equivalent_s ? `。照目標進度的等效成績 ${sec(c.equivalent_s)}` : ""}</p>
-        ${c.thresholds ? `<div class="bands">${c.thresholds.map((t, i) => `<span class="${r && r.verdict === t.verdict ? "hit" : ""}">${i === 3 ? `> ${sec(c.thresholds[2].max_s)}` : `≤ ${sec(t.max_s)}`}</span><span class="${r && r.verdict === t.verdict ? "hit" : ""}">${esc(t.verdict)}：${esc(t.text)}</span>`).join("")}</div>` : ""}
+        <p class="muted">${esc(plain(c.purpose))}${!simple && c.equivalent_s ? `。照目標進度的等效成績 ${sec(c.equivalent_s)}` : ""}</p>
+        ${c.thresholds && !simple ? `<div class="bands">${c.thresholds.map((t, i) => `<span class="${r && r.verdict === t.verdict ? "hit" : ""}">${i === 3 ? `> ${sec(c.thresholds[2].max_s)}` : `≤ ${sec(t.max_s)}`}</span><span class="${r && r.verdict === t.verdict ? "hit" : ""}">${esc(t.verdict)}：${esc(t.text)}</span>`).join("")}</div>` : ""}
         ${r ? `<div class="note-card" style="margin-top:10px">${ico("flag")}<span><b>結果 ${sec(r.seconds)}：${esc(r.verdict)}</b><br>${esc(r.text)}。配速區間已依這次成績重算。
           ${["slow_small", "slow_big"].includes(r.action) && !r.accepted ? `<br><button class="btn small" style="margin-top:8px" data-accept="${c.date}">採用建議，調整目標時間</button>` : r.accepted ? "<br>已調整目標。" : ""}</span></div>` : ""}
       </div>`; }).join("")}
@@ -400,13 +409,15 @@ async function viewSeason() {
     <section class="card" style="margin-top:16px" aria-labelledby="zh">
       <h2 id="zh">這階段的配速與心率上限</h2>
       <p class="muted">輕鬆跑照你現在的能力，強度課會隨著階段往目標配速靠近。最大心率 ${s.max_hr}${s.max_hr_source === "estimated" ? "（估算）" : ""}。</p>
-      <table class="zt"><thead><tr><th>區間</th><th>配速 /km</th><th>心率上限</th></tr></thead><tbody>
-        ${zrow("E", "輕鬆 E")}${zrow("M", "馬拉松 M")}${zrow("T", "節奏 T")}${zrow("I", "間歇 I")}${zrow("R", "快步 R")}${zrow("RP", "目標配速")}</tbody></table>
-      ${help([`輕鬆跑用的能力分數（跑力）${s.zones.vdot_easy}，強度課 ${s.zones.vdot_quality}。`, ...s.zones.notes.map(plain),
+      <table class="zt"><thead><tr><th>${simple ? "" : "區間"}</th><th>配速 /km</th><th>心率上限</th></tr></thead><tbody>
+        ${simple ? `${zrow("E", "輕鬆跑")}${zrow("RP", "比賽配速")}`
+          : `${zrow("E", "輕鬆 E")}${(g.distance_km || 0) >= 21 ? zrow("M", "馬拉松 M") : ""}${zrow("T", "節奏 T")}${zrow("I", "間歇 I")}${zrow("R", "快步 R")}${zrow("RP", "目標配速")}`}</tbody></table>
+      ${simple ? "" : help([`輕鬆跑用的能力分數（跑力）${s.zones.vdot_easy}，強度課 ${s.zones.vdot_quality}。`, ...s.zones.notes.map(plain),
         `輕鬆跑個人化校正：${s.model?.active ? `已啟用（${s.model.sample_count} 趟）` : plain(s.model?.reason || "資料不足")}。只有前後半心率差不到 5% 的輕鬆跑才算數。`].join(" "), "配速怎麼算的")}
       <button class="btn tonal block" data-go="#/me/health">個人最佳、成績預測、心率區間說明</button>
     </section>`;
   bindCommon();
+  document.querySelectorAll("[data-sv]").forEach((b) => (b.onclick = () => { localStorage.setItem(SV_KEY(), b.dataset.sv); viewSeason(); }));
   const all = document.getElementById("wk-all");
   if (all) all.onclick = () => { document.querySelectorAll("[data-more]").forEach((x) => (x.hidden = false)); all.remove(); };
   document.querySelectorAll("[data-choice]").forEach((b) => (b.onclick = () => act(b, async () => {

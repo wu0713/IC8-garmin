@@ -167,6 +167,7 @@ CHECKPOINTS = [
     {"at": 0.55, "div": 2, "effort": "全力", "purpose": "關鍵檢核點，決定要不要調目標", "event": "race_c", "key": True},
     {"at": 0.82, "div": 1, "effort": "控速", "purpose": "演練裝備與補給，驗證配速", "event": "race_b"},
 ]
+EASY_TEST_EFFORT = "舒服跑"         # 新手／剛恢復的人：基礎期的測驗不跑全力
 MIN_TEST_KM = 3.0                  # 補值：測驗距離最短 3 km
 CHECK_BANDS = [   # (相對等效成績的上限比例, 判讀, 動作代碼, 說明)
     (0.0, "超前", "hold", "照表走，不加量"),

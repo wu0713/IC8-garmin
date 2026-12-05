@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 from statistics import mean
 
 from . import analysis, auth, coach, db, game, metrics, strength, sync, progress
+from . import plan_tables as T
 from .config import TZ
 from .garmin_client import DemoGarmin, RealGarmin, today_local
 from .metrics import fmt_pace
@@ -244,6 +245,7 @@ def summary(user_id: int) -> dict:
     return {
         "device": device, "provider": user["provider"], "last_sync": user["last_sync"],
         "last_sync_error": user["last_sync_error"], "rings": rings, "race": race, "checkin": dash.get("checkin"), "today": dash["plan"]["days"][0],
+        "checkin_advice": _open_advice(user_id, today, dash.get("checkin")),
         "strength_today": _strength_today(user_id, today, dash["plan"]["days"][0]),
         "new_pbs": progress.recent_pbs(user_id, days=3),
         "ask_intro": _ask_intro(user_id, today),
@@ -661,10 +663,13 @@ def this_week(user_id: int) -> dict:
     run_days = [x for x in out if x["plan"] and x["plan"]["kind"] not in ("rest", "done", "event", "race", "strength")]
     planned_km = sum(x["plan"].get("distance_km") or 0 for x in run_days)
     actual_km = sum(a["km"] for x in out for a in x["actual"])
+    # 加入 App 之前這週就跑過的（那幾天沒有排課）：不算「比計畫多」
+    pre_join_km = sum(a["km"] for x in out if not x["plan"] and x["date"] < today.isoformat() for a in x["actual"])
     pl = dash["plan"]
-    tips = week_tips(out, done, planned_n, missed, too_hard, planned_km, actual_km, dash, today)
+    tips = week_tips(out, done, planned_n, missed, too_hard, planned_km, actual_km, dash, today, pre_join_km)
     return {"week_start": w0.isoformat(), "days": out, "done": done, "planned": planned_n,
             "planned_km": round(planned_km, 1), "actual_km": round(actual_km, 1), "target_km": pl.get("target_km"),
+            "pre_join_km": round(pre_join_km, 1),
             "phase_label": pl.get("phase_label"), "week_idx": pl.get("week_idx"), "n_weeks": pl.get("n_weeks"),
             "limiter_label": pl.get("limiter_label"), "verdict": pl.get("verdict"), "hold": pl.get("hold"),
             "decision": pl.get("decision"), "provisional": pl.get("provisional"), "provisional_time": pl.get("provisional_time"),
@@ -672,6 +677,25 @@ def this_week(user_id: int) -> dict:
             "stoploss": pl.get("stoploss") or [], "next_checkpoint": pl.get("next_checkpoint"), "check": pl.get("check"),
             "readiness": dash["readiness"], "notes": pl["notes"], "tips": tips,
             "checkin": dash.get("checkin"), "busy": busy_week_on(user_id, today)}
+
+
+def _open_advice(user_id: int, today: date, ck: dict | None) -> dict | None:
+    """填了「很累／很糟／哪裡痛」、課還沒改：首頁一直留著建議和改課選項（不是只在填完時跳一次）。"""
+    if not ck or not ((ck.get("feeling") or 5) <= 2 or ck.get("pain")) or ck.get("skip"):
+        return None
+    adv = coach.checkin_advice(user_id, today.isoformat(), ck.get("feeling"), ck.get("pain"))
+    pl = adv.get("plan") or {}
+    if pl.get("kind") in (None, "rest", "strength") and adv.get("target") == today.isoformat():
+        # 今天本來就休息：痛或很累的話，看明天那堂課要不要調整
+        tm = (today + timedelta(days=1)).isoformat()
+        adv = coach.checkin_advice(user_id, tm, ck.get("feeling"), ck.get("pain"), ck_date=today.isoformat())
+        adv.update({"target_label": "明天", "headline": (adv.get("headline") or "").replace("今天", "明天")})
+        pl = adv.get("plan") or {}
+    if not adv.get("severity") or not adv.get("options") or pl.get("kind") in (None, "rest", "recovery", "done", "strength"):
+        return None
+    if (coach._plan_rows(user_id, adv["target"], adv["target"]).get(adv["target"]) or {}).get("override"):
+        return None                           # 已經照建議改過課了
+    return adv
 
 
 BUSY_NAME = "這週很忙"
@@ -684,7 +708,7 @@ def busy_week_on(user_id: int, today: date) -> bool:
                and e["date"] <= (w0 + timedelta(days=6)).isoformat() for e in db.get_prefs(user_id).get("events") or [])
 
 
-def week_tips(days, done, planned_n, missed, too_hard, planned_km, actual_km, dash, today):
+def week_tips(days, done, planned_n, missed, too_hard, planned_km, actual_km, dash, today, pre_join_km=0.0):
     tips = []
 
     def add(level, title, why, action, act=None):
@@ -715,13 +739,20 @@ def week_tips(days, done, planned_n, missed, too_hard, planned_km, actual_km, da
             "要不要改成輕鬆跑由你決定；改了就不補回來。", {"type": "easy", "date": nxt["date"], "label": "改成輕鬆跑"})
     if planned_n and done == planned_n and not left:
         add("good", "本週課表全部完成！", f"完成 {done} 堂，共 {round(actual_km, 1)} km。", "好好休息，下週繼續。")
+    elif pre_join_km >= 1 and not left and (pl.get("target_km") or 0) and pre_join_km >= (pl.get("target_km") or 0) - T.MIN_EASY_KM:
+        add("good", "這週的量已經跑夠了", f"加入前這週已經跑了 {round(pre_join_km, 1)} km（這週目標 {pl.get('target_km'):g} km）。",
+            "剩下的日子休息或散步就好，下週一開始照課表練。")
+    elif pre_join_km >= 1:
+        add("info", "加入前跑的也算進去了", f"這週加入前已經跑了 {round(pre_join_km, 1)} km，剩下的日子只排還差的量。",
+            "照表跑就好，不用補。")
     elif planned_n and actual_km > planned_km * 1.15 and actual_km > 10:
         add("warn", "這週跑得比計畫多", f"實際 {round(actual_km, 1)} km，計畫 {round(planned_km, 1)} km。",
             "多出來的量會吃掉後面的恢復；接下來幾天照表走，不要再加。")
     cp = pl.get("next_checkpoint")
     if cp and cp["date"] <= (today + timedelta(days=10)).isoformat():
         add("info", f"{cp['date'][5:].replace('-', '/')} 是檢核點：{cp['label']}", cp["purpose"] + "。",
-            "照計畫全力（或控速）跑，不要另外加量。" if pl.get("imported") else "測驗完會依成績重算配速；照計畫全力（或控速）跑，不要另外加量。")
+            ("用舒服的速度跑完、記下時間就好，不用拚。" if T.EASY_TEST_EFFORT in (cp.get("label") or "")
+             else "照計畫全力（或控速）跑，不要另外加量。" if pl.get("imported") else "測驗完會依成績重算配速；照計畫全力（或控速）跑，不要另外加量。"))
     if not tips:
         add("info", "照計畫進行中", f"已完成 {done} / {planned_n} 堂。", "有狀況隨時在下面調整課表。")
     return tips

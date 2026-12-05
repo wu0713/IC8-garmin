@@ -941,6 +941,14 @@ def build_season(*, ath: dict, goal: dict, prefs: dict, snap: dict, today: date)
     longs = long_run_series(vols, phases, goal["distance_km"], snap.get("start_long_km") or v_base * 0.3, max_long_km, pace_e)
     cp_goal = {**goal, "target_s": max(goal.get("target_s") or 0, feas.get("achievable_s") or 0) or None} if provisional else goal
     cps = [] if hold else make_checkpoints(n, phases, cp_goal, plan_start)
+    # 新手、或最近跑量比過去低很多（受傷停跑剛回來）：第一次測驗（和基礎期的測驗）不跑全力，改成「舒服跑完看時間」
+    returning = (diag.get("capacity_km") or 0) > (diag.get("baseline_km") or 0) * 1.5 and (diag.get("capacity_km") or 0) >= 10
+    if level == "novice" or returning:
+        for cp in cps:
+            if cp["effort"] == "全力" and (phases[cp["week"]] == "base" or not cp.get("key")):
+                cp.update({"effort": T.EASY_TEST_EFFORT, "thresholds": None, "equivalent_s": None,
+                           "purpose": "用舒服、還能講話的速度跑完，看花多少時間，跟之後比較進步",
+                           "label": f"測驗：{cp['test_km']:g} km {T.EASY_TEST_EFFORT}"})
     # 測驗距離不能比到那時練過的長跑長太多（低跑量的人賽前 3 週直接跑 21 km 很危險）
     for cp in cps:
         allow = max(longs[:cp["week"]] + [snap.get("start_long_km") or 0]) + T.LONG_STEP_KM

@@ -151,9 +151,34 @@ function raceLine(r, partner) {
 }
 
 
+// 今天的狀態只講一個結論：今日體力、晨報、自己填的身體狀況取最保守的那個（不會一邊說「需要恢復」一邊說「狀態不錯」）
+const VERDICT = {
+  go: { tone: "good", hp: "green", text: "狀態不錯，照課表跑" },
+  reduce: { tone: "warn", hp: "yellow", text: "有點疲勞，今天別勉強" },
+  rest: { tone: "bad", hp: "red", text: "身體需要恢復，今天放輕鬆" },
+};
+function todayVerdict(d, bd) {
+  const rank = { go: 0, reduce: 1, rest: 2 };
+  const fromHp = { green: "go", yellow: "reduce", red: "rest" }[d.readiness.level] || "go";
+  let v = fromHp;
+  if (bd && bd.kind === "morning" && bd.enough && rank[bd.level] > rank[v]) v = bd.level;
+  const ck = d.checkin || {};
+  if ((ck.feeling && ck.feeling <= 2) || (ck.pain && ck.pain !== "none")) v = rank[v] < 1 ? "reduce" : v;
+  if (ck.feeling === 1) v = "rest";
+  return v;
+}
+
+// 填了很累／很糟／哪裡痛、課還沒改：首頁一直留著建議，點開就是改課選項
+function adviceCard(a) {
+  if (!a) return "";
+  return `<button class="card tip warn ck-adv" id="ck-adv" style="display:block;width:100%;text-align:left;font:inherit;margin-bottom:12px">
+    <h3>${esc(a.headline || "今天建議調整")}</h3>
+    <p>${a.why?.length ? `因為${esc(a.why.join("、"))}。` : ""}${a.plan ? `${a.target_label}排的是「${esc(a.plan.title)}」，` : ""}點這裡選怎麼調整 ${ico("chevron")}</p></button>`;
+}
+
 // 今日任務卡：最上面。夥伴只在這裡出現一次，泡泡裡講晨報／晚報的重點（比賽前 7 天改講賽前叮嚀）
 function todayCard(d, bd) {
-  const t = d.today, r = d.readiness;
+  const t = d.today, r = d.readiness, v = todayVerdict(d, bd);
   const said = raceLine(d.race, d.partner) || bd?.line || "";
   const meta = [t.time && t.distance_km ? `${t.time} 開始` : "", t.distance_km ? `${fmt(t.distance_km, 1)} 公里` : "",
     t.minutes ? `約 ${t.minutes} 分鐘` : "", t.hr_cap ? `心率 ≤ ${t.hr_cap}` : ""].filter(Boolean).join("、");
@@ -167,13 +192,13 @@ function todayCard(d, bd) {
         <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
       </span>
     </button>
-    ${said ? `<button class="pet-say tone-${bd?.tone || "good"}" data-go="#/brief/${bd?.kind || "morning"}">
+    ${said ? `<button class="pet-say tone-${VERDICT[v].tone}" data-go="#/brief/${bd?.kind || "morning"}">
       <span class="bubble">${esc(said)}</span>
-      <small>${bd ? `${esc(bd.label)}：${esc(bd.headline)}` : "看今天的報告"}${ico("chevron")}</small></button>` : ""}
+      <small>${bd ? `看${esc(bd.label)}：為什麼這樣判斷` : "看今天的報告"}${ico("chevron")}</small></button>` : ""}
     <button class="quest-main" data-go="${go}">
       <span class="quest-bot">
-        <span class="hp"><span>今日體力</span><span class="segbar ${r.level}"><span style="width:${r.score}%"></span></span><span class="num">${r.score}/100</span></span>
-        <span class="muted">${{ green: "狀態不錯，照課表跑", yellow: "狀態普通，別勉強", red: "需要恢復，放輕鬆" }[r.level]}${t.minutes && meta ? `。${esc(t.summary)}` : ""}</span>
+        <span class="hp"><span>今日體力</span><span class="segbar ${VERDICT[v].hp}"><span style="width:${r.score}%"></span></span><span class="num">${r.score}/100</span></span>
+        <span class="muted"><b>${d.checkin?.pain && d.checkin.pain !== "none" && v !== "rest" ? "有地方痛，今天別勉強" : VERDICT[v].text}</b>${t.minutes && meta ? `。${esc(t.summary)}` : ""}</span>
         <span class="q-cta">${d.today_activity ? "看今天的訓練報告" : t.steps?.length ? "看課表內容與調整" : "看本週課表"}${ico("chevron")}</span>
       </span>
     </button>
@@ -191,6 +216,7 @@ async function viewSummary() {
     ${onboardCard()}
 
     ${todayCard(d, bd)}
+    ${adviceCard(d.checkin_advice)}
     ${checkinHtml(d.checkin)}
     ${raceStrip(d.race)}
     <div class="strip dev">
@@ -218,6 +244,8 @@ async function viewSummary() {
   bindCommon();
   document.getElementById("sync").onclick = (e) => syncNow(e.currentTarget);
   bindCheckin(d.checkin, () => viewSummary());
+  const adv = document.getElementById("ck-adv");
+  if (adv) adv.onclick = () => checkinSheet(d.checkin_advice, () => viewSummary());
   const obHide = document.getElementById("ob-hide");
   if (obHide) obHide.onclick = async () => {
     obHide.closest(".onboard").remove();

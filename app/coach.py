@@ -505,14 +505,16 @@ CARE = {
 RED_FLAGS = ["明顯腫脹或瘀青", "走路、上下樓梯就會痛", "晚上休息時也會痛", "按壓骨頭某一點特別痛", "痛超過一週沒有改善"]
 
 
-def checkin_advice(uid: int, ds: str, feel: int | None, pain: str | None) -> dict:
-    """填完身體狀況之後：今天的課要不要改、痛的地方怎麼處理、要不要就醫。"""
-    days = [(date.fromisoformat(ds) - timedelta(days=i)).isoformat() for i in range(T.PAIN_DAYS)]
+def checkin_advice(uid: int, ds: str, feel: int | None, pain: str | None, ck_date: str | None = None) -> dict:
+    """填完身體狀況之後：今天的課要不要改、痛的地方怎麼處理、要不要就醫。
+    ck_date：身體狀況是哪天填的（預設就是 ds；看明天的課時傳今天，連續天數才不會多算一天）。"""
+    ck_date = ck_date or ds
+    days = [(date.fromisoformat(ck_date) - timedelta(days=i)).isoformat() for i in range(T.PAIN_DAYS)]
     rows = {r["date"]: r for r in db.q("SELECT date, pain, feeling FROM checkins WHERE user_id=? AND date IN (%s)" % ",".join("?" * len(days)),
                                        (uid, *days))}
     streak = 0
     for d in days:
-        if pain and (rows.get(d) or {}).get("pain") == pain or (d == ds and pain):
+        if pain and (rows.get(d) or {}).get("pain") == pain or (d == ck_date and pain):
             streak += 1
         else:
             break

@@ -73,3 +73,19 @@ def test_checkin_rejects_past_dates(client):
     h = _user(client, "dan")
     client.post("/api/garmin/demo", headers=h)
     assert client.post("/api/checkin", headers=h, json={"date": "2020-01-01", "feeling": 3}).status_code == 400
+
+
+def test_checkin_updates_morning_brief_and_summary(client):
+    """填「很糟」之後晨報立刻跟著改，首頁也一直留著改課建議（不會一邊很糟一邊說狀態不錯）。"""
+    h = _user(client, "erin")
+    client.post("/api/garmin/demo", headers=h)
+    client.post("/api/sync", headers=h)
+    client.put("/api/prefs", headers=h, json={"days": [0, 1, 2, 3, 4, 5, 6]})
+    client.get("/api/brief/morning", headers=h)                       # 先產生一份（還沒填）
+    client.post("/api/checkin", headers=h, json={"feeling": 1})
+    b = client.get("/api/brief/morning", headers=h).json()
+    assert b["level"] != "go" and b["checked_in"]
+    s = client.get("/api/summary", headers=h).json()
+    adv = s.get("checkin_advice")
+    if adv:                                                          # 今天／明天有排跑步才會有
+        assert adv["severity"] == "rest" and adv["options"]
