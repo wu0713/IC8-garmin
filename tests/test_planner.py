@@ -263,7 +263,7 @@ def test_travel_and_ride_and_guard():
 def test_checkpoints_positions_and_bands():
     ph = engine.split_phases(17, {"flags": []})
     cps = engine.make_checkpoints(17, ph, goal(), MON)
-    assert [c["test_km"] for c in cps] == [round(HALF / 4, 1), round(HALF / 2, 1), round(HALF, 2)]
+    assert [c["test_km"] for c in cps] == [5.0, 10.0, round(HALF, 2)]   # 半馬 ÷ 4、÷ 2 取整數：5、10 km
     eq = cps[1]["equivalent_s"]
     assert engine.judge_checkpoint(cps[1], eq - 10, cps[1]["test_km"])["action"] == "hold"
     assert engine.judge_checkpoint(cps[1], eq * 1.03, cps[1]["test_km"])["action"] == "on_track"

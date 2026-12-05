@@ -163,11 +163,12 @@ A_RACE_GUARD_DAYS = 21             # 其他事件落入 A 級賽前 3 週 → �
 
 # ───────────── 第 8 層：檢核點 ─────────────
 CHECKPOINTS = [
-    {"at": 0.30, "div": 4, "effort": "全力", "purpose": "確認基礎期有效，重算 VDOT", "event": "race_c"},
+    {"at": 0.30, "div": 4, "effort": "全力", "purpose": "確認基礎期有效，跑完依成績重算配速", "event": "race_c"},
     {"at": 0.55, "div": 2, "effort": "全力", "purpose": "關鍵檢核點，決定要不要調目標", "event": "race_c", "key": True},
     {"at": 0.82, "div": 1, "effort": "控速", "purpose": "演練裝備與補給，驗證配速", "event": "race_b"},
 ]
 EASY_TEST_EFFORT = "舒服跑"         # 新手／剛恢復的人：基礎期的測驗不跑全力
+TEST_KM_STEPS = (3, 4, 5, 6, 8, 10, 12, 15, 16, 18, 20)   # 測驗取整數距離（半馬 ÷ 4 不排 5.3 km，排 5 km）
 MIN_TEST_KM = 3.0                  # 補值：測驗距離最短 3 km
 CHECK_BANDS = [   # (相對等效成績的上限比例, 判讀, 動作代碼, 說明)
     (0.0, "超前", "hold", "照表走，不加量"),
