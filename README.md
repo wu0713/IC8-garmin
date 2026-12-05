@@ -118,7 +118,14 @@ powershell -ExecutionPolicy Bypass -File .\deploy\setup-windows.ps1
 | Garmin 同步一直失敗（通常是 Garmin 改了登入方式） | `bash deploy/update.sh`（Windows：重新執行 setup 腳本） |
 | 看執行紀錄 | `docker compose logs -f`（Windows：`data\server.log`） |
 | 暫時關閉對外網址 | `tailscale funnel --bg 8000 off` |
-| 備份 | 複製整個 `data/` 資料夾 |
+| 備份 | 自動：每天凌晨 3:17 存一份到 `data/backups/`，保留最近 14 份（見下方） |
+
+**自動備份與還原**
+
+- 伺服器每天凌晨會把資料庫存一份 `data/backups/ic8-年-月-日.sqlite3`，只留最近 14 份；啟動時今天還沒備份也會馬上補一份。備份時不用停機。
+- 想放到別顆硬碟或雲端同步資料夾（例如 OneDrive），在 `.env` 加 `BACKUP_DIR=D:\IC8備份`；保留份數用 `BACKUP_KEEP=30`；時間用 `BACKUP_HOUR=4`。
+- 還原：先關掉伺服器 → 把 `data/ic8.sqlite3` 改名留著（例如 `ic8.sqlite3.old`）→ 把想要的那份備份複製成 `data/ic8.sqlite3` → 再啟動。
+- 加密金鑰 `data/secret.key` 不在備份裡。換電腦時要連它一起搬，否則大家要重新連結 Garmin（跑步紀錄不受影響）。金鑰不要放到公開或共用的地方。
 
 > 安全性：
 > - App 只監聽本機（`127.0.0.1`），外面只能從 Funnel 的 https 網址進來。
