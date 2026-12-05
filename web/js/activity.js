@@ -294,7 +294,7 @@ function assessHtml(s) {
     ...(lv.why || []),
     ...(a.cur_vdot ? [`目前跑力（VDOT）約 ${a.cur_vdot}：用近期最快的 3–10 公里成績推算的能力分數，越高越快。`] : []),
     ...(f.why || []),
-    ...(d.limiter_label ? [`最該加強：${d.limiter_label}。${d.shape || ""}`] : []),
+    ...(d.limiter_label ? [`最該加強：${plain(d.limiter_label)}。${d.shape || ""}`] : []),
     ...(d.rule ? [`判斷依據：${d.rule}`] : []),
     ...(d.why || []),
     "這些判斷在開季時做一次並固定下來，避免課表每天變樣；配速則會跟著新成績更新。程度不準可以到「目標與課表偏好 → 課表內容」自己指定。",
@@ -336,6 +336,13 @@ function excuseHtml(d, excused) {
   </div>`;
 }
 
+// 整季很長時（例如 40 週後的比賽），每週跑量只先列這週和接下來 7 週，其他按「看全部」
+function wkHide(weeks, i) {
+  if (weeks.length <= 10) return false;
+  const cur = Math.max(0, weeks.findIndex((w) => w.current));
+  return i < cur || i > cur + 7;
+}
+
 async function viewSeason() {
   const s = await api("/api/season");
   const g = s.goal;
@@ -365,7 +372,7 @@ async function viewSeason() {
     <section class="section" aria-labelledby="wh2">
       <h2 id="wh2" style="margin-bottom:8px">每週跑量</h2>
       <div class="card" style="padding:4px 14px">
-        ${s.weeks.map((w) => `<div class="wkrow ${w.current ? "cur" : ""}">
+        ${s.weeks.map((w, wi) => `<div class="wkrow ${w.current ? "cur" : ""}" ${wkHide(s.weeks, wi) ? "hidden data-more" : ""}>
           <div class="top"><b class="num">${w.week_start.slice(5).replace("-", "/")}</b>
             <span class="badge ${PHASE_CLS[w.phase]}">${esc(w.phase_label)}</span>
             <span class="muted" style="font-size:.8125rem">${TAG[w.tag] ? `<span class="badge">${TAG[w.tag]}</span> ` : ""}${w.checkpoint ? "🎯 " : ""}${w.events.length ? `📌 ${esc(w.events.join("、"))}` : ""}</span>
@@ -374,6 +381,7 @@ async function viewSeason() {
           <p class="muted" style="font-size:.8125rem;margin-top:4px">長跑 ${fmt(w.long_km, 1)} km${w.quality.length ? `；${esc(w.quality.join("、"))}` : "；只有輕鬆跑"}${w.actual_km != null ? `；已跑 ${fmt(w.actual_km, 1)} km` : ""}
             ${[...w.notes, ...w.sched_notes].length ? `<br>${esc(plain([...w.notes, ...w.sched_notes].join("；")))}` : ""}</p></div>`).join("")}
       </div>
+      ${s.weeks.some((_, wi) => wkHide(s.weeks, wi)) ? `<button type="button" class="btn outline block" id="wk-all" style="margin-top:8px">看全部 ${s.weeks.length} 週</button>` : ""}
       <p class="muted" style="margin-top:6px">淺色是計畫，深色細線是實際跑量。</p>
       ${help("每 3–4 週一個減量週（跑量 × 0.7），讓身體吸收訓練；跑量最高的一週在賽前第 3–4 週，最後三週照 75% → 55% → 35% 遞減，比賽當天腿最有力。", "跑量為什麼這樣排")}
     </section>
@@ -399,6 +407,8 @@ async function viewSeason() {
       <button class="btn tonal block" data-go="#/me/health">個人最佳、成績預測、心率區間說明</button>
     </section>`;
   bindCommon();
+  const all = document.getElementById("wk-all");
+  if (all) all.onclick = () => { document.querySelectorAll("[data-more]").forEach((x) => (x.hidden = false)); all.remove(); };
   document.querySelectorAll("[data-choice]").forEach((b) => (b.onclick = () => act(b, async () => {
     const c = b.dataset.choice;
     if (c === "accept_risk" && !confirm("照原目標練：跑量只疊到時間允許的最高值，強度課仍用目標配速。受傷風險較高，確定嗎？")) return;

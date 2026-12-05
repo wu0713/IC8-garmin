@@ -416,3 +416,91 @@ def test_race_voice_lines_cover_all_partners():
     for sp, d in v.items():
         assert d["mood"].get("race") and d["mood"].get("raceday"), sp
         assert all("{days}" in t or "{race}" in t or "#" in t for t in d["mood"]["race"]), sp
+
+
+def test_season_rediagnoses_when_history_arrives_after_goal():
+    """先設目標、後來才連手錶（或 Apple 資料晚到、匯入舊紀錄）：開季時沒資料，資料進來後要重新診斷，
+    不能把每週跑 30 km 的人當新手從 8 km 排起。"""
+    from datetime import timedelta
+    from app import auth, db, sync, season
+    from app.garmin_client import today_local
+    uid = auth.create_user("late_history", "secret12")
+    with db.tx() as c:
+        c.execute("UPDATE users SET provider='garmin' WHERE id=?", (uid,))
+    sync.replan(uid)                                   # 還沒有任何紀錄就先排了一次
+    assert season.load_snap(uid)["diag"]["baseline_km"] == 0
+    T = today_local()
+    with db.tx() as c:                                 # 一年的紀錄進來：每週 3 次、各 10 km
+        for w in range(1, 40):
+            for k, off in enumerate((0, 2, 5)):
+                ds = (T - timedelta(weeks=w, days=-off)).isoformat()
+                c.execute("INSERT OR IGNORE INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s,avg_hr,max_hr) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?)", (uid, f"h{w}-{k}", ds, ds + " 06:30:00", "running", "跑步", 10000, 3600, 140, 160))
+    sync.replan(uid)
+    snap = season.load_snap(uid)
+    assert snap["diag"]["baseline_km"] >= 25, snap["diag"]["baseline_km"]
+    assert snap["level"] != "novice"
+
+
+@pytest.mark.parametrize("weekday", [0, 3, 5])
+def test_new_season_midweek_only_schedules_remaining_days(weekday):
+    """星期四才開始用：週一到週三已經過去，課要排在今天以後，跑量也照剩下的日子縮。"""
+    from datetime import date, timedelta
+    from app import sync, db
+    T = date(2026, 11, 30) + timedelta(days=weekday)
+    uid = _regular_runner(f"midweek{weekday}", T)
+    prefs = db.get_prefs(uid); prefs["days"] = [0, 1, 2, 3, 4, 5, 6]
+    with db.tx() as c:
+        import json as _j
+        c.execute("INSERT OR REPLACE INTO prefs(user_id, data) VALUES(?,?)", (uid, _j.dumps(prefs)))
+    sync.compute(uid, today=T)
+    from app import season
+    cx = season.Ctx(uid, T)
+    assert cx.snap["created"] == T.isoformat()
+    week0 = cx.schedule(cx.week_idx(T))["days"]                      # 這一整週（週一到週日）排的課
+    runs = {d: w for d, w in week0.items() if w["kind"] not in ("rest", "strength")}
+    assert runs, "這週剩下的日子要有課"
+    assert all(d >= T.isoformat() for d in runs), sorted(runs)    # 已經過去的日子不能有課
+    left = 7 - T.weekday()
+    full = cx.week(cx.week_idx(T))["target_km"]
+    assert sum(w["distance_km"] for w in runs.values()) <= full * (left / 7) * 1.6 + 6    # 不會把整週的量塞進剩下幾天
+
+
+def _regular_runner(name, T):
+    """每週 4 跑、各 8 km，紀錄 20 週"""
+    from datetime import timedelta
+    from app import auth, db
+    uid = auth.create_user(name, "secret12")
+    with db.tx() as c:
+        c.execute("UPDATE users SET provider='garmin' WHERE id=?", (uid,))
+        for w in range(1, 21):
+            for k, off in enumerate((0, 2, 4, 6)):
+                ds = (T - timedelta(days=T.weekday()) - timedelta(weeks=w) + timedelta(days=off)).isoformat()
+                c.execute("INSERT OR IGNORE INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s,avg_hr,max_hr) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?)", (uid, f"r{w}-{k}", ds, ds + " 06:30:00", "running", "跑步", 8000, 2880, 140, 160))
+    return uid
+
+
+def test_leaderboard_cache_updates_and_includes_apple():
+    from datetime import date
+    from app import auth, db, game
+    T = date.today().isoformat()
+    a = auth.create_user("lb_apple", "secret12")
+    with db.tx() as c:
+        c.execute("UPDATE users SET provider='apple' WHERE id=?", (a,))
+    rows = {r["user_id"]: r for r in game.leaderboard()}
+    assert a in rows                                          # Apple Watch 的朋友也要上榜
+    before = rows[a]["week_km"]
+    calls = []
+    orig = game.compute
+    game.compute = lambda uid, *k, **kw: (calls.append(uid), orig(uid, *k, **kw))[1]
+    try:
+        game.leaderboard()
+        assert a not in calls                                 # 資料沒變：不重算
+        with db.tx() as c:
+            c.execute("INSERT INTO activities(user_id,activity_id,date,start_local,type,name,distance_m,duration_s) VALUES(?,?,?,?,?,?,?,?)",
+                      (a, "lb1", T, T + " 07:00:00", "running", "跑步", 5000, 1800))
+        rows = {r["user_id"]: r for r in game.leaderboard()}
+        assert a in calls and rows[a]["week_km"] >= before + 4.9   # 跑了一趟：馬上更新
+    finally:
+        game.compute = orig

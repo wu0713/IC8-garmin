@@ -77,8 +77,8 @@ def monday(d: date) -> date:
 
 # ═════════════════════════════ L1 能力診斷 ═════════════════════════════
 
-LIMITER_ZH = {"endurance": "耐力受限", "speed": "速度受限", "pacing": "配速自我控制",
-              "consistency": "一致性受限", "balanced": "沒有明顯短板"}
+LIMITER_ZH = {"endurance": "耐力", "speed": "速度", "pacing": "控制配速",
+              "consistency": "跑得規律", "balanced": "沒有明顯弱點"}     # 畫面上顯示成「最該加強：耐力」
 LIMITER_SHAPE = {
     "endurance": "基礎期拉長（≥ 40% 總週數），前期只有輕鬆跑和 20 秒快步，沒有強度課",
     "speed": "跑量維持，強度課提高到每週 3 次，專項期拉長",
@@ -162,7 +162,7 @@ def diagnose(ath: dict, goal: dict) -> dict:
         rule = rule or f"長跑後段心率很穩（{ratio}），耐力夠，但目前速度推估 {fmt_time(pred_goal_s)} 慢於目標"
     elif long is None:
         flags.append("endurance")
-        rule = rule or "沒有夠長的長跑可以證明耐力，先當作耐力受限"
+        rule = rule or "沒有夠長的長跑可以證明耐力，先當作耐力不夠"
     limiter = flags[0] if flags else "balanced"
     if not flags:
         rule = "沒有符合任何受限條件"
@@ -683,6 +683,8 @@ def expand_events(events: list[dict], goal: dict, plan_start: date, n_weeks: int
         try:
             d0 = date.fromisoformat(ev["date"])
             d1 = date.fromisoformat(ev.get("end_date") or ev["date"])
+            if ev.get("type") not in ("travel", "illness", "endurance", "trail"):
+                d1 = d0                               # 比賽只有一天（畫面也只有多天行程能填結束日）
         except (KeyError, ValueError, TypeError):
             continue
         spec = T.EVENT_TYPES.get(ev.get("type") or "race_b", T.EVENT_TYPES["race_b"])
@@ -802,7 +804,7 @@ def evaluate_stoploss(*, today: date, checkins: dict[str, dict], rhr: dict[str, 
         base = median(hist)
         if all(v > base + T.RHR_DELTA for v in recent):
             out.append({"rule": "rhr", "title": f"晨間靜止心率連續 {T.RHR_DAYS} 天比基準 {round(base)} 高 {T.RHR_DELTA} 以上",
-                        "action": f"本週剩下的跑量砍 {round(T.RHR_VOLUME_CUT * 100)}%，質量課改成輕鬆跑", "base": round(base)})
+                        "action": f"本週剩下的跑量砍 {round(T.RHR_VOLUME_CUT * 100)}%，強度課改成輕鬆跑", "base": round(base)})
     # 3. 連續 2 週完成度 < 80%
     done = [w for w in week_completion if w.get("planned_km")]
     if len(done) >= T.COMPLETION_WEEKS and all(w["actual_km"] / w["planned_km"] < T.COMPLETION_MIN for w in done[-T.COMPLETION_WEEKS:]):
@@ -942,7 +944,11 @@ def build_season(*, ath: dict, goal: dict, prefs: dict, snap: dict, today: date)
     # 測驗距離不能比到那時練過的長跑長太多（低跑量的人賽前 3 週直接跑 21 km 很危險）
     for cp in cps:
         allow = max(longs[:cp["week"]] + [snap.get("start_long_km") or 0]) + T.LONG_STEP_KM
-        if cp["test_km"] > allow and allow >= T.MIN_TEST_KM:
+        # 也不能比那一週排的長跑長太多（週量只有 7 km 的人，測驗排 10 km 全力太硬）
+        if cp["week"] < len(longs):
+            allow = min(allow, longs[cp["week"]] + T.LONG_STEP_KM)
+        allow = max(allow, T.MIN_TEST_KM)
+        if cp["test_km"] > allow:
             km = max(T.MIN_TEST_KM, math.floor(allow))
             cp.update({"test_km": km, "label": f"測驗：{km:g} km {cp['effort']}",
                        "shortened": f"原本 {goal['distance_km'] / 1:g} km，依目前長跑距離縮短，避免一次跳太多"})
@@ -996,11 +1002,17 @@ def build_season(*, ath: dict, goal: dict, prefs: dict, snap: dict, today: date)
         if wm.get("race_km"):
             v = max(0, v - wm["race_km"])
             notes.append(f"這週的比賽 {wm['race_km']:g} km 算進週跑量")
+        # 行程週（出差、B 級賽…）跑量打折時，長跑也照比例縮，不然長跑會佔掉大半週（例如週量 20、長跑 11.7）
+        long_i = longs[i]
+        if vols[i] and v < vols[i] * 0.95:
+            long_i = round(longs[i] * v / vols[i] * 2) / 2
+            if long_i < T.MIN_EASY_KM:                # 量幾乎被比賽／行程用完：這週不排長跑
+                long_i = 0
         weeks.append({
             "idx": i, "week_start": ws.isoformat(), "phase": "race" if is_race_week else ph,
             "phase_label": T.PHASE_ZH["race" if is_race_week else ph], "week_in_phase": k,
-            "target_km": round(v, 1), "curve_km": vols[i], "tag": tags[i], "long_km": longs[i],
-            "max_runs": wm.get("max_runs"), "no_quality": wm.get("no_quality", False), "no_long": wm.get("no_long", False),
+            "target_km": round(v, 1), "curve_km": vols[i], "tag": tags[i], "long_km": long_i,
+            "max_runs": wm.get("max_runs"), "no_quality": wm.get("no_quality", False), "no_long": wm.get("no_long", False) or not long_i,
             "checkpoint": cp_by_week.get(i), "notes": notes,
         })
     # 有效訓練週數：被事件吃掉大半的週不算 → 重跑第 2 層

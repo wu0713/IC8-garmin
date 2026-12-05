@@ -72,15 +72,31 @@ def refresh_feasibility(snap: dict, prefs: dict, goal: dict):
                            if goal.get("race_date") else None)
 
 
+def _data_weeks(ath: dict) -> int:
+    """近 12 週裡有跑步的週數"""
+    return sum(1 for w in (ath.get("weekly_km") or [])[-12:] if w and w > 0)
+
+
+def _history_arrived(snap: dict, ath: dict) -> bool:
+    """開季時幾乎沒有紀錄（例如先設目標才連手錶、Apple 資料晚到、後來才匯入舊紀錄），
+    現在多了好幾週的資料 → 重新診斷；不然一個每週跑 30 km 的人會被當成新手，從每週 8 km 排起。"""
+    before = snap.get("data_weeks")
+    if before is None:                       # 舊快照沒記：看當時的跑量基線是不是 0
+        before = 0 if not (snap.get("diag") or {}).get("baseline_km") else 99
+    return before < 3 and _data_weeks(ath) >= before + 3
+
+
 def ensure_snap(uid: int, today: date, prefs: dict, goal: dict, ath: dict) -> dict:
     snap = load_snap(uid)
     hard, soft = _keys(prefs, goal)
     open_mode = not goal.get("race_date")
     stale = (not snap or snap.get("key_hard") != hard
-             or (open_mode and today >= date.fromisoformat(snap["plan_start"]) + timedelta(weeks=12)))
+             or (open_mode and today >= date.fromisoformat(snap["plan_start"]) + timedelta(weeks=12))
+             or _history_arrived(snap, ath))
     if stale:
         diag = engine.diagnose(ath, goal)
         snap = {"plan_start": engine.monday(today).isoformat(), "key_hard": hard, "key_soft": soft, "diag": diag,
+                "data_weeks": _data_weeks(ath),
                 "v_base": max(diag["baseline_km"], 8.0), "start_long_km": max(ath["recent_longest_km"], 3.0),
                 "decision": None, "insertions": {}, "freeze_from": None, "triggers": {}, "results": {},
                 "resume_after": None, "created": today.isoformat(), "feas_v": FEAS_VERSION}
@@ -177,6 +193,18 @@ class Ctx:
             return {"days": {}, "notes": [], "check": {}}
         prev = self.schedule(i - 1) if i > 0 else {"days": {}}
         ws = date.fromisoformat(w["week_start"])
+        # 週中才開季（例如星期四才設定）：這週已經過去的日子不排課，跑量照剩下的可跑日比例縮
+        not_before = None
+        created = self.snap.get("created")
+        if i == 0 and created and created > w["week_start"]:
+            not_before = date.fromisoformat(created)
+            avail = set(int(x) for x in self.prefs["days"])
+            all_d = [ws + timedelta(days=k) for k in range(7) if k in avail]
+            left = [d for d in all_d if d >= not_before]
+            if all_d and len(left) < len(all_d):
+                frac = len(left) / len(all_d)
+                w = {**w, "target_km": round(w["target_km"] * frac, 1),
+                     "long_km": w["long_km"] if len(left) >= 2 else min(w["long_km"], round(w["target_km"] * frac, 1))}
         tail = {k: v["kind"] for k, v in prev["days"].items() if k >= (ws - timedelta(days=3)).isoformat()}
         res = schedule_week(w, {
             "avail": set(int(x) for x in self.prefs["days"]), "long_run_day": self.prefs["long_run_day"],
@@ -184,7 +212,7 @@ class Ctx:
             "event_days": self.season["event_days"], "prev_tail": tail,
             "max_minutes_weekday": self.prefs["max_minutes_weekday"],
             "liked": {k for k, v in self.prefs["workouts"].items() if v}, "max_hr": self.ath["max_hr"],
-            "novice": self.ath["novice"] and w["idx"] < 3,
+            "novice": self.ath["novice"] and w["idx"] < 3, "not_before": not_before,
         })
         self._sched[i] = res
         return res
