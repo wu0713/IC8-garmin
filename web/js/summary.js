@@ -231,7 +231,7 @@ async function viewSummary() {
     ${d.strength_today ? `<button class="card st-today" data-go="#/strength/${d.strength_today.date}">
       <span class="st-ico">${ico(d.strength_today.done ? "check" : "gym")}</span>
       <span><small>休息日任務</small><b>${esc(d.strength_today.title)} · ${d.strength_today.minutes} 分鐘</b>
-        <span class="muted">${d.strength_today.done ? "今天做完了，夥伴拿到經驗值" : "不用器材，做完夥伴 +15 經驗值"}</span></span>${ico("chevron")}</button>` : ""}
+        <span class="muted">${d.strength_today.done ? "今天做完了，夥伴拿到經驗值" : d.strength_today.kind === "recovery" ? "肌肉痠的恢復日，輕鬆動一動。做完夥伴 +15 經驗值" : "做完夥伴 +15 經驗值"}</span></span>${ico("chevron")}</button>` : ""}
     ${d.novice ? `<div class="note-card" style="margin-top:14px">${ico("flag")}<span><b>先把頻率固定下來</b>：紀錄還不多，所以前幾週只排輕鬆跑、不加量，先把「每週跑幾次」養成習慣，之後才依分期加入節奏跑和間歇。體能趨勢這類數字也要幾週後才會準。${learnLink("start", "新手先看這裡")}</span></div>` : ""}
 
     <section class="card" style="margin-top:18px" aria-label="今天與本週的進度">

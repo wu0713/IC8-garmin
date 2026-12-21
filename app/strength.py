@@ -1,105 +1,132 @@
-"""休息日的肌力與伸展。
+"""休息日的肌力、跑姿協調、伸展，以及痠痛隔天的動態恢復。
 
 跑者最常見的傷（髂脛束、膝蓋、阿基里斯腱、足底）多半跟臀部、核心、小腿肌力不足有關。
-休息日排 10–15 分鐘、不用器材的菜單，三套輪流；前一天是長跑、強度課或比賽，就改排伸展放鬆。
+
+- 每次從動作庫（app/exercises.py）自動組一份菜單：依主題挑類別、依時間長短決定動作數，
+  最近做過的動作家族會先避開，所以每次不一樣。
+- 同一個動作家族做滿 PROGRESS_EVERY 次就升一級（例如雙腳提踵 → 單腳提踵）。
+- 主題輪流：核心穩定、臀腿肌力、跑姿與協調；前一天練得重就排伸展放鬆。
+- 身體狀況填了「痠」、或前一天跑後疲勞偏高：排「動態恢復」——輕鬆有氧加低幅度的活動度、
+  跑姿和平衡，不排跳躍和離心負荷重的動作。
+- 菜單第一次打開時存下來，之後換主題、換長度、換動作都會更新存檔。
 """
 from __future__ import annotations
 
 import json
+import random
+from collections import Counter
 from datetime import date, datetime, timedelta
 
 from . import db
 from .config import TZ
+from .exercises import BY_ID, CARDIO, CATS, EXERCISES, PHASE
 
 XP_STRENGTH = 15
+PROGRESS_EVERY = 4                  # 同一個動作家族做幾次升一級
+LENGTHS = (8, 15, 25)               # 可以選的菜單長度（分鐘）
+DEFAULT_MINUTES = 15
 
-ROUTINES = {
-    "core": {
-        "title": "核心穩定", "kind": "strength", "minutes": 12,
-        "why": "核心穩，跑後段才不會塌腰、晃骨盆，膝蓋和下背的負擔比較小。",
-        "items": [
-            {"name": "死蟲式", "dose": "2 組 × 每側 8 下", "cue": "躺著，下背貼地，對側手腳慢慢伸直再收回。下背離地就是做太遠。"},
-            {"name": "棒式", "dose": "3 組 × 30 秒", "secs": 30, "cue": "手肘在肩膀正下方，肚臍往內收，身體一直線，不要翹屁股。"},
-            {"name": "側棒式", "dose": "2 組 × 每側 25 秒", "secs": 25, "cue": "手肘撐地，髖部往上推，頭到腳一直線。太難就膝蓋著地。"},
-            {"name": "鳥狗式", "dose": "2 組 × 每側 8 下", "cue": "四足跪姿，對側手腳伸直，停 2 秒。骨盆不要轉。"},
-            {"name": "臀橋", "dose": "3 組 × 12 下", "cue": "腳跟踩地把屁股推高，頂端夾緊臀部 1 秒，不要用腰撐。"},
-        ],
-    },
-    "legs": {
-        "title": "臀腿肌力", "kind": "strength", "minutes": 14,
-        "why": "臀中肌和小腿是跑步的避震器，練起來能減少膝蓋和阿基里斯腱的傷。",
-        "items": [
-            {"name": "徒手深蹲", "dose": "3 組 × 12 下", "cue": "腳與肩同寬，屁股往後坐，膝蓋跟腳尖同方向，不要內夾。"},
-            {"name": "後跨弓箭步", "dose": "2 組 × 每側 8 下", "cue": "往後跨一大步，前腳膝蓋不超過腳尖太多，身體保持直立。"},
-            {"name": "單腳臀橋", "dose": "2 組 × 每側 10 下", "cue": "一腳抬起，另一腳推地把屁股推高，骨盆保持水平。"},
-            {"name": "單腳提踵", "dose": "3 組 × 每側 12 下", "cue": "扶牆單腳站，慢慢踮到最高再慢慢放下，放下要花 3 秒。"},
-            {"name": "蚌殼式", "dose": "2 組 × 每側 15 下", "cue": "側躺膝蓋彎曲，腳跟貼著，上面的膝蓋打開，骨盆不要往後倒。"},
-        ],
-    },
-    "mobility": {
-        "title": "伸展放鬆", "kind": "mobility", "minutes": 12,
-        "why": "昨天練得比較重，今天放鬆髖部、大腿後側和小腿，幫身體恢復。",
-        "items": [
-            {"name": "弓步髖屈肌伸展", "dose": "每側 40 秒", "secs": 40, "cue": "單膝跪地，骨盆往前推，後腳那側的大腿前面會有感覺。"},
-            {"name": "腿後側伸展", "dose": "每側 40 秒", "secs": 40, "cue": "腳跟放在矮椅上，背打直，從髖部往前傾，不要彎腰。"},
-            {"name": "小腿推牆伸展", "dose": "每側 40 秒", "secs": 40, "cue": "雙手推牆，後腳伸直、腳跟踩地。再微彎膝蓋做一次，伸展比目魚肌。"},
-            {"name": "鴿式", "dose": "每側 45 秒", "secs": 45, "cue": "前腳彎曲放在身前，後腳往後伸直，身體慢慢往前趴。膝蓋痛就改成仰躺的 4 字伸展。"},
-            {"name": "貓牛式", "dose": "10 次", "cue": "四足跪姿，吸氣抬頭塌腰，吐氣拱背，配合呼吸慢慢做。"},
-            {"name": "嬰兒式", "dose": "45 秒", "secs": 45, "cue": "跪坐往前趴，手往前伸，放鬆下背，慢慢深呼吸。"},
-        ],
-    },
+THEMES = {
+    "core": {"title": "核心穩定", "kind": "strength",
+             "why": "核心穩，跑後段才不會塌腰、晃骨盆，膝蓋和下背的負擔比較小。",
+             "slots": ["dyn", "core", "core", "glute", "core", "balance", "core", "stretch", "glute"]},
+    "legs": {"title": "臀腿肌力", "kind": "strength",
+             "why": "臀部和小腿是跑步的避震器，練起來能減少膝蓋和阿基里斯腱的傷。",
+             "slots": ["dyn", "glute", "glute", "calf", "balance", "glute", "calf", "stretch", "core"]},
+    "drills": {"title": "跑姿與協調", "kind": "strength",
+               "why": "跑姿技術和輕跳讓腳落地更輕快、更有彈性，長期下來跑起來更省力。",
+               "slots": ["dyn", "drill", "drill", "plyo", "balance", "drill", "calf", "dyn", "core"]},
+    "mobility": {"title": "伸展放鬆", "kind": "mobility",
+                 "why": "前一天練得比較重，今天放鬆髖部、大腿後側和小腿，幫身體恢復。",
+                 "slots": ["dyn", "stretch", "stretch", "dyn", "stretch", "stretch", "calf", "stretch", "dyn"]},
+    "recovery": {"title": "動態恢復", "kind": "recovery",
+                 "why": "肌肉痠是練過的正常反應。輕鬆動一動、做低幅度的跑姿和平衡，比完全不動舒服，也能維持跑步的協調。",
+                 "slots": ["cardio", "dyn", "dyn", "drill", "balance", "calf", "drill", "dyn", "stretch"]},
 }
-ROTATION = ["core", "legs", "mobility"]
-HEAVY = {"long", "tempo", "intervals", "race_pace", "hills", "race", "fartlek"}
+ROUTINES = THEMES                   # 舊名稱（經驗值紀錄用 ROUTINES 查標題）
+ROTATION = ["core", "legs", "drills"]
+HEAVY = {"long", "long_m", "tempo", "intervals", "race_pace", "hills", "race", "fartlek", "reps", "test"}
+GENTLE_THEMES = {"mobility", "recovery"}
+LIGHT_FAMS = {"foot", "anklemob"}
 
 
-def pick(rest_index: int, prev_kind: str | None) -> str:
-    """前一天練得重就排伸展，否則核心、臀腿、伸展輪流。"""
+# ───────────────────────────── 哪天排什麼主題 ─────────────────────────────
+
+def pick(rest_index: int, prev_kind: str | None, recovery: bool = False) -> str:
+    """痠或很累就排動態恢復；前一天練得重排伸展；否則核心、臀腿、跑姿輪流。"""
+    if recovery:
+        return "recovery"
     if prev_kind in HEAVY:
         return "mobility"
     return ROTATION[rest_index % len(ROTATION)]
 
 
-def plan_week(days: list[dict], prev_kind: str | None = None) -> dict[str, str]:
-    """days：這週每天的 {date, kind}（依日期排序）。回傳 {休息日日期: 菜單 id}。"""
+def plan_week(days: list[dict], prev_kind: str | None = None, recovery: set[str] | None = None) -> dict[str, str]:
+    """days：這週每天的 {date, kind}（依日期排序）。回傳 {休息日日期: 主題 id}。"""
+    recovery = recovery or set()
     out, prev, idx = {}, prev_kind, 0
     week_no = date.fromisoformat(days[0]["date"]).isocalendar()[1] if days else 0
     for d in days:
         if d.get("kind") in (None, "rest"):
-            out[d["date"]] = pick(idx + week_no, prev)
+            out[d["date"]] = pick(idx + week_no, prev, d["date"] in recovery)
             idx += 1
         elif d.get("kind") == "strength":      # 匯入課表裡的肌力日：給肌力菜單（不給伸展）
-            out[d["date"]] = ["core", "legs"][(idx + week_no) % 2]
+            out[d["date"]] = "recovery" if d["date"] in recovery else ROTATION[(idx + week_no) % len(ROTATION)]
             idx += 1
         prev = d.get("kind")
     return out
 
 
-def done_dates(user_id: int, start: str, end: str) -> dict[str, str]:
-    return {r["date"]: r["routine"] for r in db.q(
-        "SELECT date, routine FROM strength_log WHERE user_id=? AND date BETWEEN ? AND ?", (user_id, start, end))}
+def recovery_dates(user_id: int, start: str, end: str) -> set[str]:
+    """哪些天該排動態恢復：當天或前一天填了「痠」，或前一天跑後疲勞偏高。"""
+    s0 = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+    sore = {r["date"] for r in db.q("SELECT date FROM checkins WHERE user_id=? AND date BETWEEN ? AND ? AND sore>=1",
+                                    (user_id, s0, end))}
+    tired = set()
+    for r in db.q("SELECT date, data FROM briefs WHERE user_id=? AND kind='evening' AND date BETWEEN ? AND ?",
+                  (user_id, s0, end)):
+        try:
+            if ((json.loads(r["data"]) or {}).get("fatigue") or {}).get("level") == "high":
+                tired.add(r["date"])
+        except (TypeError, ValueError, AttributeError):
+            pass
+    out = set()
+    d, e = date.fromisoformat(start), date.fromisoformat(end)
+    while d <= e:
+        ds, yd = d.isoformat(), (d - timedelta(days=1)).isoformat()
+        if ds in sore or yd in sore or yd in tired:
+            out.add(ds)
+        d += timedelta(days=1)
+    return out
 
 
-def detail(rid: str) -> dict:
-    r = ROUTINES[rid]
-    return {"id": rid, **r}
+def week_summaries(user_id: int, days: list[dict], prev_kind: str | None = None) -> dict[str, dict]:
+    """這週每個休息日的菜單摘要 {日期: {id, title, kind, minutes, done}}。
+    已完成的照紀錄；已經打開過（存了菜單）的照存檔；其他照輪替規則。"""
+    if not days:
+        return {}
+    a, b = days[0]["date"], days[-1]["date"]
+    rmap = plan_week(days, prev_kind, recovery_dates(user_id, a, b))
+    saved = {r["date"]: json.loads(r["data"]) for r in db.q(
+        "SELECT date, data FROM strength_menu WHERE user_id=? AND date BETWEEN ? AND ?", (user_id, a, b))}
+    logged = done_dates(user_id, a, b)
+    mins = _prefs(user_id)["minutes"]
+    out = {}
+    for d in days:
+        ds = d["date"]
+        rid = logged.get(ds) or rmap.get(ds)
+        if ds in saved and (ds in rmap or ds in logged):     # 打開過、換過主題的照存檔
+            rid = logged.get(ds) or saved[ds]["theme"]
+        if rid not in THEMES:
+            continue
+        m = saved[ds]["minutes"] if ds in saved and saved[ds].get("theme") == rid else mins
+        out[ds] = {**summary_for(rid, m), "done": ds in logged}
+    return out
 
 
-def mark(user_id: int, ds: str, rid: str, done: bool = True):
-    if rid not in ROUTINES:
-        raise ValueError("沒有這個菜單")
-    with db.tx() as c:
-        if done:
-            c.execute("INSERT INTO strength_log(user_id, date, routine, done_at) VALUES(?,?,?,?) "
-                      "ON CONFLICT(user_id, date) DO UPDATE SET routine=excluded.routine, done_at=excluded.done_at",
-                      (user_id, ds, rid, datetime.now(TZ).isoformat(timespec="seconds")))
-        else:
-            c.execute("DELETE FROM strength_log WHERE user_id=? AND date=?", (user_id, ds))
-
-
-def summary_for(rid: str) -> dict:
-    r = ROUTINES[rid]
-    return {"id": rid, "title": r["title"], "kind": r["kind"], "minutes": r["minutes"]}
+def summary_for(rid: str, minutes: int = DEFAULT_MINUTES) -> dict:
+    r = THEMES[rid]
+    return {"id": rid, "title": r["title"], "kind": r["kind"], "minutes": minutes}
 
 
 def week_kinds(user_id: int, w0: date) -> list[dict]:
@@ -109,3 +136,262 @@ def week_kinds(user_id: int, w0: date) -> list[dict]:
         (user_id, (w0 - timedelta(days=1)).isoformat(), (w0 + timedelta(days=6)).isoformat()))}
     return [{"date": (w0 + timedelta(days=i)).isoformat(), "kind": rows.get((w0 + timedelta(days=i)).isoformat())}
             for i in range(7)]
+
+
+def prev_kind_of(user_id: int, ds: str) -> str | None:
+    row = db.q1("SELECT data FROM plan WHERE user_id=? AND date=?",
+                (user_id, (date.fromisoformat(ds) - timedelta(days=1)).isoformat()))
+    return json.loads(row["data"]).get("kind") if row else None
+
+
+# ───────────────────────────── 組菜單 ─────────────────────────────
+
+def _prefs(user_id: int) -> dict:
+    p = db.get_prefs(user_id)
+    m = p.get("strength_minutes")
+    return {"minutes": m if m in LENGTHS else DEFAULT_MINUTES,
+            "equip": {e for e in (p.get("strength_equip") or []) if e in ("band", "dumbbell")},
+            "no_jump": bool(p.get("strength_no_jump")),
+            "cardio": p.get("strength_cardio") if p.get("strength_cardio") in (*CARDIO, "none") else "walk"}
+
+
+def family_counts(user_id: int, before: str | None = None) -> Counter:
+    """每個動作家族做完過幾次（只算有勾「全部做完」的那幾天）。"""
+    sql, args = "SELECT items FROM strength_log WHERE user_id=? AND items IS NOT NULL", [user_id]
+    if before:
+        sql += " AND date<?"
+        args.append(before)
+    c = Counter()
+    for r in db.q(sql, tuple(args)):
+        try:
+            fams = {BY_ID[i]["fam"] for i in json.loads(r["items"]) if i in BY_ID}
+        except (TypeError, ValueError):
+            continue
+        c.update(fams)
+    return c
+
+
+def _recent_fams(user_id: int, ds: str, days: int = 7) -> set[str]:
+    a = (date.fromisoformat(ds) - timedelta(days=days)).isoformat()
+    out = set()
+    for r in db.q("SELECT data FROM strength_menu WHERE user_id=? AND date>=? AND date<?", (user_id, a, ds)):
+        out.update(i.get("fam") for i in json.loads(r["data"]).get("items", []))
+    return out
+
+
+def _target_lv(n_done: int) -> int:
+    return min(3, 1 + n_done // PROGRESS_EVERY)
+
+
+class _Picker:
+    def __init__(self, user_id: int, ds: str, theme: str, office: bool, gentle: bool, seed: str):
+        p = _prefs(user_id)
+        self.equip, self.no_jump = p["equip"], p["no_jump"]
+        self.theme, self.office, self.gentle = theme, office, gentle or theme in GENTLE_THEMES
+        self.counts = family_counts(user_id, before=ds)
+        self.recent = _recent_fams(user_id, ds)
+        self.rng = random.Random(seed)
+
+    def ok(self, e: dict) -> bool:
+        if e["equip"] and e["equip"] not in self.equip:
+            return False
+        if self.office and (e["floor"] or e["impact"]):
+            return False
+        if e["impact"] and (self.no_jump or self.gentle):
+            return False
+        if e["ecc"] and self.gentle:
+            return False
+        if self.theme == "recovery" and not e["rec"]:
+            return False
+        return True
+
+    def choose(self, cat: str, used: set[str]) -> dict | None:
+        fams: dict[str, list[dict]] = {}
+        for e in EXERCISES:
+            if e["cat"] == cat and e["fam"] not in used and self.ok(e):
+                fams.setdefault(e["fam"], []).append(e)
+        best, best_score = None, None
+        for fam, members in sorted(fams.items()):
+            n = self.counts.get(fam, 0)
+            tgt = 1 if self.theme == "recovery" else _target_lv(n)
+            fit = [e for e in members if e["lv"] <= tgt]
+            if fit:
+                top = max(e["lv"] for e in fit)
+                cand = self.rng.choice([e for e in fit if e["lv"] == top])
+            else:
+                cand = min(members, key=lambda e: e["lv"])
+                if cand["lv"] > tgt + 1:            # 難太多（例如新手的加速跑）先不排
+                    continue
+            score = (0 if fam in self.recent else 2) + (0.5 if cand["equip"] else 0) + self.rng.random()
+            if fam in LIGHT_FAMS and not self.gentle:   # 肌力日少排純活動度的小動作
+                score -= 1.5
+            if best_score is None or score > best_score:
+                best, best_score = cand, score
+        if not best:
+            return None
+        n = self.counts.get(best["fam"], 0)
+        higher = [e for e in fams[best["fam"]] if e["lv"] > best["lv"]]
+        grows = self.theme != "recovery"
+        return _item(best, new=grows and best["lv"] > 1 and n == (best["lv"] - 1) * PROGRESS_EVERY,
+                     next_in=(PROGRESS_EVERY - n % PROGRESS_EVERY) if higher and grows else None)
+
+
+def _item(e: dict, new: bool = False, next_in: int | None = None) -> dict:
+    return {"id": e["id"], "fam": e["fam"], "cat": e["cat"], "cat_label": CATS[e["cat"]], "lv": e["lv"],
+            "name": e["name"], "dose": e["dose"], "cue": e["cue"], "secs": e["secs"], "easier": e["easier"],
+            "est": e["est"], "equip": e["equip"], "new": new, "next_in": next_in}
+
+
+def _cardio_item(kind: str, minutes: int) -> dict:
+    c = CARDIO[kind]
+    return {"id": f"cardio_{kind}", "fam": "cardio", "cat": "cardio", "cat_label": CATS["cardio"], "lv": 1,
+            "name": f"{c['name']} {minutes} 分鐘", "dose": f"{minutes} 分鐘", "cue": c["cue"], "secs": None,
+            "easier": None, "est": minutes * 60, "equip": "", "new": False, "next_in": None}
+
+
+def build(user_id: int, ds: str, theme: str, minutes: int, office: bool = False, cardio: str = "walk",
+          gentle: bool = False, salt: int = 0) -> dict:
+    """依主題、長度組一份菜單。gentle：前一天練得重（不排跳躍和離心動作）。"""
+    pk = _Picker(user_id, ds, theme, office, gentle, f"{user_id}:{ds}:{theme}:{minutes}:{office}:{salt}")
+    budget = minutes * 60
+    items, used, total = [], set(), 0
+    slots = THEMES[theme]["slots"]
+    for cat in slots + [c for c in slots if c not in ("plyo", "cardio")]:   # 長菜單跑第二輪，跳躍最多一個
+        if total >= budget * 0.9:
+            break
+        if cat == "cardio":
+            if "cardio" in used or cardio == "none" or minutes < 10:
+                continue
+            it = _cardio_item(cardio, max(5, round(minutes * 0.45)))
+        else:
+            it = pk.choose(cat, used)
+        if not it or (items and total + it["est"] > budget * 1.12):
+            continue
+        items.append(it)
+        used.add(it["fam"])
+        total += it["est"]
+    items.sort(key=lambda i: PHASE[i["cat"]])
+    return {"theme": theme, "minutes": minutes, "office": office, "cardio": cardio, "gentle": gentle,
+            "items": items, "est_min": max(1, round(total / 60))}
+
+
+def _load(user_id: int, ds: str) -> dict | None:
+    r = db.q1("SELECT data FROM strength_menu WHERE user_id=? AND date=?", (user_id, ds))
+    return json.loads(r["data"]) if r else None
+
+
+def _save(user_id: int, ds: str, menu: dict):
+    with db.tx() as c:
+        c.execute("INSERT INTO strength_menu(user_id, date, data) VALUES(?,?,?) "
+                  "ON CONFLICT(user_id, date) DO UPDATE SET data=excluded.data",
+                  (user_id, ds, json.dumps(menu, ensure_ascii=False)))
+
+
+def default_theme(user_id: int, ds: str) -> str:
+    d = date.fromisoformat(ds)
+    w0 = d - timedelta(days=d.weekday())
+    days = week_kinds(user_id, w0)
+    rec = recovery_dates(user_id, days[0]["date"], days[-1]["date"])
+    rmap = plan_week(days, prev_kind_of(user_id, w0.isoformat()), rec)
+    if ds in rmap:
+        return rmap[ds]
+    if ds in rec:                                  # 跑步日也可以打開：痠的話給恢復菜單
+        return "recovery"
+    return "mobility" if prev_kind_of(user_id, ds) in HEAVY else ROTATION[d.toordinal() % len(ROTATION)]
+
+
+def get_menu(user_id: int, ds: str, theme: str | None = None, minutes: int | None = None,
+             office: bool | None = None, cardio: str | None = None) -> dict:
+    """這天的菜單。有指定主題、長度、辦公室版或有氧方式而且跟存檔不同，就重新組（已完成的不改）。"""
+    if theme is not None and theme not in THEMES:
+        raise ValueError("沒有這個菜單")
+    saved = _load(user_id, ds)
+    logged = done_dates(user_id, ds, ds)
+    want = (("theme", theme), ("minutes", minutes if minutes in LENGTHS else None), ("office", office),
+            ("cardio", cardio if cardio in (*CARDIO, "none") else None))
+    if saved and (ds in logged or all(v is None or saved.get(k) == v for k, v in want)):
+        return saved
+    p = _prefs(user_id)
+    base = saved or {}
+    th = theme or base.get("theme") or logged.get(ds) or default_theme(user_id, ds)
+    m = minutes if minutes in LENGTHS else base.get("minutes") or p["minutes"]
+    of = office if office is not None else bool(base.get("office"))
+    cd = cardio if cardio in (*CARDIO, "none") else base.get("cardio") or p["cardio"]
+    menu = build(user_id, ds, th, m, of, cd, prev_kind_of(user_id, ds) in HEAVY)
+    _save(user_id, ds, menu)
+    if minutes in LENGTHS or cardio in (*CARDIO, "none"):      # 記住這次選的長度和有氧方式
+        pr = db.get_prefs(user_id)
+        if minutes in LENGTHS:
+            pr["strength_minutes"] = minutes
+        if cardio in (*CARDIO, "none"):
+            pr["strength_cardio"] = cardio
+        db.save_prefs(user_id, pr)
+    return menu
+
+
+def set_theme(user_id: int, ds: str, theme: str):
+    """改課時指定那天的主題（例如「明天改成動態恢復」）。"""
+    if ds not in done_dates(user_id, ds, ds):
+        get_menu(user_id, ds, theme=theme)
+
+
+def swap(user_id: int, ds: str, idx: int) -> dict:
+    """把菜單裡的第 idx 個動作換成同類別的另一個。"""
+    menu = get_menu(user_id, ds)
+    if ds in done_dates(user_id, ds, ds):
+        raise ValueError("已經完成的菜單不能換")
+    if not 0 <= idx < len(menu["items"]):
+        raise ValueError("沒有這個動作")
+    old = menu["items"][idx]
+    if old["cat"] == "cardio":
+        kinds = list(CARDIO)
+        nxt = kinds[(kinds.index(old["id"].split("_", 1)[1]) + 1) % len(kinds)]
+        menu["items"][idx] = _cardio_item(nxt, old["est"] // 60)
+        menu["cardio"] = nxt
+    else:
+        pk = _Picker(user_id, ds, menu["theme"], menu.get("office", False), menu.get("gentle", False),
+                     f"{user_id}:{ds}:swap:{idx}:{old['id']}:{datetime.now().timestamp()}")
+        pk.recent.add(old["fam"])
+        it = pk.choose(old["cat"], {i["fam"] for i in menu["items"]})
+        if not it:
+            raise ValueError("這一類沒有其他動作可以換了")
+        menu["items"][idx] = it
+    menu["est_min"] = max(1, round(sum(i["est"] for i in menu["items"]) / 60))
+    _save(user_id, ds, menu)
+    return menu
+
+
+# ───────────────────────────── 完成紀錄 ─────────────────────────────
+
+def done_dates(user_id: int, start: str, end: str) -> dict[str, str]:
+    return {r["date"]: r["routine"] for r in db.q(
+        "SELECT date, routine FROM strength_log WHERE user_id=? AND date BETWEEN ? AND ?", (user_id, start, end))}
+
+
+def mark(user_id: int, ds: str, rid: str, done: bool = True):
+    if rid not in THEMES:
+        raise ValueError("沒有這個菜單")
+    menu = _load(user_id, ds) if done else None
+    items = json.dumps([i["id"] for i in menu["items"]]) if menu and menu.get("theme") == rid else None
+    with db.tx() as c:
+        if done:
+            c.execute("INSERT INTO strength_log(user_id, date, routine, done_at, items) VALUES(?,?,?,?,?) "
+                      "ON CONFLICT(user_id, date) DO UPDATE SET routine=excluded.routine, done_at=excluded.done_at, "
+                      "items=excluded.items",
+                      (user_id, ds, rid, datetime.now(TZ).isoformat(timespec="seconds"), items))
+        else:
+            c.execute("DELETE FROM strength_log WHERE user_id=? AND date=?", (user_id, ds))
+
+
+def stats(user_id: int, ds: str) -> dict:
+    """這個月做了幾次、各主題幾次、哪些動作已經升級。"""
+    rows = db.q("SELECT routine FROM strength_log WHERE user_id=? AND date>=? AND date<=?",
+                (user_id, ds[:7] + "-01", ds[:7] + "-31"))
+    by = Counter(THEMES.get(r["routine"], {}).get("title", "其他") for r in rows)
+    ups = []
+    for fam, n in family_counts(user_id).items():
+        lv = _target_lv(n)
+        names = [e["name"] for e in EXERCISES if e["fam"] == fam and e["lv"] == lv and not e["equip"]]
+        if lv > 1 and names:
+            ups.append(names[0])
+    return {"month": len(rows), "by_theme": dict(by.most_common()), "level_ups": sorted(ups)}

@@ -181,10 +181,10 @@ def test_strength_on_rest_days_and_xp(ctx):
     # 前一天是重課 → 伸展
     m = strength.plan_week([{"date": "2026-11-16", "kind": "long"}, {"date": "2026-11-17", "kind": "rest"},
                             {"date": "2026-11-18", "kind": "easy"}, {"date": "2026-11-19", "kind": "rest"}])
-    assert m["2026-11-17"] == "mobility" and m["2026-11-19"] in ("core", "legs", "mobility")
+    assert m["2026-11-17"] == "mobility" and m["2026-11-19"] in ("core", "legs", "drills")
     ds = rest[0]["date"]
     r = c.get(f"/api/strength/{ds}", headers=h).json()
-    assert r["items"] and r["done"] is False and len(r["others"]) == 2
+    assert r["items"] and r["done"] is False and len(r["others"]) == len(strength.THEMES) - 1
     from app import game
     ds = today_local().isoformat()          # 選角色當天之後的才算經驗值
     before = game.compute(uid)["xp"]

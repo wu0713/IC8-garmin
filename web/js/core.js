@@ -979,6 +979,7 @@ async function applyOption(o) {
   if (a.type === "override") {
     const body = { date: a.date, kind: a.kind };
     if (a.km) body.km = Math.max(1, a.km);
+    if (a.then) body.then = a.then;
     await api("/api/override", { method: "PUT", body });
   } else if (a.type === "swap") {
     await api("/api/swap", { method: "POST", body: { a: a.a, b: a.b } });

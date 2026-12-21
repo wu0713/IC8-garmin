@@ -73,7 +73,7 @@ function todayHero(d) {
   } else {
     state = `<span class="th-state rest">${p?.kind === "strength" ? "肌力日" : "休息日"}</span>`;
     title = d.strength ? `${d.strength.title} ${d.strength.minutes} 分` : p?.kind === "strength" ? p.title : "好好休息";
-    line = d.strength ? (d.strength.done ? "肌力伸展做完了" : "不用器材，做完夥伴 +15 經驗值") : "今天不跑步。";
+    line = d.strength ? (d.strength.done ? `${d.strength.title}做完了` : d.strength.kind === "recovery" ? "肌肉痠的恢復日，輕鬆動一動。做完夥伴 +15 經驗值" : "做完夥伴 +15 經驗值") : "今天不跑步。";
     btns = `${d.strength ? `<button class="btn small" data-go="#/strength/${d.date}">${d.strength.done ? "看內容" : "開始"}</button>` : ""}
       ${d.editable ? `<button class="btn small outline" data-adjust="${d.date}">想跑？排一堂</button>` : ""}`;
   }
@@ -356,12 +356,14 @@ function bindWeek(w, m) {
 
 // ── 今天身體狀況（摘要頁）：還沒回報就問感覺，選完再問哪裡痛；回報過縮成一行，可以「修改」──
 const FEEL = { 1: "很糟", 2: "累", 3: "普通", 4: "不錯", 5: "超好" };
+const SORE = { 0: "不痠", 1: "肌肉有點痠", 2: "肌肉很痠" };
 function checkinHtml(ck, open = false) {
   const answered = ck && ck.feeling != null;
   if (answered && !open) {
     const pain = ck.pain && ck.pain !== "none" ? `${S.meta.pain_sites[ck.pain] || ck.pain}痛` : ck.pain === "none" ? "都不痛" : "";
+    const sore = ck.sore ? SORE[ck.sore] : "";
     return `<section class="card ck-done" id="ck"><span>${ico("check")}<b>今天的身體狀況</b>
-      <small>${FEEL[ck.feeling]}${pain ? `・${esc(pain)}` : ""}${ck.skip ? "・今天休息" : ""}</small></span>
+      <small>${FEEL[ck.feeling]}${pain ? `・${esc(pain)}` : ""}${sore ? `・${sore}` : ""}${ck.skip ? "・今天休息" : ""}</small></span>
       <button class="btn small outline" id="ck-edit">修改</button></section>`;
   }
   return `<section class="card ck-card" id="ck" aria-labelledby="fh">
@@ -372,6 +374,9 @@ function checkinHtml(ck, open = false) {
       <div class="pain">${[["none", "都不痛"], ...Object.entries(S.meta.pain_sites)].map(([k, t]) =>
         `<button data-pain="${k}" aria-pressed="${(ck?.pain || "") === k}">${t}</button>`).join("")}</div>
       <p class="muted" style="margin-top:6px">同一個地方連續痛 3 天，課表會自動暫停。</p>
+      <h3 style="margin-top:14px">肌肉痠嗎？（練完的痠，不是痛）</h3>
+      <div class="sore">${[[0, "不痠"], [1, "有點痠"], [2, "很痠"]].map(([k, t]) =>
+        `<button data-sore="${k}" aria-pressed="${(ck?.sore ?? -1) === k}">${t}</button>`).join("")}</div>
       <button class="btn outline block" id="skip">今天沒辦法跑（跳過，不補）</button>
     </div>
   </section>`;
@@ -396,6 +401,11 @@ function bindCheckin(ck, refresh) {
     if (res.plan.stoploss?.some((x) => x.rule === "pain")) toast("已暫停課表，先休息、建議就醫");
     if (!checkinSheet(res.advice, refresh)) { toast(b.dataset.pain === "none" ? "收到，今天好好跑" : "記下了"); refresh(); }
   })));
+  box.querySelectorAll("[data-sore]").forEach((b) => (b.onclick = () => act(b, async () => {
+    const res = await api("/api/checkin", { method: "POST", body: { sore: +b.dataset.sore } });
+    ck = { ...(ck || {}), sore: +b.dataset.sore };
+    if (!checkinSheet(res.advice, refresh)) { toast("收到"); refresh(); }
+  })));
   const skip = document.getElementById("skip");
   if (skip) skip.onclick = () => act(skip, async () => {
     await api("/api/checkin", { method: "POST", body: { skip: true } });
@@ -406,7 +416,7 @@ function bindCheckin(ck, refresh) {
 
 // 填完身體狀況：今天要不要改課、痛的地方怎麼處理
 function checkinSheet(a, refresh) {
-  if (!a || (!a.severity && !a.care)) return false;
+  if (!a || (!a.severity && !a.care && !a.sore)) return false;
   const c = a.care, today = localISO();
   const list = (t, xs) => (xs && xs.length ? `<h3>${t}</h3><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   sheet(`
@@ -420,7 +430,12 @@ function checkinSheet(a, refresh) {
       <div class="tip alert" style="margin-top:12px"><h3>有以下情況請先給醫師或物理治療師看</h3><p>${esc(c.red_flags.join("、"))}。</p></div>
       <p class="muted" style="margin-top:8px">${c.stop_in > 0 ? `同一個地方再痛 ${c.stop_in} 天，課表會自動暫停。` : "已經連續痛 3 天，課表暫停中。"}這些是一般性的建議，不能取代診斷。</p>
     </div>` : ""}
-    <div class="btn-row" style="margin-top:12px"><button class="btn tonal" data-go="#/strength/${today}/mobility">做 10 分鐘伸展</button><button class="btn outline" id="ckclose">關閉</button></div>`,
+    ${a.sore ? `<div style="margin-top:12px">${soreGuideHtml(a.sore)}
+      <h3 style="margin-top:10px">這幾天可以這樣做</h3><ul>${a.sore.do.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="muted" style="margin-top:6px">${esc(a.sore.note)}</p></div>` : ""}
+    <div class="btn-row" style="margin-top:12px">${a.sore
+      ? `<button class="btn tonal" data-go="#/strength/${a.sore.date}/recovery">看動態恢復菜單</button>`
+      : `<button class="btn tonal" data-go="#/strength/${today}/mobility">做 10 分鐘伸展</button>`}<button class="btn outline" id="ckclose">關閉</button></div>`,
   (box, close) => {
     bindCommon(box); box.querySelectorAll("[data-go]").forEach((x) => x.addEventListener("click", close));
     bindOptions("ck", a.options, () => refresh());

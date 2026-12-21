@@ -177,7 +177,7 @@ class MfaIn(BaseModel):
     code: str
 
 
-DATA_TABLES = ("activities", "cross_activities", "briefs", "runner_metrics", "strength_log", "daily", "plan", "plan_meta", "checkins", "records", "device", "activity_series", "plan_overrides", "season_state")
+DATA_TABLES = ("activities", "cross_activities", "briefs", "runner_metrics", "strength_log", "strength_menu", "daily", "plan", "plan_meta", "checkins", "records", "device", "activity_series", "plan_overrides", "season_state")
 
 
 def _wipe(c, uid: int):
@@ -489,6 +489,12 @@ def put_prefs(body: dict, user=Depends(auth.current_user)):
             raise HTTPException(400, "時間格式請用 HH:MM")
     for k in ("brief_enabled", "strength_enabled", "weekly_review"):
         prefs[k] = bool(prefs.get(k, True))
+    prefs["strength_equip"] = [e for e in (prefs.get("strength_equip") or []) if e in ("band", "dumbbell")]
+    prefs["strength_no_jump"] = bool(prefs.get("strength_no_jump"))
+    if prefs.get("strength_minutes") not in strength.LENGTHS:
+        prefs["strength_minutes"] = strength.DEFAULT_MINUTES
+    if prefs.get("strength_cardio") not in ("walk", "bike", "swim", "none"):
+        prefs["strength_cardio"] = "walk"
     db.save_prefs(user["id"], prefs)
     if user["provider"] != "none":
         sync.replan(user["id"])
@@ -501,6 +507,7 @@ class CheckinIn(BaseModel):
     skip: bool = False
     note: str | None = None
     pain: str | None = None     # 哪裡痛（plan_tables.PAIN_SITES）；"none" = 不痛
+    sore: int | None = Field(default=None, ge=0, le=2)   # 肌肉痠（不是痛）：0 不痠、1 有點痠、2 很痠
 
 
 @app.post("/api/checkin")
@@ -515,17 +522,18 @@ def checkin(body: CheckinIn, user=Depends(auth.current_user)):
     if body.pain is not None and body.pain not in (*plan_tables.PAIN_SITES, "none"):
         raise HTTPException(400, "沒有這個部位")
     pain = None if body.pain in (None, "none") else body.pain
+    only_flags = body.feeling is None and body.pain is None and body.sore is None
     with db.tx() as c:
-        c.execute("INSERT INTO checkins(user_id, date, feeling, skip, note, pain) VALUES(?,?,?,?,?,?) "
+        c.execute("INSERT INTO checkins(user_id, date, feeling, skip, note, pain, sore) VALUES(?,?,?,?,?,?,?) "
                   "ON CONFLICT(user_id, date) DO UPDATE SET feeling=COALESCE(excluded.feeling, feeling), "
                   "skip=CASE WHEN ? THEN excluded.skip ELSE skip END, note=COALESCE(excluded.note, note), "
-                  "pain=CASE WHEN ? THEN excluded.pain ELSE pain END",
-                  (user["id"], d, body.feeling, int(body.skip), body.note, pain, body.skip or body.feeling is None and body.pain is None,
+                  "pain=CASE WHEN ? THEN excluded.pain ELSE pain END, sore=COALESCE(excluded.sore, sore)",
+                  (user["id"], d, body.feeling, int(body.skip), body.note, pain, body.sore, body.skip or only_flags,
                    body.pain is not None))
     out = sync.replan(user["id"])
-    if d == today_local().isoformat() and (body.feeling is not None or body.pain is not None):
-        ck = db.q1("SELECT feeling, pain FROM checkins WHERE user_id=? AND date=?", (user["id"], d)) or {}
-        out["advice"] = coach.checkin_advice(user["id"], d, ck.get("feeling"), ck.get("pain"))
+    if d == today_local().isoformat() and (body.feeling is not None or body.pain is not None or body.sore is not None):
+        ck = db.q1("SELECT feeling, pain, sore FROM checkins WHERE user_id=? AND date=?", (user["id"], d)) or {}
+        out["advice"] = coach.checkin_advice(user["id"], d, ck.get("feeling"), ck.get("pain"), sore=ck.get("sore"))
         try:                                  # 晨報也跟著重算，首頁才不會一邊說「很糟」一邊說「狀態不錯」
             briefs.build_and_save(user["id"], "morning")
         except Exception as e:
@@ -726,8 +734,8 @@ def brief_reply(kind: str, body: BriefReplyIn, user=Depends(auth.current_user)):
             c.execute("INSERT INTO checkins(user_id, date, feeling) VALUES(?,?,?) "
                       "ON CONFLICT(user_id, date) DO UPDATE SET feeling=excluded.feeling", (uid, today, body.value))
         sync.replan(uid)
-        ck = db.q1("SELECT feeling, pain FROM checkins WHERE user_id=? AND date=?", (uid, today)) or {}
-        result["advice"] = coach.checkin_advice(uid, today, ck.get("feeling"), ck.get("pain"))
+        ck = db.q1("SELECT feeling, pain, sore FROM checkins WHERE user_id=? AND date=?", (uid, today)) or {}
+        result["advice"] = coach.checkin_advice(uid, today, ck.get("feeling"), ck.get("pain"), sore=ck.get("sore"))
     elif body.type == "rpe":
         if body.value not in (1, 2, 3, 4, 5):
             raise HTTPException(400, "感受要是 1–5")
@@ -771,17 +779,25 @@ def apply_morning(user=Depends(auth.current_user)):
 # ───────────────────────────── 休息日肌力／伸展 ─────────────────────────────
 
 @app.get("/api/strength/{ds}")
-def get_strength(ds: str, routine: str | None = None, user=Depends(auth.current_user)):
+def get_strength(ds: str, routine: str | None = None, minutes: int | None = None, office: bool | None = None,
+                 cardio: str | None = None, user=Depends(auth.current_user)):
     try:
-        d = date.fromisoformat(ds)
-    except ValueError:
-        raise HTTPException(400, "日期格式不對")
-    logged = strength.done_dates(user["id"], ds, ds)
-    if routine not in strength.ROUTINES:
-        w0 = d - timedelta(days=d.weekday())
-        routine = logged.get(ds) or strength.plan_week(strength.week_kinds(user["id"], w0)).get(ds) or "core"
-    return {**strength.detail(routine), "date": ds, "done": ds in logged, "xp": strength.XP_STRENGTH,
-            "others": [strength.summary_for(k) for k in strength.ROUTINES if k != routine]}
+        date.fromisoformat(ds)
+        menu = strength.get_menu(user["id"], ds, routine, minutes, office, cardio)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return _strength_out(user["id"], ds, menu)
+
+
+def _strength_out(uid: int, ds: str, menu: dict) -> dict:
+    th = strength.THEMES[menu["theme"]]
+    prefs = db.get_prefs(uid)
+    return {**menu, "id": menu["theme"], "title": th["title"], "kind": th["kind"], "why": th["why"],
+            "date": ds, "done": ds in strength.done_dates(uid, ds, ds), "xp": strength.XP_STRENGTH,
+            "lengths": list(strength.LENGTHS), "equip": prefs.get("strength_equip") or [],
+            "no_jump": bool(prefs.get("strength_no_jump")),
+            "others": [strength.summary_for(k, menu["minutes"]) for k in strength.THEMES if k != menu["theme"]],
+            "stats": strength.stats(uid, ds)}
 
 
 class StrengthIn(BaseModel):
@@ -797,6 +813,20 @@ def done_strength(ds: str, body: StrengthIn, user=Depends(auth.current_user)):
     except ValueError as e:
         raise HTTPException(400, str(e))
     return {"ok": True}
+
+
+class SwapIn(BaseModel):
+    index: int
+
+
+@app.post("/api/strength/{ds}/swap")
+def swap_strength(ds: str, body: SwapIn, user=Depends(auth.current_user)):
+    try:
+        date.fromisoformat(ds)
+        menu = strength.swap(user["id"], ds, body.index)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return _strength_out(user["id"], ds, menu)
 
 
 @app.get("/api/push")
@@ -843,6 +873,7 @@ class OverrideIn(BaseModel):
     kind: str
     minutes: float | None = Field(default=None, ge=10, le=300)
     km: float | None = Field(default=None, ge=1, le=60)
+    then: str | None = None     # "recovery"：改成休息，並把那天的休息日菜單換成動態恢復
 
 
 def _editable_date(d: str, days: int = 60):
@@ -946,6 +977,8 @@ def put_override(body: OverrideIn, user=Depends(auth.current_user)):
                   "ON CONFLICT(user_id, date) DO UPDATE SET kind=excluded.kind, minutes=excluded.minutes, km=excluded.km",
                   (user["id"], body.date, body.kind, body.minutes, body.km))
         c.execute("UPDATE checkins SET skip=0 WHERE user_id=? AND date=?", (user["id"], body.date))
+    if body.then in strength.THEMES and body.kind == "rest":
+        strength.set_theme(user["id"], body.date, body.then)
     return views.this_week(user["id"])
 
 

@@ -534,6 +534,28 @@ details.card h3 { font-size: 1rem; }
 .st-today b { display: block; font-size: 1.0625rem; }
 .st-today .muted { display: block; font-size: .875rem; }
 .st-switch .mini { min-height: 40px; }
+.st-ctl { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; margin-top: 12px; }
+.st-lab { font-size: .875rem; font-weight: 700; color: var(--ink-2); }
+.st-office { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.st-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.st-head .chip { height: 22px; font-size: .75rem; }
+.st-new { background: var(--pill); }
+.st-dose { margin-left: 0; margin-top: 2px; }
+.st-easier { margin-top: 4px; font-size: .875rem; color: var(--ink-2); }
+.st-next { margin-top: 4px; font-size: .8125rem; font-weight: 700; color: var(--warn); }
+.st-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.st-btns .st-timer { margin-top: 0; }
+.st-swap { min-height: 40px; }
+.st-guide, .st-stats { margin-top: 14px; }
+.st-guide h3, .st-stats h3 { font-size: 1rem; }
+.st-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 8px; font-size: .875rem; }
+.st-cols ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.6; }
+.st-cols .ok { color: var(--ok); }
+.st-cols .bad { color: var(--bad); }
+@media (max-width: 360px) { .st-cols { grid-template-columns: 1fr; } }
+.sore { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sore button { border: 1px solid var(--ink); border-radius: 3px; background: var(--surface); min-height: 36px; padding: 0 12px; font: inherit; font-size: .8125rem; cursor: pointer; }
+.sore button[aria-pressed="true"] { background: var(--warn); color: #fff; }
 
 /* ── 跑步小教室 ── */
 .lr-search { display: flex; gap: 8px; align-items: center; border: var(--edge); border-radius: 10px; background: #fff; padding: 0 12px; min-height: 48px; }

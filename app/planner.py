@@ -55,6 +55,10 @@ def default_prefs() -> dict:
         "weekly_review": True,          # 週日晚上的每週回顧
         "brief_weekly": "20:30",
         "strength_enabled": True,       # 休息日排肌力／伸展
+        "strength_minutes": 15,         # 休息日菜單長度：8、15、25 分鐘
+        "strength_equip": [],           # 有的器材：band 彈力帶、dumbbell 啞鈴
+        "strength_no_jump": False,      # 不排跳躍動作
+        "strength_cardio": "walk",      # 動態恢復的有氧：walk、bike、swim、none
         "goal_set": False,              # 自己存過一次目標或跑步日（新手引導用）
         "onboard_hide": False,          # 新手引導卡按了「先不用」
         "step_goal": None, "kcal_goal": 500, "sleep_goal": 8,
