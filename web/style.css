@@ -1580,3 +1580,49 @@ body.dragging, body.dragging * { -webkit-user-select: none !important; user-sele
 .st-check input { width: 44px; height: 44px; }
 .st-check span { margin: 7px; }
 .st-note { margin-top: 12px; }
+
+/* ── 休息日菜單：精簡上方、進度列 ── */
+.st-head-card h2 { font-size: 1.375rem; }
+.st-meta { margin-top: 2px; font-weight: 700; color: var(--primary); }
+.st-why { margin-top: 6px; font-size: .9375rem; }
+p.st-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: var(--surface-warm); font-size: .9375rem; line-height: 1.5; }
+p.st-note svg { flex: none; width: 18px; height: 18px; margin-top: 2px; stroke: currentColor; fill: none; stroke-width: 2; }
+.st-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 12px; }
+.st-adjust { min-height: 44px; padding: 0 14px; }
+.st-more { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.st-more .st-lab { margin: 10px 0 6px; font-size: .875rem; font-weight: 700; color: var(--ink-2); }
+.st-more .st-office { margin-top: 10px; }
+.st-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 22px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.st-go { margin-top: 12px; }
+.st-go svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+.st-name { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 0; background: none; padding: 0; font: inherit; font-size: 1.0625rem; color: inherit; text-align: left; cursor: pointer; min-height: 32px; }
+.st-name b { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.st-est { color: var(--ink-3); font-weight: 600; }
+.st-item.is-done { opacity: .62; }
+.st-item.is-done .st-name b { text-decoration: line-through; }
+.st-bar-space { height: 76px; }
+.st-bar { position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 19; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+  max-width: 640px; margin: 0 auto; padding: 8px 14px; background: #fff; border-top: var(--edge); box-shadow: 0 -2px 0 rgba(27, 30, 60, .06); }
+.st-prog { display: grid; gap: 4px; font-size: .875rem; }
+.st-prog .segbar { height: 10px; }
+.st-bar .btn { min-height: 44px; padding: 0 16px; }
+.st-bar .btn.ready { animation: dm-hop .5s ease-out 2; }
+.st-bar.done .btn { pointer-events: none; }
+.st-cele { text-align: center; padding: 18px 8px 8px; }
+.st-cele-pet img { height: 96px; width: auto; image-rendering: pixelated; animation: dm-hop .6s ease-out 3; }
+.st-cele h2 { font-size: 1.5rem; margin-top: 6px; }
+/* ── 整份跟著做 ── */
+.go-prog { display: grid; gap: 6px; margin: 4px 2px 10px; font-weight: 700; font-size: .9375rem; }
+.go-card h2 { font-size: 1.375rem; }
+.go-tips { margin-top: 10px; }
+.go-tips summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.go-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.go-nav .btn { min-height: 48px; }
+.go-rest { text-align: center; padding: 22px 14px; }
+.go-rest-pet img { height: 80px; width: auto; image-rendering: pixelated; }
+.go-rest-t { font-size: 3.5rem; font-weight: 800; line-height: 1.1; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .st-bar .btn.ready, .st-cele-pet img { animation: none; } }
+.quest-start { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px 14px; border-bottom: var(--edge); background: var(--surface-warm); }
+.quest-start .btn { min-height: 48px; }
+.quest-start svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
