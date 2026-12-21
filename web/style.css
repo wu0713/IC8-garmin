@@ -1574,3 +1574,9 @@ body.dragging, body.dragging * { -webkit-user-select: none !important; user-sele
 .dm-floor { fill: #E3E5F6; stroke: #CDD0E6; stroke-width: 1; }
 .dm-shadow { fill: rgba(27, 30, 60, .12); }
 @media (prefers-reduced-motion: reduce) { .dm-pet-img.hop { animation: none; } }
+.st-btns { flex-wrap: nowrap; gap: 6px; }
+.st-btns .btn { min-height: 44px; padding: 0 12px; font-size: .875rem; white-space: nowrap; flex: 0 1 auto; }
+.st-check { width: 44px; height: 44px; }
+.st-check input { width: 44px; height: 44px; }
+.st-check span { margin: 7px; }
+.st-note { margin-top: 12px; }

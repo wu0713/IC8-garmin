@@ -265,9 +265,12 @@ def morning(user_id: int, today: date | None = None) -> dict:
     y_eval = _yesterday_eval(user_id, yd)
     if y_eval and y_eval["fatigue"] == "high":
         points += 1
-    ck = db.q1("SELECT feeling, pain FROM checkins WHERE user_id=? AND date=?", (user_id, ds)) or {}
+    ck = db.q1("SELECT feeling, pain, sore FROM checkins WHERE user_id=? AND date=?", (user_id, ds)) or {}
     if ck.get("feeling") and ck["feeling"] <= 2:      # 自己填的感覺也算進來
         points += 2 if ck["feeling"] == 1 else 1
+    sore = ck.get("sore") or 0
+    if sore >= 2:                                     # 肌肉很痠：至少減量
+        points = max(points + 2, 2)
     level = "go" if points <= 1 else "reduce" if points <= 4 else "rest"
     # 排課引擎的停損（晨間心率連續 3 天偏高、疼痛、心率漂移）優先：已經觸發就至少減量
     meta = db.q1("SELECT data FROM plan_meta WHERE user_id=?", (user_id,))
@@ -285,7 +288,9 @@ def morning(user_id: int, today: date | None = None) -> dict:
     if plan and plan.get("kind") == "done":
         advice = "今天已經跑過了，好好恢復。"
     elif not run_today:
-        advice = "今天本來就是休息日。" + ("身體有點累，連散步都放輕鬆就好。" if level != "go" else "想動的話散步或做 10 分鐘伸展就好。")
+        advice = "今天本來就是休息日。" + (
+            "你填了肌肉痠，休息日菜單已經換成 15 分鐘的動態恢復，輕鬆動一動比完全不動舒服。" if sore
+            else "身體有點累，連散步都放輕鬆就好。" if level != "go" else "想動的話散步或做 10 分鐘伸展就好。")
     else:
         title = plan.get("title") or "跑步"
         if level == "go":
@@ -295,8 +300,12 @@ def morning(user_id: int, today: date | None = None) -> dict:
                 options = coach.day_options(user_id, ds, "trim", plan)
         else:
             options = coach.day_options(user_id, ds, "rest" if level == "rest" else "reduce", plan)
+            if sore >= 2:
+                options = coach._with_active(options, ds)
             first = options[0] if options else None
             advice = (f"今天建議{first['label']}：{first['detail']}" if first else f"「{title}」今天放輕鬆。")
+            if sore >= 2:
+                advice = "你填了肌肉很痠，" + advice + " 不想跑的話，也可以改成不跑的動態恢復。"
             if first and first["apply"]["type"] == "override":
                 ap = first["apply"]
                 suggestion = {"kind": ap["kind"], "km": ap.get("km"), "minutes": None,
@@ -314,8 +323,10 @@ def morning(user_id: int, today: date | None = None) -> dict:
         notes.append(f"近 7 天活動量{vol['label']}（平常的 {round(ratio * 100)}%）。")
     if not rhr:
         notes.append("同步到安靜心率後，晨報會自動更新。")
+    if sore >= 2:
+        headline = "肌肉很痠，今天以恢復為主"
 
-    return {"kind": "morning", "date": ds, "level": level, "headline": headline, "advice": advice, "suggestion": suggestion,
+    return {"kind": "morning", "date": ds, "level": level, "headline": headline, "advice": advice, "suggestion": suggestion, "sore": sore,
             "options": options, "checked_in": bool(ck.get("feeling")), "yesterday_eval": y_eval,
             "points": points, "metrics": metrics_rows, "yesterday_acts": _clean(yacts), "volume": vol, "ratio": ratio,
             "notes": notes, "plan": plan and {k: plan.get(k) for k in ("kind", "title", "minutes", "intensity", "distance_km")},

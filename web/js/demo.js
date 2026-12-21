@@ -304,6 +304,20 @@ const A = (ids, spec) => ids.split(" ").forEach((id) => (ANIM[id] = spec));
     F(al(200, 0), 450, 100), F(al(170, -25), 450, 100)] });
 }
 
+// ── 辦公室也能做的站姿核心 ──
+{
+  const wp = (o = {}) => P({ T: 40, th: [-40, -40], sh: [-40, -40], ft: [45, 45], ua: [88, 88], fa: [88, 88], ...o });
+  A("wallplank1", { anchor: "pelvis", props: [{ wall: 52 }], cam: [-30, 10], frames: [F(wp(), 600, 1600, "身體斜成一直線"), F(wp({ T: 39 }), 600, 1600, "肚子收緊")] });
+  A("wallplank2", { anchor: "pelvis", props: [{ wall: 52 }], cam: [-30, 10], frames: [F(wp(), 500, 300), F(wp({ th: [-62, -40], sh: [-62, -40] }), 700, 1400, "一腳往後抬 2 秒"),
+    F(wp(), 500, 300), F(wp({ th: [-40, -62], sh: [-40, -62] }), 700, 1400)] });
+  const sk = (up) => seat({ T: -18, th: up ? [125, 125] : [90, 90], sh: up ? [20, 20] : [0, 0], ua: [-40, -40], fa: [-5, -5] });
+  A("seatknee1", { anchor: "pelvis", cam: [-30, 10], props: [{ chair: 0 }], frames: [F(sk(false), 500, 200, "坐椅子前半、上身微後靠"), F(sk(true), 700, 300, "吐氣，雙膝往胸口抬")] });
+  const ct = (n) => P({ th: n ? [90, 0] : [0, 90], sh: n ? [0, 0] : [0, 0], tw: n ? -25 : 25, ua: n ? [10, 60] : [60, 10], fa: n ? [10, 20] : [20, 10],
+    uz: n ? [10, -35] : [-35, 10] });
+  A("crosstouch1", { anchor: "ankleF", cam: [-45, 10], frames: [F(stand({ ua: [150, 150], fa: [150, 150] }), 400, 100, "雙手舉起"), F(ct(true), 600, 300, "抬膝，對側手肘碰膝蓋"),
+    F(stand({ ua: [150, 150], fa: [150, 150] }), 500, 100), F(ct(false), 600, 300)] });
+}
+
 // ───────────────────────────── 繪圖（3D） ─────────────────────────────
 // 身體座標：x = 往前（面向）、y = 往上、z = 身體左側（靠近鏡頭的「近側」）。
 // 四肢角度：th/sh/ft/ua/fa 是前後方向的角度（0 下、90 前、180 上）；tz/sz/uz/fz 是往身體外側打開的角度。
@@ -589,6 +603,6 @@ function demoHtml() {
 }
 
 // 一輪動畫裡左右各做一次的動作（數數時一輪算一下，不用換邊）
-const ALT = new Set("deadbug1 deadbug2 deadbug3 plank2 plank3 birddog1 march1 hollow1 amarch1 askip2 bskip3 wallmarch1 wallmarch2 ankling1 butt1 highknee2 armswing1 strides3 carioca1 lathop2 splitjump3 bandwalk2 swingf1 swings1 cardio_walk cardio_bike cardio_swim".split(" "));
+const ALT = new Set("wallplank2 crosstouch1 deadbug1 deadbug2 deadbug3 plank2 plank3 birddog1 march1 hollow1 amarch1 askip2 bskip3 wallmarch1 wallmarch2 ankling1 butt1 highknee2 armswing1 strides3 carioca1 lathop2 splitjump3 bandwalk2 swingf1 swings1 cardio_walk cardio_bike cardio_swim".split(" "));
 window.Demo = { ANIM, alt: (id) => ALT.has(id), frame: demoFrame, play: playDemo, html: demoHtml, has: hasDemo, cycleMs, is3D: (id) => !!(ANIM[id] && ANIM[id].cam) };
 })();

@@ -30,6 +30,7 @@ async function viewStrength(ds, routine, opts = {}) {
       <label class="check st-office"><input type="checkbox" id="office" ${r.office ? "checked" : ""}>辦公室版（不用躺地板、不跳）</label>
       <div class="st-switch">${r.others.map((o) => `<button class="mini" data-theme="${o.id}">改做${esc(o.title)}</button>`).join("")}</div>`}
     </section>
+    ${(r.notes || []).map((t) => `<div class="note-card st-note">${ico("info")}<span>${esc(t)}</span></div>`).join("")}
     ${r.kind === "recovery" ? soreGuideHtml() : ""}
     <ol class="st-list">
       ${r.items.map((it, i) => `<li class="card st-item" data-i="${i}">
@@ -42,7 +43,7 @@ async function viewStrength(ds, routine, opts = {}) {
           ${it.next_in ? `<p class="st-next">再做 ${it.next_in} 次就升級</p>` : ""}
           <div class="st-btns">
             ${Demo.has(it.id) ? `<button class="btn outline st-demo" data-demo="${i}" aria-label="看${esc(it.name)}的示範動畫">${ico("play")}示範</button>` : ""}
-            ${it.secs ? `<button class="btn tonal st-timer" data-secs="${it.secs}">${ico("clock")}計時 ${it.secs} 秒</button>` : ""}
+            ${it.secs ? `<button class="btn tonal st-timer" data-secs="${it.secs}" aria-label="計時 ${it.secs} 秒">${ico("clock")}${it.secs} 秒</button>` : ""}
             ${locked ? "" : `<button class="btn outline st-swap" data-swap="${i}" aria-label="把${esc(it.name)}換一個">換一個</button>`}
           </div>
         </div></li>`).join("")}
@@ -77,10 +78,10 @@ async function viewStrength(ds, routine, opts = {}) {
     await api(`/api/strength/${ds}`, { method: "POST", body: { routine: r.id, done: false } }); viewStrength(ds, r.id);
   });
   document.querySelectorAll(".st-timer").forEach((b) => (b.onclick = () => {
-    if (b.dataset.t) { clearInterval(+b.dataset.t); delete b.dataset.t; b.innerHTML = `${ico("clock")}計時 ${b.dataset.secs} 秒`; return; }
+    if (b.dataset.t) { clearInterval(+b.dataset.t); delete b.dataset.t; b.innerHTML = `${ico("clock")}${b.dataset.secs} 秒`; return; }
     let left = +b.dataset.secs;
     const tick = () => {
-      b.innerHTML = `${ico("clock")}<span class="num">${left}</span> 秒（點一下停止）`;
+      b.innerHTML = `${ico("clock")}<span class="num">${left}</span> 秒`;
       if (left-- <= 0) {
         clearInterval(+b.dataset.t); delete b.dataset.t;
         b.innerHTML = `${ico("check")}時間到`;
@@ -147,15 +148,35 @@ function stPetWord(pet, key) {
   return xs.length ? xs[Math.floor(Math.random() * xs.length)] : "";
 }
 
+// 依份量決定怎麼陪練：數下數、倒數計時，或「趟、公尺」這類自己按下一趟
 function stDose(it) {
-  const reps = +((it.dose.match(/(\d+)\s*[下次]/) || [])[1] || 0);
-  const sets = +((it.dose.match(/(\d+)\s*組/) || [])[1] || 1);
-  return { reps, sets, perSide: /每側|每邊/.test(it.dose), secs: it.secs || 0 };
+  const d = it.dose;
+  const num = (re) => +((d.match(re) || [])[1] || 0);
+  const mins = num(/(\d+)\s*分鐘/);
+  const secs = it.secs || mins * 60 || num(/(\d+)\s*秒/);
+  const reps = num(/(\d+)\s*[下次圈]/);
+  const trips = num(/(\d+)\s*[趟輪]/);
+  const sets = reps || secs ? num(/(\d+)\s*組/) || 1 : 1;
+  const perSide = /每側|每邊/.test(d) && !Demo.alt(it.id);
+  const mode = secs ? "timer" : reps ? "count" : "manual";
+  const total = mode === "manual" ? trips || 1 : null;
+  // 一段一段做：每組 ×（每側就左右各一段）
+  const blocks = [];
+  for (let k = 1; k <= sets; k++) for (const side of perSide ? [1, 2] : [0]) blocks.push({ set: k, side });
+  return { mode, reps, secs, sets, perSide, total, blocks, fast: Demo.cycleMs(it.id) < 1200 };
+}
+
+function stGoLabel(dose) {
+  if (dose.mode === "timer") return dose.secs >= 60 ? `計時 ${Math.round(dose.secs / 60)} 分鐘` : `計時 ${dose.secs} 秒`;
+  if (dose.mode === "count") return `數 ${dose.reps} 下`;
+  return dose.total > 1 ? `記 ${dose.total} 趟` : "跟著做";
 }
 
 function showDemo(it, pet) {
   const dose = stDose(it);
   const can3d = Demo.is3D(it.id);
+  let firstTime = false;
+  try { firstTime = !localStorage.getItem("ic8_demo_seen"); localStorage.setItem("ic8_demo_seen", "1"); } catch { /* 隱私模式 */ }
   sheet(`<h2>${esc(it.name)}</h2>
     <p class="st-dose num" style="margin-top:2px">${esc(it.dose)}</p>
     <div class="dm-stage">
@@ -167,75 +188,96 @@ function showDemo(it, pet) {
     </div>
     ${can3d ? `<p class="muted dm-hint">左右拖曳畫面可以換角度看</p>` : ""}
     <div class="dm-ctl">
-      <button class="btn block" id="dmgo">${ico("play")}跟著做${dose.secs ? `（計時 ${dose.secs} 秒）` : dose.reps ? `（數 ${dose.reps} 下）` : ""}</button>
+      <button class="btn block" id="dmgo">${ico("play")}跟著做（${stGoLabel(dose)}）</button>
       <button class="btn outline dm-sound" id="dmsnd" aria-pressed="${stVoiceOn()}">${stVoiceOn() ? "聲音開" : "聲音關"}</button>
     </div>
+    <p class="muted dm-hint">${dose.mode === "manual" ? "每做完一趟按一下，夥伴幫你記。" : "按「跟著做」夥伴會數給你聽。"}iPhone 開靜音模式時聽不到聲音。</p>
     ${it.tips && it.tips.length ? `<div class="dm-tips"><h3>訣竅</h3><ul>${it.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
       ${it.mistake ? `<p class="dm-mistake"><b>常見錯誤：</b>${esc(it.mistake)}</p>` : ""}</div>` : `<p style="margin-top:8px">${esc(it.cue)}</p>`}
     ${it.easier ? `<p class="st-easier">太難的話：${esc(it.easier)}</p>` : ""}
     <button class="btn outline block" id="dmclose" style="margin-top:12px">關閉</button>`,
   (box, close) => {
-    const bubble = box.querySelector(".dm-bubble"), petEl = box.querySelector(".dm-pet-img");
-    const talk = (text, speak = text) => {
-      bubble.hidden = false; bubble.textContent = text;
-      if (petEl) { petEl.classList.remove("hop"); void petEl.offsetWidth; petEl.classList.add("hop"); }
-      if (speak) stSay(speak, pet);
-    };
-    let counting = false, n = 0, set = 1, timer = null;
-    const stop = () => {
-      counting = false; clearInterval(timer); timer = null;
-      if ("speechSynthesis" in window) speechSynthesis.cancel();
-      box.querySelector("#dmgo").innerHTML = `${ico("play")}再跟著做一次`;
-    };
-    // 每跑完一輪動畫 = 一下
-    const onLoop = () => {
-      if (!counting || dose.secs) { if (petEl) { petEl.classList.remove("hop"); void petEl.offsetWidth; petEl.classList.add("hop"); } return; }
-      n += 1;
-      const target = dose.reps || 8;
-      if (n < target) { talk(String(n)); return; }
-      const sideSwitch = dose.perSide && !Demo.alt(it.id) && box.dataset.side !== "2";
-      if (sideSwitch) {
-        box.dataset.side = "2"; n = 0;
-        talk(`${target}！換邊`, `${target}，換另一邊`);
+    const bubble = box.querySelector(".dm-bubble"), petEl = box.querySelector(".dm-pet-img"), go = box.querySelector("#dmgo");
+    const hop = () => { if (petEl) { petEl.classList.remove("hop"); void petEl.offsetWidth; petEl.classList.add("hop"); } };
+    const talk = (text, speak = text) => { bubble.hidden = false; bubble.textContent = text; hop(); if (speak) stSay(speak, pet); };
+    const o = () => stPetWord(pet, "o"), e = () => stPetWord(pet, "e");
+    let state = "idle", bi = 0, n = 0, timer = null;               // idle：等開始；run：這一段進行中；wait：段與段之間
+    const block = () => dose.blocks[bi];
+    const sideWord = (b) => (b.side === 1 ? "（第一邊）" : b.side === 2 ? "（另一邊）" : "");
+    const setGo = (html) => (go.innerHTML = html);
+    const stopTimer = () => { clearInterval(timer); timer = null; };
+    const finishBlock = () => {
+      stopTimer();
+      const b = block(), next = dose.blocks[bi + 1];
+      if (!next) {
+        state = "done";
+        talk(`全部做完了${e() || "！"}`, `${o() ? o() + "，" : ""}全部做完了，很棒`);
+        navigator.vibrate?.(200);
+        setGo(`${ico("play")}再跟著做一次`);
         return;
       }
-      box.dataset.side = "1";
-      const o = stPetWord(pet, "o"), e = stPetWord(pet, "e");
-      if (set < dose.sets) {
-        talk(`第 ${set} 組完成${e || "！"}休息一下`, `${o ? o + "，" : ""}第 ${set} 組完成，休息一下`);
-        set += 1; n = 0; counting = false;
-        box.querySelector("#dmgo").innerHTML = `${ico("play")}開始第 ${set} 組`;
-      } else {
-        talk(`全部做完了${e || "！"}`, `${o ? o + "，" : ""}全部做完了，很棒`);
-        stop();
-      }
+      state = "wait"; bi += 1;
+      if (next.set === b.set) { talk("換另一邊", "換另一邊"); setGo(`${ico("play")}開始另一邊`); }
+      else { talk(`第 ${b.set} 組完成${e() || "！"}休息一下`, `${o() ? o() + "，" : ""}第 ${b.set} 組完成，休息一下`); setGo(`${ico("play")}開始第 ${next.set} 組${sideWord(next)}`); }
     };
-    const player = Demo.play(box.querySelector(".dm-box-wrap"), it.id, { onLoop });
-    box.querySelector("#dmgo").onclick = () => {
-      if (counting) return stop();
-      counting = true; n = 0; box.dataset.side = box.dataset.side === "2" ? "2" : "1";
+    const startBlock = () => {
+      state = "run"; n = 0;
+      const b = block();
       player.restart();
-      box.querySelector("#dmgo").innerHTML = "停止";
-      if (dose.secs) {
+      if (dose.mode === "timer") {
         let left = dose.secs;
-        talk(`${left} 秒，開始`, `預備，開始`);
+        setGo("停止");
+        talk(dose.secs >= 60 ? `${Math.round(left / 60)} 分鐘，開始` : `${left} 秒，開始`, "預備，開始");
         timer = setInterval(() => {
           left -= 1;
-          if (left <= 0) { talk("時間到！", `時間到，${stPetWord(pet, "o") || "很好"}`); navigator.vibrate?.(300); stop(); return; }
-          if (left <= 5 || left % 10 === 0) talk(String(left)); else { bubble.textContent = String(left); }
+          if (left <= 0) { talk("時間到！", "時間到"); navigator.vibrate?.(300); finishBlock(); return; }
+          const show = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : String(left);
+          if (left >= 60 && left % 60 === 0) talk(show, `還有 ${left / 60} 分鐘`);
+          else if (left < 60 && (left <= 5 || left % 10 === 0)) talk(show, String(left));
+          else bubble.textContent = show;
         }, 1000);
+      } else if (dose.mode === "count") {
+        setGo("停止");
+        talk(`數 ${dose.reps} 下${sideWord(b)}`, "預備，開始");
       } else {
-        talk(dose.reps ? `跟著節奏，數 ${dose.reps} 下` : "跟著節奏做", "預備，開始");
+        n = 1;
+        talk(`第 1 趟${sideWord(b)}`, "第一趟，開始");
+        setGo(dose.total > 1 ? `做完第 1 趟` : "做完了");
       }
     };
-    box.querySelector("#dmsnd").onclick = (e) => {
+    // 每跑完一輪動畫 = 一下（只有「數下數」模式才算）
+    const onLoop = () => {
+      if (state !== "run" || dose.mode !== "count") { hop(); return; }
+      n += 1;
+      if (n >= dose.reps) { talk(`${dose.reps}！`, String(dose.reps)); finishBlock(); return; }
+      if (dose.fast && n % 5) { bubble.textContent = String(n); hop(); return; }   // 跳躍這類很快的，每 5 下念一次
+      talk(String(n));
+    };
+    const player = Demo.play(box.querySelector(".dm-box-wrap"), it.id, { onLoop });
+    go.onclick = () => {
+      if (state === "idle" || state === "done") { bi = 0; return startBlock(); }
+      if (state === "wait") return startBlock();
+      if (dose.mode === "manual") {                                 // 手動記趟數
+        if (n >= dose.total) return finishBlock();
+        n += 1;
+        talk(`第 ${n} 趟`, `第 ${n} 趟`);
+        setGo(n >= dose.total ? "做完最後一趟" : `做完第 ${n} 趟`);
+        return;
+      }
+      stopTimer(); state = "idle";                                  // 停止
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      setGo(`${ico("play")}跟著做（${stGoLabel(dose)}）`);
+    };
+    box.querySelector("#dmsnd").onclick = (ev) => {
       const on = !stVoiceOn(); stSetVoice(on);
-      e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "聲音開" : "聲音關";
+      ev.currentTarget.setAttribute("aria-pressed", on); ev.currentTarget.textContent = on ? "聲音開" : "聲音關";
       if (!on && "speechSynthesis" in window) speechSynthesis.cancel();
     };
-    box.querySelector("#dmclose").onclick = () => { stop(); close(); };
-    const obs = new MutationObserver(() => { if (!box.isConnected) { stop(); obs.disconnect(); } });
+    const cleanup = () => { stopTimer(); if ("speechSynthesis" in window) speechSynthesis.cancel(); };
+    box.querySelector("#dmclose").onclick = () => { cleanup(); close(); };
+    const obs = new MutationObserver(() => { if (!box.isConnected) { cleanup(); obs.disconnect(); } });
     obs.observe(document.body, { childList: true });
-    if (pet) talk(`${pet.name}陪你做`, "");
+    if (firstTime) talk("按「跟著做」，我幫你數！", "");
+    else if (pet) talk(`${pet.name}陪你做`, "");
   });
 }

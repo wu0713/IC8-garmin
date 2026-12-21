@@ -54,6 +54,8 @@ def chat(brief: dict, pet: dict | None, seed: str = "") -> dict:
         return {"name": _name(pet), "species": sp, "lines": _weekly_lines(brief, v, I), "actions": []}
     if brief["kind"] == "morning":
         lines.append(v["gm"])
+        if (brief.get("sore") or 0) >= 2:
+            lines.append(f"{U}說肌肉很痠。痠是練過的正常反應，今天先讓身體恢復，心率再好看也不要硬練。")
         m = {x["key"]: x for x in brief["metrics"]}
         r = m.get("rhr")
         if r and r.get("today") is not None:

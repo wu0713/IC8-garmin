@@ -24,6 +24,9 @@ from .exercises import BY_ID, CARDIO, CATS, EXERCISES, PHASE
 XP_STRENGTH = 15
 PROGRESS_EVERY = 4                  # 同一個動作家族做幾次升一級
 LENGTHS = (8, 15, 25)               # 可以選的菜單長度（分鐘）
+MAX_ITEMS = {8: 5, 15: 7, 25: 10}   # 動作太多反而做不完
+SENIOR_AGE = 60                     # 60 歲以上：不排跳躍、每份至少一個平衡動作、升級慢一點
+PROGRESS_EVERY_SENIOR = 6
 DEFAULT_MINUTES = 15
 
 THEMES = {
@@ -47,6 +50,17 @@ ROUTINES = THEMES                   # 舊名稱（經驗值紀錄用 ROUTINES �
 ROTATION = ["core", "legs", "drills"]
 HEAVY = {"long", "long_m", "tempo", "intervals", "race_pace", "hills", "race", "fartlek", "reps", "test"}
 GENTLE_THEMES = {"mobility", "recovery"}
+# 正在痛的部位：這些動作家族先不排（跳躍類一律不排）
+PAIN_AVOID = {
+    "knee": {"squat", "lunge", "stepup", "wallsit", "anklerock", "runpose", "star", "pigeon", "hipflex", "child", "ninety", "wgs", "askip", "buttkick", "highknee", "strides", "carioca"},
+    "shin": {"calf", "soleus", "tib", "ankling", "askip", "highknee", "strides", "wallmarch"},
+    "calf": {"calf", "soleus", "calfst", "anklerock", "ankling", "askip", "strides", "highknee"},
+    "ankle": {"calf", "soleus", "anklerock", "anklemob", "slstand", "star", "runpose", "ankling", "carioca", "askip", "strides"},
+    "foot": {"calf", "soleus", "slstand", "star", "runpose", "ankling", "askip", "highknee", "strides", "wallmarch"},
+    "hip": {"hipcircle", "ninety", "pigeon", "legswing", "legswing2", "wgs", "lunge", "carioca", "clam", "legraise"},
+    "thigh": {"squat", "lunge", "hinge", "ham", "quad", "stepup", "wallsit", "strides", "buttkick", "adductor"},
+    "back": {"hinge", "inchworm", "carry", "hollow", "catcow", "wgs", "ham", "bridge"},
+}
 LIGHT_FAMS = {"foot", "anklemob"}
 
 
@@ -151,7 +165,8 @@ def _prefs(user_id: int) -> dict:
     m = p.get("strength_minutes")
     return {"minutes": m if m in LENGTHS else DEFAULT_MINUTES,
             "equip": {e for e in (p.get("strength_equip") or []) if e in ("band", "dumbbell")},
-            "no_jump": bool(p.get("strength_no_jump")),
+            "no_jump": bool(p.get("strength_no_jump")) or (p.get("age") or 0) >= SENIOR_AGE,
+            "senior": (p.get("age") or 0) >= SENIOR_AGE,
             "cardio": p.get("strength_cardio") if p.get("strength_cardio") in (*CARDIO, "none") else "walk"}
 
 
@@ -179,15 +194,27 @@ def _recent_fams(user_id: int, ds: str, days: int = 7) -> set[str]:
     return out
 
 
-def _target_lv(n_done: int) -> int:
-    return min(3, 1 + n_done // PROGRESS_EVERY)
+def pain_site(user_id: int, ds: str) -> str | None:
+    """當天或前一天填的疼痛部位（沒有就是 None）。"""
+    yd = (date.fromisoformat(ds) - timedelta(days=1)).isoformat()
+    for r in db.q("SELECT pain FROM checkins WHERE user_id=? AND date IN (?, ?) ORDER BY date DESC", (user_id, ds, yd)):
+        if r["pain"] and r["pain"] != "none":
+            return r["pain"]
+    return None
+
+
+def _target_lv(n_done: int, step: int = PROGRESS_EVERY) -> int:
+    return min(3, 1 + n_done // step)
 
 
 class _Picker:
     def __init__(self, user_id: int, ds: str, theme: str, office: bool, gentle: bool, seed: str):
         p = _prefs(user_id)
-        self.equip, self.no_jump = p["equip"], p["no_jump"]
-        self.theme, self.office, self.gentle = theme, office, gentle or theme in GENTLE_THEMES
+        self.equip, self.no_jump, self.senior = p["equip"], p["no_jump"], p["senior"]
+        self.step = PROGRESS_EVERY_SENIOR if self.senior else PROGRESS_EVERY
+        self.pain = pain_site(user_id, ds)
+        self.avoid = PAIN_AVOID.get(self.pain, set())
+        self.theme, self.office, self.gentle = theme, office, gentle or theme in GENTLE_THEMES or bool(self.pain)
         self.counts = family_counts(user_id, before=ds)
         self.recent = _recent_fams(user_id, ds)
         self.rng = random.Random(seed)
@@ -203,6 +230,8 @@ class _Picker:
             return False
         if self.theme == "recovery" and not e["rec"]:
             return False
+        if e["fam"] in self.avoid:
+            return False
         return True
 
     def choose(self, cat: str, used: set[str]) -> dict | None:
@@ -213,7 +242,7 @@ class _Picker:
         best, best_score = None, None
         for fam, members in sorted(fams.items()):
             n = self.counts.get(fam, 0)
-            tgt = 1 if self.theme == "recovery" else _target_lv(n)
+            tgt = 1 if self.theme == "recovery" else _target_lv(n, self.step)
             fit = [e for e in members if e["lv"] <= tgt]
             if fit:
                 top = max(e["lv"] for e in fit)
@@ -232,8 +261,8 @@ class _Picker:
         n = self.counts.get(best["fam"], 0)
         higher = [e for e in fams[best["fam"]] if e["lv"] > best["lv"]]
         grows = self.theme != "recovery"
-        return _item(best, new=grows and best["lv"] > 1 and n == (best["lv"] - 1) * PROGRESS_EVERY,
-                     next_in=(PROGRESS_EVERY - n % PROGRESS_EVERY) if higher and grows else None)
+        return _item(best, new=grows and best["lv"] > 1 and n == (best["lv"] - 1) * self.step,
+                     next_in=(self.step - n % self.step) if higher and grows else None)
 
 
 def _item(e: dict, new: bool = False, next_in: int | None = None) -> dict:
@@ -255,9 +284,15 @@ def build(user_id: int, ds: str, theme: str, minutes: int, office: bool = False,
     pk = _Picker(user_id, ds, theme, office, gentle, f"{user_id}:{ds}:{theme}:{minutes}:{office}:{salt}")
     budget = minutes * 60
     items, used, total = [], set(), 0
-    slots = THEMES[theme]["slots"]
+    slots = list(THEMES[theme]["slots"])
+    if pk.senior and "balance" in slots:              # 60 歲以上：平衡動作排前面，一定排得到
+        slots.remove("balance")
+        slots.insert(1, "balance")
+    elif pk.senior and theme != "mobility":
+        slots.insert(1, "balance")
+    cap = MAX_ITEMS.get(minutes, 10)
     for cat in slots + [c for c in slots if c not in ("plyo", "cardio")]:   # 長菜單跑第二輪，跳躍最多一個
-        if total >= budget * 0.9:
+        if total >= budget * 0.9 or len(items) >= cap:
             break
         if cat == "cardio":
             if "cardio" in used or cardio == "none" or minutes < 10:
@@ -271,8 +306,16 @@ def build(user_id: int, ds: str, theme: str, minutes: int, office: bool = False,
         used.add(it["fam"])
         total += it["est"]
     items.sort(key=lambda i: PHASE[i["cat"]])
+    from .plan_tables import PAIN_SITES
+    notes = []
+    if pk.pain:
+        notes.append(f"你填了{PAIN_SITES.get(pk.pain, '某個地方')}痛，這份菜單避開了會用到那裡的動作，也不排跳躍。")
+    elif gentle and theme not in GENTLE_THEMES:
+        notes.append("前一天練得比較重，這份菜單先不排跳躍和慢慢放下的離心動作。")
+    if pk.senior:
+        notes.append("依你的年齡，不排跳躍，每份菜單至少有一個平衡動作。")
     return {"theme": theme, "minutes": minutes, "office": office, "cardio": cardio, "gentle": gentle,
-            "items": items, "est_min": max(1, round(total / 60))}
+            "items": items, "est_min": max(1, round(total / 60)), "notes": notes}
 
 
 def _load(user_id: int, ds: str) -> dict | None:
@@ -388,10 +431,13 @@ def stats(user_id: int, ds: str) -> dict:
     rows = db.q("SELECT routine FROM strength_log WHERE user_id=? AND date>=? AND date<=?",
                 (user_id, ds[:7] + "-01", ds[:7] + "-31"))
     by = Counter(THEMES.get(r["routine"], {}).get("title", "其他") for r in rows)
+    p = _prefs(user_id)
+    step = PROGRESS_EVERY_SENIOR if p["senior"] else PROGRESS_EVERY
     ups = []
     for fam, n in family_counts(user_id).items():
-        lv = _target_lv(n)
-        names = [e["name"] for e in EXERCISES if e["fam"] == fam and e["lv"] == lv and not e["equip"]]
+        lv = _target_lv(n, step)
+        names = [e["name"] for e in EXERCISES if e["fam"] == fam and e["lv"] == lv and not e["equip"]
+                 and not (e["impact"] and p["no_jump"])]
         if lv > 1 and names:
             ups.append(names[0])
     return {"month": len(rows), "by_theme": dict(by.most_common()), "level_ups": sorted(ups)}

@@ -226,3 +226,54 @@ def test_api_has_partner_field(ctx):
     ds = (today_local() + timedelta(days=51)).isoformat()
     r = c.get(f"/api/strength/{ds}", headers=h).json()
     assert "partner" in r                       # 還沒選夥伴是 None，選了會有 species、stage、name
+
+
+def test_menu_avoids_painful_site(ctx):
+    c, h, uid = ctx
+    _clear(uid)
+    ds = today_local().isoformat()
+    c.post("/api/checkin", headers=h, json={"pain": "knee"})
+    for th in strength.THEMES:
+        m = strength.build(uid, ds, th, 25)
+        fams = {i["fam"] for i in m["items"]}
+        assert not fams & strength.PAIN_AVOID["knee"], (th, fams & strength.PAIN_AVOID["knee"])
+        assert not any(X.BY_ID[i["id"]]["impact"] for i in m["items"] if i["id"] in X.BY_ID)
+        assert any("膝蓋" in t for t in m["notes"])
+    c.post("/api/checkin", headers=h, json={"pain": "none"})
+    _clear(uid)
+
+
+def test_item_cap_and_office_core(ctx):
+    _, _, uid = ctx
+    ds = (today_local() + timedelta(days=60)).isoformat()
+    for th in strength.THEMES:
+        for m in strength.LENGTHS:
+            assert len(strength.build(uid, ds, th, m)["items"]) <= strength.MAX_ITEMS[m]
+    for k in range(6):
+        core = [i for i in strength.build(uid, ds, "core", 15, office=True, salt=k)["items"] if i["cat"] == "core"]
+        assert len(core) >= 2, core                      # 辦公室版也有站姿核心動作
+
+
+def test_senior_rules(ctx):
+    c, h, uid = ctx
+    ds = (today_local() + timedelta(days=61)).isoformat()
+    c.put("/api/prefs", headers=h, json={"age": 65})
+    try:
+        for th in ("core", "legs", "drills"):
+            for k in range(4):
+                m = strength.build(uid, ds, th, 15, salt=k)
+                assert any(i["cat"] == "balance" for i in m["items"]), th
+                assert not any(X.BY_ID[i["id"]]["impact"] for i in m["items"])
+                assert any("年齡" in t for t in m["notes"])
+        assert strength._Picker(uid, ds, "legs", False, False, "s").step == strength.PROGRESS_EVERY_SENIOR
+    finally:
+        c.put("/api/prefs", headers=h, json={"age": 35})
+
+
+def test_morning_brief_mentions_soreness(ctx):
+    c, h, uid = ctx
+    from app import briefs
+    c.post("/api/checkin", headers=h, json={"sore": 2})
+    b = briefs.morning(uid)
+    assert b["sore"] == 2 and "痠" in b["headline"] and b["level"] != "go"
+    c.post("/api/checkin", headers=h, json={"sore": 0})
