@@ -539,7 +539,7 @@ function demoCaption(spec, idx) {
 
 const DEFAULT_CAM = [-14, 8];
 const camOf = (id) => (ANIM[id] && ANIM[id].cam) || DEFAULT_CAM;
-const cycleMs = (id) => { const s = ANIM[id]; return !s ? 0 : s.foot ? 3600 : s.frames.reduce((a, f) => a + f.t + f.hold, 0); };
+const cycleMs = (id) => { const s = ANIM[id]; return !s ? 2500 : s.foot ? 3600 : s.frames.reduce((a, f) => a + f.t + f.hold, 0); };
 
 // 一個時間點的畫面。cam 不給就用動作預設的角度。
 function demoFrame(id, ms, cam) {
@@ -574,6 +574,13 @@ const hasDemo = (id) => !!ANIM[id];
 // 在 el 裡播放。onLoop(n)：每跑完一輪呼叫一次（陪練數數用）。拖曳畫面可以轉視角。el 從頁面移除後自動停。
 function playDemo(el, id, { onLoop, restart } = {}) {
   const svg = el.querySelector("svg"), cap = el.querySelector(".dm-say");
+  if (!ANIM[id]) {
+    // 找不到這個動作的動畫（多半是手機還留著舊版的動畫檔）：不讓頁面壞掉，照固定節奏數
+    if (cap) cap.textContent = "動畫還沒更新，重新整理就會出現";
+    let n = 0;
+    const iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); n += 1; onLoop?.(n); }, 2500);
+    return { stop: () => clearInterval(iv), restart: () => { n = 0; }, resetCam: () => {} };
+  }
   let t0 = performance.now(), lastLoop = 0, cam = [...camOf(id)], drag = null, raf;
   if (!ANIM[id].foot) {
     svg.style.touchAction = "none";
