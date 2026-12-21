@@ -800,7 +800,17 @@ def _strength_out(uid: int, ds: str, menu: dict) -> dict:
             "lengths": list(strength.LENGTHS), "equip": prefs.get("strength_equip") or [],
             "no_jump": bool(prefs.get("strength_no_jump")),
             "others": [strength.summary_for(k, menu["minutes"]) for k in strength.THEMES if k != menu["theme"]],
-            "stats": strength.stats(uid, ds)}
+            "stats": strength.stats(uid, ds), "partner": _partner_brief(uid)}
+
+
+def _partner_brief(uid: int) -> dict | None:
+    """示範動畫旁陪練的夥伴（還沒選就是 None）。"""
+    try:
+        g = game.compute(uid)
+    except Exception:
+        return None
+    ch = g.get("character")
+    return ch and {"species": ch["species"], "stage": g["stage"], "name": ch["nickname"]}
 
 
 class StrengthIn(BaseModel):

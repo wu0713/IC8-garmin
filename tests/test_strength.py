@@ -219,3 +219,10 @@ def test_api_items_carry_tips(ctx):
     ds = (today_local() + timedelta(days=50)).isoformat()
     r = c.get(f"/api/strength/{ds}?routine=core", headers=h).json()
     assert all(i["tips"] and i["mistake"] for i in r["items"])
+
+
+def test_api_has_partner_field(ctx):
+    c, h, uid = ctx
+    ds = (today_local() + timedelta(days=51)).isoformat()
+    r = c.get(f"/api/strength/{ds}", headers=h).json()
+    assert "partner" in r                       # 還沒選夥伴是 None，選了會有 species、stage、name
