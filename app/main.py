@@ -792,6 +792,9 @@ def get_strength(ds: str, routine: str | None = None, minutes: int | None = None
 def _strength_out(uid: int, ds: str, menu: dict) -> dict:
     th = strength.THEMES[menu["theme"]]
     prefs = db.get_prefs(uid)
+    from .exercise_tips import TIPS
+    menu = {**menu, "items": [{**i, "tips": TIPS.get(i["id"], ([], ""))[0], "mistake": TIPS.get(i["id"], ([], ""))[1]}
+                              for i in menu["items"]]}
     return {**menu, "id": menu["theme"], "title": th["title"], "kind": th["kind"], "why": th["why"],
             "date": ds, "done": ds in strength.done_dates(uid, ds, ds), "xp": strength.XP_STRENGTH,
             "lengths": list(strength.LENGTHS), "equip": prefs.get("strength_equip") or [],

@@ -123,7 +123,8 @@ function showDemo(it) {
   sheet(`<h2>${esc(it.name)}</h2>
     <p class="st-dose num" style="margin-top:2px">${esc(it.dose)}</p>
     ${Demo.html(it.id)}
-    <p style="margin-top:8px">${esc(it.cue)}</p>
+    ${it.tips && it.tips.length ? `<div class="dm-tips"><h3>訣竅</h3><ul>${it.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      ${it.mistake ? `<p class="dm-mistake"><b>常見錯誤：</b>${esc(it.mistake)}</p>` : ""}</div>` : `<p style="margin-top:8px">${esc(it.cue)}</p>`}
     ${it.easier ? `<p class="st-easier">太難的話：${esc(it.easier)}</p>` : ""}
     <p class="muted" style="margin-top:8px;font-size:.8125rem">深色是靠近你的那一側，淺色是另一側。動畫只示意動作方向，做的時候照自己的速度。</p>
     <button class="btn outline block" id="dmclose" style="margin-top:12px">關閉</button>`,

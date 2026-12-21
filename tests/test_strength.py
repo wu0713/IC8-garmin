@@ -202,3 +202,20 @@ def test_plan_week_recovery_and_rotation():
     m = strength.plan_week(days, "long", recovery={"2026-12-25"})
     assert m["2026-12-21"] == "mobility" and m["2026-12-25"] == "recovery"
     assert {m["2026-12-23"], m["2026-12-27"]} <= {"core", "legs", "drills"}
+
+
+def test_every_exercise_has_tips():
+    from app.exercise_tips import TIPS
+    ids = [e["id"] for e in X.EXERCISES] + [f"cardio_{k}" for k in X.CARDIO]
+    missing = [i for i in ids if i not in TIPS]
+    assert not missing, missing
+    for i in ids:
+        tips, mistake = TIPS[i]
+        assert 2 <= len(tips) <= 4 and mistake, i
+
+
+def test_api_items_carry_tips(ctx):
+    c, h, uid = ctx
+    ds = (today_local() + timedelta(days=50)).isoformat()
+    r = c.get(f"/api/strength/{ds}?routine=core", headers=h).json()
+    assert all(i["tips"] and i["mistake"] for i in r["items"])

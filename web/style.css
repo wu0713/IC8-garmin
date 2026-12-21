@@ -1555,3 +1555,7 @@ body.dragging, body.dragging * { -webkit-user-select: none !important; user-sele
 .dm-water { fill: none; stroke: #1B66C9; stroke-width: 2; }
 .dm-foot { fill: var(--surface-warm); stroke: var(--ink); stroke-width: 2.5; }
 .dm-toe { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.dm-tips { margin-top: 10px; }
+.dm-tips h3 { font-size: 1rem; }
+.dm-tips ul { margin: 4px 0 0; padding-left: 20px; line-height: 1.6; }
+.dm-mistake { margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--bad); background: #FCEDEC; font-size: .9375rem; line-height: 1.5; }
