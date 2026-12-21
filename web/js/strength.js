@@ -41,6 +41,7 @@ async function viewStrength(ds, routine, opts = {}) {
           ${it.easier ? `<p class="st-easier">太難的話：${esc(it.easier)}</p>` : ""}
           ${it.next_in ? `<p class="st-next">再做 ${it.next_in} 次就升級</p>` : ""}
           <div class="st-btns">
+            ${Demo.has(it.id) ? `<button class="btn outline st-demo" data-demo="${i}" aria-label="看${esc(it.name)}的示範動畫">${ico("play")}示範</button>` : ""}
             ${it.secs ? `<button class="btn tonal st-timer" data-secs="${it.secs}">${ico("clock")}計時 ${it.secs} 秒</button>` : ""}
             ${locked ? "" : `<button class="btn outline st-swap" data-swap="${i}" aria-label="把${esc(it.name)}換一個">換一個</button>`}
           </div>
@@ -62,6 +63,7 @@ async function viewStrength(ds, routine, opts = {}) {
   document.querySelectorAll("[data-cardio]").forEach((b) => (b.onclick = () => act(b, () => reload({ cardio: b.dataset.cardio }))));
   document.querySelectorAll("[data-theme]").forEach((b) => (b.onclick = () => act(b, () => reload({ theme: b.dataset.theme }))));
   if (q("office")) q("office").onchange = (e) => reload({ office: e.target.checked });
+  document.querySelectorAll("[data-demo]").forEach((b) => (b.onclick = () => showDemo(r.items[+b.dataset.demo])));
   document.querySelectorAll("[data-swap]").forEach((b) => (b.onclick = () => act(b, async () => {
     await api(`/api/strength/${ds}/swap`, { method: "POST", body: { index: +b.dataset.swap } });
     await viewStrength(ds, r.id);
@@ -114,4 +116,19 @@ function statsHtml(s) {
     <p class="muted">${by}</p>
     ${s.level_ups.length ? `<p style="margin-top:6px">已經升級的動作：${s.level_ups.map(esc).join("、")}</p>` : ""}
   </section>`;
+}
+
+// 動作示範：底部視窗播放火柴人動畫
+function showDemo(it) {
+  sheet(`<h2>${esc(it.name)}</h2>
+    <p class="st-dose num" style="margin-top:2px">${esc(it.dose)}</p>
+    ${Demo.html(it.id)}
+    <p style="margin-top:8px">${esc(it.cue)}</p>
+    ${it.easier ? `<p class="st-easier">太難的話：${esc(it.easier)}</p>` : ""}
+    <p class="muted" style="margin-top:8px;font-size:.8125rem">深色是靠近你的那一側，淺色是另一側。動畫只示意動作方向，做的時候照自己的速度。</p>
+    <button class="btn outline block" id="dmclose" style="margin-top:12px">關閉</button>`,
+  (box, close) => {
+    Demo.play(box.querySelector(".dm-box-wrap"), it.id);
+    box.querySelector("#dmclose").onclick = close;
+  });
 }

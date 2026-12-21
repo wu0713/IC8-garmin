@@ -1534,3 +1534,24 @@ body.dragging, body.dragging * { -webkit-user-select: none !important; user-sele
 .rp-row .num { margin-right: 0 !important; }
 .rp-items .badge { font-size: .75rem; padding: 2px 8px; min-height: 0; line-height: 1.5; }
 .wkrow[hidden] { display: none; }
+
+/* ── 動作示範（火柴人） ── */
+.st-demo svg { stroke: currentColor; fill: none; stroke-width: 2; }
+.dm-box-wrap { margin-top: 10px; border: var(--edge); border-radius: 8px; background: #F3F4FB; overflow: hidden; }
+.dm-svg { display: block; width: 100%; height: auto; aspect-ratio: 22 / 15; }
+.dm-say { min-height: 1.6em; padding: 6px 10px; border-top: 1px solid var(--line); background: #fff; font-weight: 700; font-size: .9375rem; }
+.dm-near, .dm-far, .dm-torso { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.dm-near { stroke: var(--ink); stroke-width: 4; }
+.dm-far { stroke: #9AA0D0; stroke-width: 4; }
+.dm-torso { stroke: var(--ink); stroke-width: 5; }
+.dm-head { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.dm-ground { stroke: var(--ink); stroke-width: 2; }
+.dm-wall, .dm-box { fill: #CDD0E6; stroke: var(--ink); stroke-width: 1.5; }
+.dm-pad { fill: var(--pill); }
+.dm-band { stroke: var(--bad); stroke-width: 2.5; }
+.dm-db { fill: var(--ink); }
+.dm-leg { stroke: var(--ink); stroke-width: 2; }
+.dm-wheel, .dm-frame { fill: none; stroke: #6B6F99; stroke-width: 2; }
+.dm-water { fill: none; stroke: #1B66C9; stroke-width: 2; }
+.dm-foot { fill: var(--surface-warm); stroke: var(--ink); stroke-width: 2.5; }
+.dm-toe { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }

@@ -1,7 +1,7 @@
 // 快取 App 外殼和角色圖片，讓網路不穩時也打得開；API 一律走網路。
-const CACHE = "ic8-shell-v81";
+const CACHE = "ic8-shell-v82";
 const SHELL = ["/", "/style.css", "/js/core.js", "/js/summary.js", "/js/activity.js", "/js/analysis.js",
-  "/js/me.js", "/js/brief.js", "/js/apple.js", "/js/strength.js", "/js/learn.js", "/js/runner.js", "/js/share.js", "/js/main.js", "/manifest.webmanifest", "/characters/manifest.json", "/icons/apple-touch-icon.png"];
+  "/js/me.js", "/js/brief.js", "/js/apple.js", "/js/demo.js", "/js/strength.js", "/js/learn.js", "/js/runner.js", "/js/share.js", "/js/main.js", "/manifest.webmanifest", "/characters/manifest.json", "/icons/apple-touch-icon.png"];
 
 const PICS = "ic8-pics";         // 角色圖片另外放，App 改版時不用整批重下
 
