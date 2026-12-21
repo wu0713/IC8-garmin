@@ -173,7 +173,13 @@ async function viewBriefSettings() {
       </div>
       <label class="check" style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="wk" ${prefs.weekly_review !== false ? "checked" : ""}>週日晚上的每週回顧</label>
       <label class="tile" style="margin-top:8px;display:block"><span class="k">${ico("cal")} 週報時間（週日）</span><input type="time" id="wt" value="${esc(prefs.brief_weekly || "20:30")}"></label>
-      <label class="check" style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="st" ${prefs.strength_enabled !== false ? "checked" : ""}>休息日排肌力或伸展（10–15 分鐘）</label>
+      <label class="check" style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="st" ${prefs.strength_enabled !== false ? "checked" : ""}>休息日排肌力、跑姿或伸展（8–25 分鐘）</label>
+      <p class="muted" style="margin:6px 0 0 30px">家裡有的器材（有勾才會排到）</p>
+      <div style="display:flex;flex-wrap:wrap;gap:0 18px;margin:2px 0 0 30px">
+        <label class="check" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="eq-band" ${(prefs.strength_equip || []).includes("band") ? "checked" : ""}>彈力帶</label>
+        <label class="check" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="eq-db" ${(prefs.strength_equip || []).includes("dumbbell") ? "checked" : ""}>啞鈴或水壺</label>
+        <label class="check" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="nojump" ${prefs.strength_no_jump ? "checked" : ""}>不排跳躍動作</label>
+      </div>
       <p class="muted" style="margin-top:8px">晨報會等抓到今天的安靜心率才送出（手錶要先同步到手機的 Garmin Connect），最晚延後 3 小時。</p>
       <button class="btn block" id="save" style="margin-top:12px">儲存</button>
     </section>
@@ -188,7 +194,9 @@ async function viewBriefSettings() {
     await api("/api/prefs", { method: "PUT", body: { brief_enabled: document.getElementById("en").checked,
       brief_morning: document.getElementById("mt").value, brief_evening: document.getElementById("et").value,
       weekly_review: document.getElementById("wk").checked, brief_weekly: document.getElementById("wt").value,
-      strength_enabled: document.getElementById("st").checked } });
+      strength_enabled: document.getElementById("st").checked,
+      strength_equip: [["eq-band", "band"], ["eq-db", "dumbbell"]].filter(([id]) => document.getElementById(id).checked).map(([, v]) => v),
+      strength_no_jump: document.getElementById("nojump").checked } });
     toast("已儲存");
   });
   const sub = document.getElementById("sub");

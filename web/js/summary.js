@@ -182,16 +182,22 @@ function todayCard(d, bd) {
   const said = raceLine(d.race, d.partner) || bd?.line || "";
   const meta = [t.time && t.distance_km ? `${t.time} 開始` : "", t.distance_km ? `${fmt(t.distance_km, 1)} 公里` : "",
     t.minutes ? `約 ${t.minutes} 分鐘` : "", t.hr_cap ? `心率 ≤ ${t.hr_cap}` : ""].filter(Boolean).join("、");
-  const go = d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : "#/analysis";
-  return `<section class="card quest" aria-label="今天的任務：${esc(t.title)}">
+  const st = d.strength_today && !d.today_activity ? d.strength_today : null;   // 休息日：任務就是肌力或動態恢復
+  const go = d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : st ? `#/strength/${st.date}` : "#/analysis";
+  const title = st ? st.title : t.title.replace(" ✅", "");
+  const sub = st ? (st.done ? "今天做完了，夥伴拿到經驗值" : `${st.kind === "recovery" ? "肌肉痠的恢復日，輕鬆動一動。" : "休息日任務，"}約 ${st.minutes} 分鐘，做完夥伴 +15 經驗值`)
+    : meta || t.summary;
+  return `<section class="card quest" aria-label="今天的任務：${esc(title)}">
     <button class="quest-main" data-go="${go}">
       <span class="quest-top">
         <span><span class="tag">今日任務 ${new Date().getMonth() + 1}/${new Date().getDate()}</span>
-          <h2>${esc(t.title.replace(" ✅", ""))}</h2>
-          <p>${meta ? esc(meta) : esc(t.summary)}</p></span>
+          <h2>${esc(title)}</h2>
+          <p>${esc(sub)}</p></span>
         <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
       </span>
     </button>
+    ${st && !st.done ? `<div class="quest-start"><button class="btn block" data-go="#/strength/${st.date}/go">${ico("play")}開始 ${st.minutes} 分鐘${esc(st.title)}</button>
+      <button class="btn outline" data-go="#/strength/${st.date}">看菜單</button></div>` : ""}
     ${said ? `<button class="pet-say tone-${VERDICT[v].tone}" data-go="#/brief/${bd?.kind || "morning"}">
       <span class="bubble">${esc(said)}</span>
       <small>${bd ? `看${esc(bd.label)}：為什麼這樣判斷` : "看今天的報告"}${ico("chevron")}</small></button>` : ""}
@@ -228,10 +234,6 @@ async function viewSummary() {
     ${d.ask_intro ? `<button class="card intro-ask" data-go="#/me/settings/me" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;margin-bottom:12px">
       ${ico("flag")}<span><b>剛開始用？告訴我你最近的跑步狀況</b><small class="muted" style="display:block">紀錄還不到 4 週，課表只能保守地排。填 1 分鐘的問卷，或上傳 Strava 等 App 的舊紀錄，課表會更貼近你的程度。</small></span>${ico("chevron")}</button>` : ""}
     ${d.plan_provisional ? `<div style="margin-bottom:12px">${decideNudge(d.plan_provisional.time)}</div>` : ""}
-    ${d.strength_today ? `<button class="card st-today" data-go="#/strength/${d.strength_today.date}">
-      <span class="st-ico">${ico(d.strength_today.done ? "check" : "gym")}</span>
-      <span><small>休息日任務</small><b>${esc(d.strength_today.title)} · ${d.strength_today.minutes} 分鐘</b>
-        <span class="muted">${d.strength_today.done ? "今天做完了，夥伴拿到經驗值" : "不用器材，做完夥伴 +15 經驗值"}</span></span>${ico("chevron")}</button>` : ""}
     ${d.novice ? `<div class="note-card" style="margin-top:14px">${ico("flag")}<span><b>先把頻率固定下來</b>：紀錄還不多，所以前幾週只排輕鬆跑、不加量，先把「每週跑幾次」養成習慣，之後才依分期加入節奏跑和間歇。體能趨勢這類數字也要幾週後才會準。${learnLink("start", "新手先看這裡")}</span></div>` : ""}
 
     <section class="card" style="margin-top:18px" aria-label="今天與本週的進度">

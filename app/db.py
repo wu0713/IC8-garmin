@@ -141,6 +141,12 @@ CREATE TABLE IF NOT EXISTS strength_log (
     done_at TEXT,
     PRIMARY KEY (user_id, date)
 );
+CREATE TABLE IF NOT EXISTS strength_menu (
+    user_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (user_id, date)
+);
 CREATE TABLE IF NOT EXISTS apple_link (
     user_id INTEGER PRIMARY KEY,
     token TEXT NOT NULL UNIQUE,
@@ -207,7 +213,8 @@ MIGRATIONS = {
               "bb_now": "REAL", "bb_low": "REAL"},
     "activities": {"calories": "REAL", "elevation_gain": "REAL", "avg_cadence": "REAL",
                    "hr_drift": "REAL", "temp_c": "REAL", "humidity": "REAL", "weather_checked": "INTEGER"},
-    "checkins": {"pain": "TEXT", "rpe": "INTEGER"},
+    "checkins": {"pain": "TEXT", "rpe": "INTEGER", "sore": "INTEGER"},
+    "strength_log": {"items": "TEXT"},
     "plan_overrides": {"km": "REAL"},
 }
 

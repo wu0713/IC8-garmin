@@ -159,11 +159,9 @@ def _strength_today(user_id: int, today, plan_today: dict) -> dict | None:
     if plan_today.get("kind") not in (None, "rest", "strength") or not db.get_prefs(user_id).get("strength_enabled", True):
         return None
     w0 = today - timedelta(days=today.weekday())
-    prev = db.q1("SELECT data FROM plan WHERE user_id=? AND date=?", (user_id, (w0 - timedelta(days=1)).isoformat()))
-    rmap = strength.plan_week(strength.week_kinds(user_id, w0), json.loads(prev["data"]).get("kind") if prev else None)
-    logged = strength.done_dates(user_id, today.isoformat(), today.isoformat())
-    rid = logged.get(today.isoformat()) or rmap.get(today.isoformat()) or "core"
-    return {**strength.summary_for(rid), "done": today.isoformat() in logged, "date": today.isoformat()}
+    sm = strength.week_summaries(user_id, strength.week_kinds(user_id, w0), strength.prev_kind_of(user_id, w0.isoformat()))
+    s = sm.get(today.isoformat())
+    return s and {**s, "date": today.isoformat()}
 
 
 def _ask_intro(user_id: int, today: date) -> bool:
@@ -652,14 +650,11 @@ def this_week(user_id: int) -> dict:
                     "editable": ds >= today.isoformat()})
     # 休息日（和匯入課表的肌力日）的肌力／伸展菜單
     if prefs.get("strength_enabled", True):
-        prev = db.q1("SELECT data FROM plan WHERE user_id=? AND date=?", (user_id, (w0 - timedelta(days=1)).isoformat()))
-        rmap = strength.plan_week([{"date": x["date"], "kind": (x["plan"] or {}).get("kind")} for x in out],
-                                  json.loads(prev["data"]).get("kind") if prev else None)
-        logged = strength.done_dates(user_id, w0.isoformat(), days_[-1].isoformat())
+        sm = strength.week_summaries(user_id, [{"date": x["date"], "kind": (x["plan"] or {}).get("kind")} for x in out],
+                                     strength.prev_kind_of(user_id, w0.isoformat()))
         for x in out:
-            rid = logged.get(x["date"]) or rmap.get(x["date"])
-            if rid and not x["actual"]:
-                x["strength"] = {**strength.summary_for(rid), "done": x["date"] in logged}
+            if x["date"] in sm and not x["actual"]:
+                x["strength"] = sm[x["date"]]
     run_days = [x for x in out if x["plan"] and x["plan"]["kind"] not in ("rest", "done", "event", "race", "strength")]
     planned_km = sum(x["plan"].get("distance_km") or 0 for x in run_days)
     actual_km = sum(a["km"] for x in out for a in x["actual"])
@@ -681,14 +676,15 @@ def this_week(user_id: int) -> dict:
 
 def _open_advice(user_id: int, today: date, ck: dict | None) -> dict | None:
     """填了「很累／很糟／哪裡痛」、課還沒改：首頁一直留著建議和改課選項（不是只在填完時跳一次）。"""
-    if not ck or not ((ck.get("feeling") or 5) <= 2 or ck.get("pain")) or ck.get("skip"):
+    if not ck or not ((ck.get("feeling") or 5) <= 2 or ck.get("pain") or (ck.get("sore") or 0) >= 2) or ck.get("skip"):
         return None
-    adv = coach.checkin_advice(user_id, today.isoformat(), ck.get("feeling"), ck.get("pain"))
+    adv = coach.checkin_advice(user_id, today.isoformat(), ck.get("feeling"), ck.get("pain"), sore=ck.get("sore"))
     pl = adv.get("plan") or {}
     if pl.get("kind") in (None, "rest", "strength") and adv.get("target") == today.isoformat():
         # 今天本來就休息：痛或很累的話，看明天那堂課要不要調整
         tm = (today + timedelta(days=1)).isoformat()
-        adv = coach.checkin_advice(user_id, tm, ck.get("feeling"), ck.get("pain"), ck_date=today.isoformat())
+        adv = coach.checkin_advice(user_id, tm, ck.get("feeling"), ck.get("pain"), ck_date=today.isoformat(),
+                                   sore=ck.get("sore"))
         adv.update({"target_label": "明天", "headline": (adv.get("headline") or "").replace("今天", "明天")})
         pl = adv.get("plan") or {}
     if not adv.get("severity") or not adv.get("options") or pl.get("kind") in (None, "rest", "recovery", "done", "strength"):

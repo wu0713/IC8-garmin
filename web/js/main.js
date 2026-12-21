@@ -25,6 +25,7 @@ route(/^#\/me\/import$/, viewImport, "me");
 route(/^#\/me\/runner$/, viewHealth, "me");
 route(/^#\/learn(?:\/([\w-]+))?$/, viewLearn, "me");
 route(/^#\/brief\/(morning|evening|weekly)$/, viewBrief, "summary");
+route(/^#\/strength\/(\d{4}-\d{2}-\d{2})\/go$/, viewStrengthGo, "analysis");
 route(/^#\/strength\/(\d{4}-\d{2}-\d{2})(?:\/(\w+))?$/, viewStrength, "analysis");
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

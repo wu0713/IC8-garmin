@@ -101,6 +101,19 @@ def day_options(uid: int, ds: str, severity: str, plan: dict | None = None) -> l
     return opts
 
 
+def active_option(ds: str) -> dict:
+    """不跑步，改做 15–20 分鐘的動態恢復（休息日菜單會換成「動態恢復」）。"""
+    return {"id": "active", "label": "改成動態恢復（不跑）",
+            "detail": "輕鬆走路或騎車，加上低幅度的跑姿、平衡和活動度，大約 15 分鐘。菜單 App 會排好。",
+            "apply": {"type": "override", "date": ds, "kind": "rest", "then": "recovery"}}
+
+
+def _with_active(opts: list[dict], ds: str) -> list[dict]:
+    """把「改成動態恢復」放在「照原本的課」前面。"""
+    keep = [o for o in opts if o["id"] == "keep"]
+    return [o for o in opts if o["id"] != "keep"] + [active_option(ds)] + keep
+
+
 # ───────────────────────────── 跑後：依課型評分 ─────────────────────────────
 
 def _segments(pts: list, thr: float, min_s: int = 30) -> list[dict]:
@@ -428,15 +441,16 @@ def fatigue(uid: int, a: dict, rev: dict, plan: dict | None) -> dict:
     if tmr and tmr.get("kind") not in (None, "rest", "done"):
         hard_tmr = tmr["kind"] in QUALITY or tmr["kind"] in ("long",)
         if level == "high":
-            opts = day_options(uid, tomorrow_ds, "reduce", tmr)
-            advice = f"明天的「{tmr.get('title')}」建議改輕一點，讓身體吸收今天的訓練。"
+            opts = _with_active(day_options(uid, tomorrow_ds, "reduce", tmr), tomorrow_ds)
+            advice = f"明天的「{tmr.get('title')}」建議改輕一點，讓身體吸收今天的訓練。明天腿很痠的話，可以改成不跑的動態恢復。"
         elif level == "moderate" and hard_tmr:
             opts = day_options(uid, tomorrow_ds, "trim", tmr)
             advice = f"明天是「{tmr.get('title')}」。今晚睡好的話可以照練；明早晨報偏低就選下面的縮短版。"
         else:
             advice = f"明天是「{tmr.get('title')}」，照課表就好。"
     elif tmr:
-        advice = "明天休息，剛好讓身體恢復。"
+        advice = ("明天休息。休息日菜單會換成 15 分鐘的動態恢復，輕鬆動一動比完全不動舒服。" if level == "high"
+                  else "明天休息，剛好讓身體恢復。")
     from .garmin_client import today_local
     is_today = ds >= (today_local() - timedelta(days=1)).isoformat()
     return {"level": level, "label": label, "points": pts, "why": why, "load": round(load or 0), "rel": rel and round(rel, 2),
@@ -505,7 +519,17 @@ CARE = {
 RED_FLAGS = ["明顯腫脹或瘀青", "走路、上下樓梯就會痛", "晚上休息時也會痛", "按壓骨頭某一點特別痛", "痛超過一週沒有改善"]
 
 
-def checkin_advice(uid: int, ds: str, feel: int | None, pain: str | None, ck_date: str | None = None) -> dict:
+SORE_GUIDE = {
+    "title": "痠和痛怎麼分",
+    "sore": ["練完 1–3 天出現，第 2 天最明顯", "兩腳差不多、整塊肌肉痠", "動一動、熱身之後會好一點"],
+    "pain": ["只有一邊、某一個點特別痛", "越跑越痛，或走路、上下樓梯就痛", "腫起來、按骨頭會痛"],
+    "do": ["輕鬆走路、騎車或游泳 10–20 分鐘", "低幅度的跑姿和平衡練習，不要跳", "睡飽、吃夠蛋白質和碳水", "先不要做下坡跑和重的深蹲"],
+    "note": "比較像右邊那種，請改填「哪裡痛」，App 會用受傷的方式處理。",
+}
+
+
+def checkin_advice(uid: int, ds: str, feel: int | None, pain: str | None, ck_date: str | None = None,
+                   sore: int | None = None) -> dict:
     """填完身體狀況之後：今天的課要不要改、痛的地方怎麼處理、要不要就醫。
     ck_date：身體狀況是哪天填的（預設就是 ds；看明天的課時傳今天，連續天數才不會多算一天）。"""
     ck_date = ck_date or ds
@@ -534,19 +558,35 @@ def checkin_advice(uid: int, ds: str, feel: int | None, pain: str | None, ck_dat
         target = (date.fromisoformat(ds) + timedelta(days=1)).isoformat()
     plan_today = _plan_rows(uid, target, target).get(target)
     opts = day_options(uid, target, severity, plan_today) if severity else []
+    sore_info = None
+    when = "今天" if target == ds else "明天"
+    if sore and not pain:
+        sore_info = {"level": sore, **SORE_GUIDE, "date": target}
+        k = (plan_today or {}).get("kind")
+        runs = k not in (None, "rest", "done", "race", "event", "strength")
+        heavy = k in QUALITY or k in ("long", "long_m")
+        if runs and (sore >= 2 or heavy):
+            base = opts or day_options(uid, target, "reduce" if sore >= 2 else "trim", plan_today)
+            opts = _with_active(base, target)
+            severity = severity or ("reduce" if sore >= 2 else "trim")
+            msg.append("肌肉很痠" if sore >= 2 else "肌肉有點痠")
     care = None
     if pain:
         c = CARE.get(pain, CARE["other"])
         care = {"site": pain, "label": T.PAIN_SITES.get(pain, pain), **c, "red_flags": RED_FLAGS,
                 "streak": streak, "stop_in": max(0, T.PAIN_DAYS - streak)}
     headline = None
-    when = "今天" if target == ds else "明天"
     if severity == "rest":
         headline = f"{when}建議休息或只跑恢復跑"
     elif severity == "reduce":
         headline = f"{when}建議減量"
+    elif severity == "trim":
+        headline = f"{when}的強度課可以視情況縮短"
+    elif sore_info:
+        headline = "有點痠是練過的正常反應" if sore < 2 else "肌肉很痠：今天以恢復為主"
     elif feel and feel >= 4:
         headline = "狀況不錯，照課表練"
     return {"severity": severity, "headline": headline, "why": msg, "options": opts, "care": care, "target": target,
+            "sore": sore_info,
             "target_label": "今天" if target == ds else "明天",
             "plan": plan_today and {k: plan_today.get(k) for k in ("kind", "title", "distance_km")}}
