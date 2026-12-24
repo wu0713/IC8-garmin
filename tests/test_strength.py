@@ -248,7 +248,7 @@ def test_item_cap_and_office_core(ctx):
     ds = (today_local() + timedelta(days=60)).isoformat()
     for th in strength.THEMES:
         for m in strength.LENGTHS:
-            assert len(strength.build(uid, ds, th, m)["items"]) <= strength.MAX_ITEMS[m]
+            assert len(strength.build(uid, ds, th, m)["items"]) <= strength.MAX_ITEMS[m] + (2 if th in ("mobility", "recovery") and m >= 25 else 0)
     for k in range(6):
         core = [i for i in strength.build(uid, ds, "core", 15, office=True, salt=k)["items"] if i["cat"] == "core"]
         assert len(core) >= 2, core                      # 辦公室版也有站姿核心動作

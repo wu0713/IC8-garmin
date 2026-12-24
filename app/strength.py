@@ -291,7 +291,10 @@ def build(user_id: int, ds: str, theme: str, minutes: int, office: bool = False,
     elif pk.senior and theme != "mobility":
         slots.insert(1, "balance")
     cap = MAX_ITEMS.get(minutes, 10)
-    for cat in slots + [c for c in slots if c not in ("plyo", "cardio")]:   # 長菜單跑第二輪，跳躍最多一個
+    if theme in ("mobility", "recovery") and minutes >= 25:   # 伸展、恢復的動作都短，長菜單多排兩個才夠時間
+        cap += 2
+    again = [c for c in slots if c not in ("plyo", "cardio")]
+    for cat in slots + again + again:   # 長菜單再跑幾輪補滿時間，跳躍最多一個
         if total >= budget * 0.9 or len(items) >= cap:
             break
         if cat == "cardio":

@@ -17,6 +17,22 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Die "找不到 git。先安裝：winget install --id Git.Git -e" }
 }
 
+# 示範動畫用的人體模型（Mixamo 角色，取自 three.js 範例）。不放進 repo，第一次在這裡下載
+function Ensure-Model {
+  $m = Join-Path $PSScriptRoot "web\models\xbot.glb"
+  if (Test-Path $m) { return }
+  New-Item -ItemType Directory -Force (Split-Path $m) | Out-Null
+  try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/mrdoob/three.js/r149/examples/models/gltf/Xbot.glb" -OutFile $m
+    Ok "已下載示範動畫用的人體模型"
+  } catch {
+    Remove-Item $m -ErrorAction SilentlyContinue
+    Warn "人體模型下載失敗，示範動畫先用簡單人偶（下次執行會再試）"
+  }
+}
+Ensure-Model
+
 if ($Restart) { Write-Host "只重開服務，不下載新版。" }
 else {
 Write-Host "1/4 檢查有沒有新版…"
