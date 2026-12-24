@@ -727,6 +727,7 @@ async function viewDevice() {
   const me = S.me;
   const s = me.provider !== "none" ? await api("/api/summary").catch(() => null) : null;
   const dev = s?.device;
+  const prefs = me.provider === "manual" ? await api("/api/prefs").catch(() => ({})) : {};
   $app.innerHTML = `
     ${appbar("手錶與資料來源", { back: true })}
     ${dev ? `<section class="card warm">
@@ -741,13 +742,23 @@ async function viewDevice() {
       <div class="btn-row"><button class="btn" id="sync">${ico("sync")}立即同步</button><button class="btn outline" id="full">重新抓一年資料</button></div>
     </section>` : ""}
     <section class="card" style="margin-top:12px"><h2>資料來源</h2>
-      <p class="muted" style="margin-top:4px">${me.provider === "garmin" ? `Garmin Connect：${esc(me.garmin_email)}` : me.provider === "demo" ? "目前使用範例資料" : me.provider === "apple" ? "Apple Watch（iPhone 捷徑上傳）" : "尚未連結"}</p>
-      <p style="color:var(--ink-2);font-size:.9375rem;margin-top:8px">${me.provider === "apple" ? "資料由你 iPhone 上的捷徑送過來：每天早上一次身體資料，跑完一次運動紀錄。" : "手錶同步到 Garmin Connect App 之後，這裡大約 10 分鐘內就會自己抓進來（早上 5 點到晚上 11 點），抓到新的跑步會推播通知你，不用再按同步。"}</p>
+      <p class="muted" style="margin-top:4px">${me.provider === "garmin" ? `Garmin Connect：${esc(me.garmin_email)}` : me.provider === "demo" ? "目前使用範例資料" : me.provider === "apple" ? "Apple Watch（iPhone 捷徑上傳）" : me.provider === "manual" ? "沒有手錶（自己記）" : "尚未連結"}</p>
+      <p style="color:var(--ink-2);font-size:.9375rem;margin-top:8px">${me.provider === "manual" ? "跑完到首頁或紀錄頁按「記一筆跑步」。手機跑步 App（Strava 等）的紀錄，也可以用「匯入舊紀錄」整批匯入。之後買了手錶，連結後這些紀錄都會留著。" : me.provider === "apple" ? "資料由你 iPhone 上的捷徑送過來：每天早上一次身體資料，跑完一次運動紀錄。" : "手錶同步到 Garmin Connect App 之後，這裡大約 10 分鐘內就會自己抓進來（早上 5 點到晚上 11 點），抓到新的跑步會推播通知你，不用再按同步。"}</p>
       ${me.provider === "apple" ? `<button class="btn tonal block" data-go="#/me/apple" style="margin-top:10px">${ico("watch")}Apple Watch 上傳設定與狀態</button>` : ""}
+      ${me.provider === "manual" ? `<button class="btn tonal block" data-log-run style="margin-top:10px">${ico("check")}記一筆跑步</button>` : ""}
       ${me.provider === "demo" ? `<div class="note-card" style="margin-top:10px">${ico("bolt")}<span><b>現在看到的不是你的手錶。</b>這個帳號目前是範例資料，所以顯示「Forerunner 165（範例）」。按下面的「連結 Garmin」登入後，才會換成你自己的手錶和資料。</span></div>` : ""}
       <div class="btn-row">
-        ${me.provider !== "garmin" ? `<button class="btn" id="link">${ico("link")}連結 Garmin</button>` : ""}
-        ${me.provider !== "none" ? `<button class="btn outline" id="unlink">中斷連結並刪除資料</button>` : ""}</div></section>
+        ${me.provider !== "garmin" ? `<button class="btn" id="link">${ico("link")}${me.provider === "manual" ? "我有手錶了，去連結" : "連結 Garmin"}</button>` : ""}
+        ${me.provider !== "none" ? `<button class="btn outline" id="unlink">${me.provider === "manual" ? "刪除所有紀錄、重新開始" : "中斷連結並刪除資料"}</button>` : ""}</div></section>
+    ${me.provider === "manual" ? `<section class="card" style="margin-top:12px" id="sonly"><h2>要不要排跑步</h2>
+      <div class="seg" role="group" aria-label="要不要排跑步" style="margin-top:8px">
+        <button data-sonly="0" aria-pressed="${!prefs.strength_only}">排跑步課表</button>
+        <button data-sonly="1" aria-pressed="${!!prefs.strength_only}">只練肌力</button></div>
+      <div id="sdays" ${prefs.strength_only ? "" : "hidden"}>
+        <p style="margin-top:12px;font-weight:700">哪幾天練肌力</p>
+        <div class="sore" role="group" aria-label="練肌力的日子">${["一", "二", "三", "四", "五", "六", "日"].map((t, i) =>
+          `<button data-sday="${i}" aria-pressed="${(prefs.strength_days || [0, 2, 4]).includes(i)}">週${t}</button>`).join("")}</div>
+        <p class="muted" style="margin-top:6px">建議每週 2–3 天，中間隔一天讓肌肉恢復。</p></div></section>` : ""}
     ${me.provider === "garmin" ? `
     <section class="card" style="margin-top:12px"><h2>連線檢查</h2>
       <p class="muted" style="margin-top:4px">逐項向 Garmin 要資料，看哪些抓得到、哪些抓不到。大約 10–20 秒。</p>
@@ -789,7 +800,29 @@ async function viewDevice() {
       drawTest();
     } catch (x) { q("ptest-out").innerHTML = `<p class="err">${esc(x.message)}</p>`; }
   }); }
-  if (q("link")) q("link").onclick = async () => { await api("/api/garmin/unlink", { method: "POST" }); S.me.provider = "none"; go("#/summary"); };
+  if (q("link")) q("link").onclick = async () => {
+    if (me.provider === "manual") return viewLink();      // 沒有手錶 → 連結手錶：自己記的紀錄留著
+    await api("/api/garmin/unlink", { method: "POST" }); S.me.provider = "none"; go("#/summary");
+  };
+  if (me.provider === "manual") {
+    const p = { ...prefs };
+    const save = async () => { await api("/api/prefs", { method: "PUT", body: { strength_only: !!p.strength_only, strength_days: p.strength_days || [0, 2, 4] } }); toast("已儲存，課表重排好了"); };
+    document.querySelectorAll("[data-sonly]").forEach((b) => (b.onclick = () => act(b, async () => {
+      p.strength_only = b.dataset.sonly === "1";
+      document.querySelectorAll("[data-sonly]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      q("sdays").hidden = !p.strength_only;
+      await save();
+      if (!p.strength_only) toast("記得到「目標與課表」填問卷，課表才會照你的程度排");
+    })));
+    document.querySelectorAll("[data-sday]").forEach((b) => (b.onclick = () => act(b, async () => {
+      const set = new Set(p.strength_days || [0, 2, 4]), i = +b.dataset.sday;
+      set.has(i) ? set.delete(i) : set.add(i);
+      if (!set.size) return toast("至少選一天");
+      p.strength_days = [...set].sort();
+      b.setAttribute("aria-pressed", set.has(i));
+      await save();
+    })));
+  }
   if (q("unlink")) q("unlink").onclick = async () => {
     if (!confirm("會刪除這個帳號存的跑步資料、課表和紀錄（夥伴保留），確定嗎？")) return;
     await api("/api/garmin/unlink", { method: "POST" }); go("#/summary");

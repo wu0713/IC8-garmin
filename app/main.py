@@ -138,7 +138,7 @@ def onboarding(user) -> dict | None:
     if prefs.get("onboard_hide") or (created and (today_local() - created).days > ONBOARD_DAYS):
         return None
     steps = {
-        "watch": user["provider"] in ("garmin", "apple"),
+        "watch": user["provider"] in ("garmin", "apple", "manual"),
         "partner": bool(db.q1("SELECT 1 x FROM character WHERE user_id=?", (user["id"],))),
         "goal": bool(prefs.get("goal_set")),
     }
@@ -187,8 +187,8 @@ def _wipe(c, uid: int):
 
 def _linked(uid: int, email: str, tokens: str):
     with db.tx() as c:
-        if (c.execute("SELECT provider FROM users WHERE id=?", (uid,)).fetchone() or ["none"])[0] != "garmin":
-            _wipe(c, uid)   # 從範例資料換成真的 Garmin：先清掉範例資料
+        if (c.execute("SELECT provider FROM users WHERE id=?", (uid,)).fetchone() or ["none"])[0] not in ("garmin", "manual"):
+            _wipe(c, uid)   # 從範例資料換成真的 Garmin：先清掉範例資料（沒有手錶時自己記的資料留著）
         c.execute("UPDATE users SET provider='garmin', garmin_email=?, garmin_tokens=?, mfa_state=NULL, "
                   "last_sync_error=NULL, last_sync_error_kind=NULL WHERE id=?", (email, auth.encrypt(tokens), uid))
 
@@ -295,11 +295,72 @@ def _apple_info(user_id: int, request: Request) -> dict:
 def apple_link(request: Request, user=Depends(auth.current_user)):
     """改用 Apple Watch：清掉其他來源的資料，產生專屬上傳網址。"""
     with db.tx() as c:
-        if user["provider"] != "apple":
+        if user["provider"] not in ("apple", "manual"):
             _wipe(c, user["id"])
         c.execute("UPDATE users SET provider='apple', garmin_email=NULL, garmin_tokens=NULL, mfa_state=NULL WHERE id=?",
                   (user["id"],))
     return _apple_info(user["id"], request)
+
+
+class ManualLinkIn(BaseModel):
+    mode: str = "run"           # run：也排跑步課表；strength：只練肌力
+
+
+@app.post("/api/manual/link")
+def manual_link(body: ManualLinkIn, user=Depends(auth.current_user)):
+    """沒有手錶：不連結任何裝置。可以只練肌力，或用問卷排跑步課表、跑完自己記一筆。"""
+    with db.tx() as c:
+        if user["provider"] == "demo":
+            _wipe(c, user["id"])          # 範例資料不是他的，清掉
+        c.execute("UPDATE users SET provider='manual', garmin_email=NULL, garmin_tokens=NULL, mfa_state=NULL WHERE id=?",
+                  (user["id"],))
+    prefs = db.get_prefs(user["id"])
+    prefs["strength_only"] = body.mode == "strength"
+    if prefs["strength_only"] and not prefs.get("strength_days"):
+        prefs["strength_days"] = [0, 2, 4]          # 預設一、三、五
+    db.save_prefs(user["id"], prefs)
+    sync.replan(user["id"])
+    return {"ok": True, "provider": "manual", "strength_only": prefs["strength_only"]}
+
+
+class ManualRunIn(BaseModel):
+    date: str
+    km: float = Field(gt=0, le=100)
+    minutes: float = Field(gt=0, le=1000)
+    rpe: int | None = Field(default=None, ge=1, le=4)      # 1 輕鬆、2 剛好、3 很硬、4 快撐不住
+    note: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/api/manual/run")
+def manual_run(body: ManualRunIn, user=Depends(auth.current_user)):
+    """自己記一筆跑步（沒有手錶，或那天忘了戴）。"""
+    try:
+        d = date.fromisoformat(body.date)
+    except ValueError:
+        raise HTTPException(400, "日期格式不對")
+    if d > today_local() or d < today_local() - timedelta(days=60):
+        raise HTTPException(400, "只能記今天到 60 天前的跑步")
+    secs = body.minutes * 60
+    aid = f"manual-{d.isoformat()}-{int(datetime.now().timestamp())}"
+    sync.store(user["id"], [{"activity_id": aid, "date": d.isoformat(), "start_local": f"{d.isoformat()} 07:00:00",
+                              "type": "running", "name": body.note or "自己記的跑步", "distance_m": body.km * 1000,
+                              "duration_s": secs, "avg_speed": body.km * 1000 / secs}], [])
+    if body.rpe:
+        with db.tx() as c:
+            c.execute("INSERT INTO checkins(user_id, date, rpe) VALUES(?,?,?) ON CONFLICT(user_id, date) DO UPDATE SET rpe=excluded.rpe",
+                      (user["id"], d.isoformat(), body.rpe))
+    out = sync.replan(user["id"])
+    return {"ok": True, "activity_id": aid, "pace": round(secs / body.km), "plan": out.get("plan", {}).get("days", [])[:1]}
+
+
+@app.delete("/api/manual/run/{activity_id}")
+def manual_run_delete(activity_id: str, user=Depends(auth.current_user)):
+    if not activity_id.startswith("manual-"):
+        raise HTTPException(400, "只能刪除自己記的跑步")
+    with db.tx() as c:
+        c.execute("DELETE FROM activities WHERE user_id=? AND activity_id=?", (user["id"], activity_id))
+    sync.replan(user["id"])
+    return {"ok": True}
 
 
 @app.get("/api/apple")
@@ -495,6 +556,8 @@ def put_prefs(body: dict, user=Depends(auth.current_user)):
         prefs["strength_minutes"] = strength.DEFAULT_MINUTES
     if prefs.get("strength_cardio") not in ("walk", "bike", "swim", "none"):
         prefs["strength_cardio"] = "walk"
+    prefs["strength_only"] = bool(prefs.get("strength_only"))
+    prefs["strength_days"] = sorted({int(d) for d in (prefs.get("strength_days") or []) if str(d).isdigit() and 0 <= int(d) <= 6}) or [0, 2, 4]
     db.save_prefs(user["id"], prefs)
     if user["provider"] != "none":
         sync.replan(user["id"])

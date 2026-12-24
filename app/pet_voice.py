@@ -71,6 +71,8 @@ def chat(brief: dict, pet: dict | None, seed: str = "") -> dict:
             else:
                 lines.append(f"{U}今天的安靜心率 {t}，在你平常的範圍裡（{_n(rg[0])}–{_n(rg[1])}），很穩定。" if rg
                              else f"{U}今天的安靜心率 {t}，跟平常差不多，很穩定。")
+        elif brief.get("manual"):
+            lines.append(f"沒有手錶也沒關係，早上填一下身體狀況，{I}就能幫{U}判斷今天適不適合練。")
         else:
             lines.append(f"{I}還沒拿到{U}今天的安靜心率。手錶先同步到手機，{I}再幫{U}看一次。")
 

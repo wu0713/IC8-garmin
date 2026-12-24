@@ -35,7 +35,7 @@ function viewLink(relink = false) {
   $app.innerHTML = `
     ${appbar(relink ? "重新登入 Garmin" : "連結手錶", relink ? { back: true } : {})}
     ${relink ? "" : `<div class="card onboard-hello"><b>歡迎加入！三個步驟就能開始：</b>
-      <ol><li class="cur">連結手錶，把跑步紀錄抓進來</li><li>選一隻夥伴陪你跑</li><li>設定目標和可以跑的日子，課表就排好了</li></ol></div>`}
+      <ol><li class="cur">連結手錶，把跑步紀錄抓進來（沒有手錶也可以用）</li><li>選一隻夥伴陪你跑</li><li>設定目標和可以跑的日子，課表就排好了</li></ol></div>`}
     ${relink ? `<div class="note-card" style="margin-bottom:12px">${ico("bolt")}<span>Garmin 偶爾會要求重新登入（例如改過密碼、或太久沒用）。<b>重新登入不會刪掉任何紀錄</b>，登入後會接著把這段時間的資料抓回來。</span></div>` : ""}
     <form class="card form" id="gl" ${mfa ? "hidden" : ""}>
       <div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
@@ -55,6 +55,12 @@ function viewLink(relink = false) {
     ${relink ? "" : `<div class="card"><div class="device" style="grid-template-columns:56px 1fr"><div class="watch">${ico("watch")}</div>
         <div><b>我用 Apple Watch</b><small>透過 iPhone 的「捷徑」App 每天自動上傳，不用另外裝 App。</small></div></div>
       <button class="btn outline block" id="apple" style="margin-top:10px">改用 Apple Watch</button></div>
+    <div class="card nowatch"><h2>我沒有手錶</h2>
+      <p class="muted" style="margin-top:4px">不用手錶也能用：休息日菜單、身體狀況、夥伴都照常。要排跑步課表的話，填幾題問卷就能排，跑完自己記一筆。</p>
+      <div class="nowatch-btns">
+        <button class="btn tonal" data-manual="strength">${ico("bolt")}只想練肌力</button>
+        <button class="btn tonal" data-manual="run">${ico("walk")}也要跑步課表</button>
+      </div></div>
     ${S.meta?.allow_demo ? `<div class="card"><h2>先用範例資料看看</h2><p class="muted" style="margin-top:4px">不連手錶，用一年份的擬真資料體驗所有功能。</p>
       <button class="btn tonal block" id="demo">使用範例資料</button></div>` : ""}
     <div class="card"><h2>還沒有手錶資料也能先逛</h2><p class="muted" style="margin-top:4px">先選一隻夥伴、看看朋友的排行，之後再回來連結。</p>
@@ -84,6 +90,13 @@ function viewLink(relink = false) {
   if (apple) apple.onclick = (e) => act(e.currentTarget, async () => {
     await api("/api/apple/link", { method: "POST" }); S.me.provider = "apple"; go("#/me/apple");
   });
+  document.querySelectorAll("[data-manual]").forEach((b) => (b.onclick = () => act(b, async () => {
+    const mode = b.dataset.manual;
+    await api("/api/manual/link", { method: "POST", body: { mode } });
+    S.me.provider = "manual";
+    toast(mode === "strength" ? "好了！每週一、三、五排肌力，可以在設定改" : "好了！先填幾題問卷，課表就排好了");
+    go(mode === "strength" ? "#/summary" : "#/me/settings/goal");
+  })));
   const demo = document.getElementById("demo");
   if (demo) demo.onclick = () => act(demo, async () => { await api("/api/garmin/demo", { method: "POST" }); await after(); });
 }
@@ -181,7 +194,7 @@ function todayCard(d, bd) {
   const t = d.today, r = d.readiness, v = todayVerdict(d, bd);
   const said = raceLine(d.race, d.partner) || bd?.line || "";
   const meta = [t.time && t.distance_km ? `${t.time} 開始` : "", t.distance_km ? `${fmt(t.distance_km, 1)} 公里` : "",
-    t.minutes ? `約 ${t.minutes} 分鐘` : "", t.hr_cap ? `心率 ≤ ${t.hr_cap}` : ""].filter(Boolean).join("、");
+    t.minutes ? `約 ${t.minutes} 分鐘` : "", t.hr_cap && t.kind !== "rest" ? `心率 ≤ ${t.hr_cap}` : ""].filter(Boolean).join("、");
   const st = d.strength_today && !d.today_activity ? d.strength_today : null;   // 休息日：任務就是肌力或動態恢復
   const go = d.today_activity ? `#/workout/${encodeURIComponent(d.today_activity)}` : st ? `#/strength/${st.date}` : "#/analysis";
   const title = st ? st.title : t.title.replace(" ✅", "");
@@ -196,6 +209,9 @@ function todayCard(d, bd) {
         <span class="quest-pet">${d.partner.species ? charThumb(d.partner.species, d.partner.stage) : ""}</span>
       </span>
     </button>
+    ${d.provider === "manual" && !st && !d.today_activity && d.today?.kind && !["rest", "done"].includes(d.today.kind) ? `<div class="quest-start">
+      <button class="btn block" data-log-run>${ico("check")}跑完了？記一筆</button>
+      <button class="btn outline" data-go="#/analysis">看課表</button></div>` : ""}
     ${st && !st.done ? `<div class="quest-start"><button class="btn block" data-go="#/strength/${st.date}/go">${ico("play")}開始 ${st.minutes} 分鐘${esc(st.title)}</button>
       <button class="btn outline" data-go="#/strength/${st.date}">看菜單</button></div>` : ""}
     ${said ? `<button class="pet-say tone-${VERDICT[v].tone}" data-go="#/brief/${bd?.kind || "morning"}">
@@ -434,4 +450,45 @@ async function viewMetric(key) {
   bindCommon();
   document.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { sessionStorage.setItem("ic8_rng", b.dataset.r); viewMetric(key); }));
   document.getElementById("tr").onchange = (e) => { localStorage.setItem("ic8_trend", e.target.checked ? "1" : "0"); viewMetric(key); };
+}
+
+// 自己記一筆跑步（沒有手錶，或那天忘了戴）
+function manualRunSheet(ds, onDone) {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  sheet(`<h2>記一筆跑步</h2>
+    <form class="form" id="mr" style="margin-top:8px">
+      <label><span>日期</span><input type="date" name="date" value="${ds || today}" max="${today}" required></label>
+      <div class="mr-row">
+        <label><span>距離（公里）</span><input type="number" name="km" inputmode="decimal" step="0.01" min="0.1" max="100" required placeholder="例如 5"></label>
+        <label><span>時間（分鐘）</span><input type="number" name="minutes" inputmode="decimal" step="0.1" min="1" max="1000" required placeholder="例如 32"></label>
+      </div>
+      <p class="muted" id="mrpace">輸入距離和時間會算出配速</p>
+      <p style="margin-top:10px;font-weight:700">跑起來感覺</p>
+      <div class="sore" role="group" aria-label="跑起來感覺">${[[1, "輕鬆"], [2, "剛好"], [3, "很硬"], [4, "快撐不住"]].map(([k, t]) =>
+        `<button type="button" data-rpe="${k}" aria-pressed="false">${t}</button>`).join("")}</div>
+      <p class="muted" style="margin-top:8px">手機的跑步 App（Strava 等）有紀錄的話，也可以到「手錶與資料來源」匯入檔案。</p>
+      <p class="err" id="mrerr" hidden></p>
+      <button class="btn block" type="submit" style="margin-top:12px">${ico("check")}記下來</button>
+    </form>`,
+  (box, close) => {
+    const f = box.querySelector("#mr");
+    let rpe = null;
+    const pace = () => {
+      const km = +f.km.value, m = +f.minutes.value;
+      box.querySelector("#mrpace").textContent = km > 0 && m > 0
+        ? `配速 ${Math.floor((m * 60) / km / 60)}′${String(Math.round((m * 60) / km % 60)).padStart(2, "0")}″／公里` : "輸入距離和時間會算出配速";
+    };
+    f.km.oninput = f.minutes.oninput = pace;
+    box.querySelectorAll("[data-rpe]").forEach((b) => (b.onclick = () => {
+      rpe = +b.dataset.rpe;
+      box.querySelectorAll("[data-rpe]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    }));
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await busy(e.submitter, () => api("/api/manual/run", { method: "POST", body: { date: f.date.value, km: +f.km.value, minutes: +f.minutes.value, rpe } }));
+        close(); toast("記好了！課表會照這次調整"); onDone?.();
+      } catch (x) { const er = box.querySelector("#mrerr"); er.textContent = x.message; er.hidden = false; }
+    };
+  });
 }

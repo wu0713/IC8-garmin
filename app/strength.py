@@ -125,9 +125,13 @@ def week_summaries(user_id: int, days: list[dict], prev_kind: str | None = None)
         "SELECT date, data FROM strength_menu WHERE user_id=? AND date BETWEEN ? AND ?", (user_id, a, b))}
     logged = done_dates(user_id, a, b)
     mins = _prefs(user_id)["minutes"]
+    p = db.get_prefs(user_id)
+    only = set(p.get("strength_days") or [0, 2, 4]) if p.get("strength_only") else None
     out = {}
     for d in days:
         ds = d["date"]
+        if only is not None and date.fromisoformat(ds).weekday() not in only and ds not in logged and ds not in saved:
+            continue                                      # 只練肌力：只排選的那幾天
         rid = logged.get(ds) or rmap.get(ds)
         if ds in saved and (ds in rmap or ds in logged):     # 打開過、換過主題的照存檔
             rid = logged.get(ds) or saved[ds]["theme"]

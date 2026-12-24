@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     pw_hash TEXT NOT NULL,
     pw_salt TEXT NOT NULL,
     cal_token TEXT UNIQUE NOT NULL,
-    provider TEXT NOT NULL DEFAULT 'none',      -- none | garmin | demo
+    provider TEXT NOT NULL DEFAULT 'none',      -- none | garmin | demo | apple | manual（沒有手錶）
     garmin_email TEXT,
     garmin_tokens BLOB,                         -- Fernet 加密後的 token JSON
     mfa_state BLOB,                             -- MFA 等待中的暫存狀態（加密）
