@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# 寫實人體模型（Mixamo 角色，取自 three.js 範例）：部署時由 update.ps1 下載，不放進 repo
+web/models/
