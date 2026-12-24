@@ -542,15 +542,11 @@ const camOf = (id) => (ANIM[id] && ANIM[id].cam) || DEFAULT_CAM;
 const cycleMs = (id) => { const s = ANIM[id]; return !s ? 2500 : s.foot ? 3600 : s.frames.reduce((a, f) => a + f.t + f.hold, 0); };
 
 // 一個時間點的畫面。cam 不給就用動作預設的角度。
-function demoFrame(id, ms, cam) {
+// 某個時間點的骨架（世界座標）。3D 人形和火柴人共用。
+function demoPose(id, ms) {
   const spec = ANIM[id];
-  if (!spec) return null;
+  if (!spec || spec.foot) return null;
   const total = cycleMs(id), loop = Math.floor(ms / total);
-  if (spec.foot) {
-    const k = (ms % 3600) / 3600;
-    const say = spec.foot === "arch" ? (k < 0.5 ? "足弓往上拱、腳掌變短" : "腳趾不要抓地，停 5 秒") : (k < 0.5 ? "只抬大拇趾" : "換其他四趾抬起");
-    return { svg: `<line class="dm-ground" x1="10" y1="${DEMO_GY}" x2="${DEMO_W - 10}" y2="${DEMO_GY}"/>` + footSvg(spec.foot, k), say, loop };
-  }
   const fr = spec.frames;
   let t = ms % total, i = 0;
   while (t > fr[i].t + fr[i].hold) { t -= fr[i].t + fr[i].hold; i++; }
@@ -558,7 +554,18 @@ function demoFrame(id, ms, cam) {
   const k = t >= fr[i].t ? 1 : ease(t / fr[i].t);
   const p = mixPose(prev, cur, k);
   const base = place(mixPose(fr[0].p, fr[0].p, 0), spec);
-  const W = place(p, spec, base._ref);
+  return { spec, W: place(p, spec, base._ref), base, say: demoCaption(spec, i), loop };
+}
+
+function demoFrame(id, ms, cam) {
+  const spec = ANIM[id];
+  if (!spec) return null;
+  if (spec.foot) {
+    const k = (ms % 3600) / 3600, loop = Math.floor(ms / 3600);
+    const say = spec.foot === "arch" ? (k < 0.5 ? "足弓往上拱、腳掌變短" : "腳趾不要抓地，停 5 秒") : (k < 0.5 ? "只抬大拇趾" : "換其他四趾抬起");
+    return { svg: `<line class="dm-ground" x1="10" y1="${DEMO_GY}" x2="${DEMO_W - 10}" y2="${DEMO_GY}"/>` + footSvg(spec.foot, k), say, loop };
+  }
+  const { W, say, loop } = demoPose(id, ms);
   const pr = camera(cam || camOf(id));
   let floor = "";
   if (!spec.fixed && spec.floor !== false) {
@@ -566,13 +573,13 @@ function demoFrame(id, ms, cam) {
     const g = pr([W.pelvis[0], 0, W.pelvis[2]]);
     floor += `<ellipse class="dm-shadow" cx="${f1(g[0])}" cy="${f1(g[1])}" rx="24" ry="${f1(3 + 20 * Math.abs(Math.sin(rad((cam || camOf(id))[1]))))}"/>`;
   }
-  return { svg: floor + propsSvg(spec, W, pr, id, true) + figureSvg(W, pr) + propsSvg(spec, W, pr, id, false), say: demoCaption(spec, i), loop };
+  return { svg: floor + propsSvg(spec, W, pr, id, true) + figureSvg(W, pr) + propsSvg(spec, W, pr, id, false), say, loop };
 }
 
 const hasDemo = (id) => !!ANIM[id];
 
 // 在 el 裡播放。onLoop(n)：每跑完一輪呼叫一次（陪練數數用）。拖曳畫面可以轉視角。el 從頁面移除後自動停。
-function playDemo(el, id, { onLoop, restart } = {}) {
+function playDemo(el, id, { onLoop } = {}) {
   const svg = el.querySelector("svg"), cap = el.querySelector(".dm-say");
   if (!ANIM[id]) {
     // 找不到這個動作的動畫（多半是手機還留著舊版的動畫檔）：不讓頁面壞掉，照固定節奏數
@@ -581,28 +588,40 @@ function playDemo(el, id, { onLoop, restart } = {}) {
     const iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); n += 1; onLoop?.(n); }, 2500);
     return { stop: () => clearInterval(iv), restart: () => { n = 0; }, resetCam: () => {} };
   }
-  let t0 = performance.now(), lastLoop = 0, cam = [...camOf(id)], drag = null, raf;
+  let t0 = performance.now(), lastLoop = 0, cam = [...camOf(id)], drag = null, raf, fig = null, stopped = false;
+  const target = el;                                     // 拖曳整個畫面都可以轉
   if (!ANIM[id].foot) {
-    svg.style.touchAction = "none";
-    svg.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, cam: [...cam] }; svg.setPointerCapture(e.pointerId); };
-    svg.onpointermove = (e) => {
+    target.style.touchAction = "none";
+    target.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, cam: [...cam] }; target.setPointerCapture?.(e.pointerId); };
+    target.onpointermove = (e) => {
       if (!drag) return;
       cam = [drag.cam[0] - (e.clientX - drag.x) * 0.6, Math.max(-5, Math.min(70, drag.cam[1] + (e.clientY - drag.y) * 0.4))];
     };
-    svg.onpointerup = svg.onpointercancel = () => (drag = null);
+    target.onpointerup = target.onpointercancel = () => (drag = null);
+    // 有 WebGL 就換成立體人形（載入失敗就繼續用火柴人）
+    window.Demo3D?.create(el, id).then((f) => { if (stopped || !el.isConnected) return f && f.dispose(); if (f) { fig = f; svg.style.display = "none"; } });
   }
+  const stop = () => { stopped = true; cancelAnimationFrame(raf); if (fig) { fig.dispose(); fig = null; } };
   const loop = (now) => {
-    if (!el.isConnected) return;
-    const f = demoFrame(id, now - t0, cam);
+    if (!el.isConnected) return stop();
+    const ms = now - t0;
+    let f;
+    if (fig) {
+      const ps = demoPose(id, ms);
+      fig.render(ps.W, cam);
+      f = { say: ps.say, loop: ps.loop };
+    } else {
+      f = demoFrame(id, ms, cam);
+      if (f) svg.innerHTML = f.svg;
+    }
     if (f) {
-      svg.innerHTML = f.svg;
       if (cap && cap.textContent !== f.say) cap.textContent = f.say;
       if (f.loop > lastLoop) { lastLoop = f.loop; onLoop?.(f.loop); }
     }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  return { stop: () => cancelAnimationFrame(raf), restart: () => { t0 = performance.now(); lastLoop = 0; }, resetCam: () => (cam = [...camOf(id)]) };
+  return { stop, restart: () => { t0 = performance.now(); lastLoop = 0; }, resetCam: () => (cam = [...camOf(id)]) };
 }
 
 function demoHtml() {
@@ -611,5 +630,5 @@ function demoHtml() {
 
 // 一輪動畫裡左右各做一次的動作（數數時一輪算一下，不用換邊）
 const ALT = new Set("wallplank2 crosstouch1 deadbug1 deadbug2 deadbug3 plank2 plank3 birddog1 march1 hollow1 amarch1 askip2 bskip3 wallmarch1 wallmarch2 ankling1 butt1 highknee2 armswing1 strides3 carioca1 lathop2 splitjump3 bandwalk2 swingf1 swings1 cardio_walk cardio_bike cardio_swim".split(" "));
-window.Demo = { ANIM, alt: (id) => ALT.has(id), frame: demoFrame, play: playDemo, html: demoHtml, has: hasDemo, cycleMs, is3D: (id) => !!(ANIM[id] && ANIM[id].cam) };
+window.Demo = { ANIM, alt: (id) => ALT.has(id), frame: demoFrame, pose: demoPose, camOf, play: playDemo, html: demoHtml, has: hasDemo, cycleMs, is3D: (id) => !!(ANIM[id] && ANIM[id].cam) };
 })();
