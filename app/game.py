@@ -373,7 +373,7 @@ def leaderboard() -> list[dict]:
     """跑友排行。每個人的那一列算過就記住，資料沒變就不重算（人多時每次全部重算會很慢）。"""
     import time
     out, now, today = [], time.time(), today_local()
-    for u in db.q("SELECT id, display_name, username FROM users WHERE provider IN ('garmin','demo','apple')"):
+    for u in db.q("SELECT id, display_name, username FROM users WHERE provider IN ('garmin','demo','apple','manual')"):
         prefs = db.get_prefs(u["id"])
         if not prefs.get("show_on_board", True):
             continue

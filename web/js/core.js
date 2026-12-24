@@ -198,6 +198,7 @@ const help = (text, label = "說明") => text ? `<details class="help"><summary>
 function bindCommon(root = $app) {
   root.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => (history.length > 1 ? history.back() : go("#/summary"))));
   root.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+  root.querySelectorAll("[data-log-run]").forEach((b) => (b.onclick = () => manualRunSheet(b.dataset.logRun || "", () => render())));
 }
 
 // 課表內容（熱身／主課／緩和 + 配速 + 心率上限）

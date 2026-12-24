@@ -59,6 +59,8 @@ def default_prefs() -> dict:
         "strength_equip": [],           # 有的器材：band 彈力帶、dumbbell 啞鈴
         "strength_no_jump": False,      # 不排跳躍動作
         "strength_cardio": "walk",      # 動態恢復的有氧：walk、bike、swim、none
+        "strength_only": False,         # 沒有手錶、只練肌力：不排跑步
+        "strength_days": [0, 2, 4],     # 只練肌力時，哪幾天練（0 = 週一）
         "goal_set": False,              # 自己存過一次目標或跑步日（新手引導用）
         "onboard_hide": False,          # 新手引導卡按了「先不用」
         "step_goal": None, "kcal_goal": 500, "sleep_goal": 8,

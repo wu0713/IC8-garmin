@@ -54,9 +54,10 @@ async function viewActivity() {
     <section class="section" aria-labelledby="alh">
       <div class="section-head"><h2 id="alh">最近紀錄</h2>
         ${a.activities.length > RECENT_N ? `<button class="text-btn" data-go="#/activity/all">看全部</button>` : ""}</div>
+      ${S.me.provider === "manual" ? `<button class="btn block" data-log-run style="margin-bottom:10px">${ico("check")}記一筆跑步</button>` : ""}
       ${a.activities.length ? `<div class="card act-list">${a.activities.slice(0, RECENT_N).map(actRow).join("")}</div>
         ${a.activities.length > RECENT_N ? `<button class="btn outline block" data-go="#/activity/all" style="margin-top:10px">看全部紀錄（依月份）</button>` : ""}`
-        : `<div class="card"><h2>還沒有跑步紀錄</h2><p class="muted">手錶同步到 Garmin Connect 後，這裡會自己抓進來。</p></div>`}
+        : `<div class="card"><h2>還沒有跑步紀錄</h2><p class="muted">${S.me.provider === "manual" ? "跑完按上面的「記一筆跑步」，輸入距離和時間就好。" : "手錶同步到 Garmin Connect 後，這裡會自己抓進來。"}</p></div>`}
     </section>`;
   bindCommon();
   const shift = (n) => { const d = new Date(y, mo - 1 + n, 1); S.ym = localISO(d).slice(0, 7); viewActivity(); };

@@ -321,12 +321,13 @@ def morning(user_id: int, today: date | None = None) -> dict:
         notes.append(f"昨天的運動量是平常的 {round(y_load / mean(nonzero), 1)} 倍。")
     if vol:
         notes.append(f"近 7 天活動量{vol['label']}（平常的 {round(ratio * 100)}%）。")
+    manual = (db.q1("SELECT provider FROM users WHERE id=?", (user_id,)) or {}).get("provider") == "manual"
     if not rhr:
-        notes.append("同步到安靜心率後，晨報會自動更新。")
+        notes.append("沒有手錶時，晨報看你填的身體狀況；每天早上填一下就好。" if manual else "同步到安靜心率後，晨報會自動更新。")
     if sore >= 2:
         headline = "肌肉很痠，今天以恢復為主"
 
-    return {"kind": "morning", "date": ds, "level": level, "headline": headline, "advice": advice, "suggestion": suggestion, "sore": sore,
+    return {"kind": "morning", "date": ds, "level": level, "headline": headline, "advice": advice, "suggestion": suggestion, "sore": sore, "manual": manual,
             "options": options, "checked_in": bool(ck.get("feeling")), "yesterday_eval": y_eval,
             "points": points, "metrics": metrics_rows, "yesterday_acts": _clean(yacts), "volume": vol, "ratio": ratio,
             "notes": notes, "plan": plan and {k: plan.get(k) for k in ("kind", "title", "minutes", "intensity", "distance_km")},
@@ -505,7 +506,7 @@ def tick(now: datetime | None = None, do_sync=None, do_push=None):
     do_sync = do_sync or sync.sync_user
     do_push = do_push or push.send
     ds = now.date().isoformat()
-    for u in db.q("SELECT id FROM users WHERE provider IN ('garmin','demo','apple')"):
+    for u in db.q("SELECT id FROM users WHERE provider IN ('garmin','demo','apple','manual')"):
         uid = u["id"]
         prefs = db.get_prefs(uid)
         if not prefs.get("brief_enabled", True):

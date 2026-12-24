@@ -82,6 +82,9 @@ def compute(user_id: int, today=None) -> dict:
     recent = metrics.weekly_minutes(acts, yesterday, 4)
     done = {a["date"] for a in acts if a["date"] == today.isoformat()}
     plan = season.daily_plan(user_id, today, checkins=checkins, done_dates=done, ready=ready)
+    if prefs.get("strength_only"):                # 沒有手錶、只想練肌力：不排跑步
+        plan["days"] = [d if d.get("kind") == "done" else {**d, "kind": "rest", "title": "休息日", "intensity": "rest", "minutes": 0,
+                        "distance_km": 0, "steps": [], "summary": "今天不跑步。", "hard_minutes": 0} for d in plan["days"]]
     return {"novice": novice, "prefs": prefs, "pmc": rows[-60:], "readiness": ready, "paces": paces,
             "recent_weeks": [round(w) for w in recent], "plan": plan,
             "today_metrics": next((d for d in reversed(daily)), None),
@@ -223,10 +226,10 @@ def sync_user(user_id: int, full: bool = False, days: int | None = None, prov=No
     """days：一般同步往回抓幾天（預設 10）；自動偵測只抓 2 天。prov：已經建好的連線就沿用，不用再載入一次 token。"""
     with _lock(user_id):
         user = db.q1("SELECT * FROM users WHERE id=?", (user_id,))
-        if user["provider"] == "apple":
-            # Apple 沒有雲端可以抓，資料是 iPhone 捷徑送進來的；這裡只依現有資料重排課表
+        if user["provider"] in ("apple", "manual"):
+            # Apple、沒有手錶：沒有雲端可以抓（資料是捷徑送進來或自己記的）；這裡只依現有資料重排課表
             result = replan(user_id)
-            result["synced"] = {"activities": 0, "other_activities": 0, "days": 0, "apple": True}
+            result["synced"] = {"activities": 0, "other_activities": 0, "days": 0, user["provider"]: True}
             return result
         tokens = auth.decrypt(user["garmin_tokens"])
         try:
@@ -379,7 +382,7 @@ def poll_all(now: datetime | None = None):
 
 
 def sync_all():
-    for u in db.q("SELECT id FROM users WHERE provider IN ('garmin','demo','apple')"):
+    for u in db.q("SELECT id FROM users WHERE provider IN ('garmin','demo','apple','manual')"):
         try:
             sync_user(u["id"])
         except Exception:
