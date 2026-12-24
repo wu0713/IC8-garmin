@@ -543,6 +543,42 @@ const cycleMs = (id) => { const s = ANIM[id]; return !s ? 2500 : s.foot ? 3600 :
 
 // 一個時間點的畫面。cam 不給就用動作預設的角度。
 // 某個時間點的骨架（世界座標）。3D 人形和火柴人共用。
+// ── 讓動作自然一點（所有動作共用，不用一個一個改）──
+// 1. 先後順序：軀幹先動、腿跟著、手最後到（真人不會全身同時起動同時停）
+const TORSO_KEYS = new Set(["T", "tw", "curve"]), ARM_KEYS = new Set(["ua", "fa", "uz", "fz"]);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+function mixStaggered(a, b, u) {
+  const kT = ease(clamp01(u / 0.85)), kL = ease(u), kA = ease(clamp01((u - 0.15) / 0.85));
+  const p = mixPose(a, b, kL);
+  if (u >= 1) return p;
+  const pt = mixPose(a, b, kT), pa = mixPose(a, b, kA);
+  for (const key of TORSO_KEYS) if (key in pt) p[key] = pt[key];
+  for (const key of ARM_KEYS) p[key] = pa[key];
+  return p;
+}
+// 站著做的動作才加（躺、趴、坐、扶牆、騎車、游泳都不動它）
+const isUpright = (spec, p) => spec.anchor === "ankle" && !spec.fixed && !spec.upright && Math.abs(((p.T + 180) % 360) - 180) < 35 &&
+  !(spec.props || []).some((pr) => pr.wall != null || pr.chair != null || pr.bike || pr.water);
+const legH = (th, sh) => SEG.th * Math.cos(rad(th)) + SEG.sh * Math.cos(rad(sh));
+function naturalize(p, spec, ms) {
+  if (!isUpright(spec, p)) return p;
+  const q = { ...p, ua: [...p.ua], fa: [...p.fa], uz: [...p.uz] };
+  // 2. 往下蹲時身體自然前傾（動作本身沒寫前傾才加）
+  const drop = clamp01((SEG.th + SEG.sh - Math.max(legH(p.th[0], p.sh[0]), legH(p.th[1], p.sh[1]))) / (SEG.th + SEG.sh));
+  if (Math.abs(p.T) < 8) q.T = p.T + 24 * drop;
+  // 3. 手自然垂著的時候：稍微離開身體、手肘微彎，兩腳前後分開時跟著反向擺
+  const hanging = [0, 1].every((i) => Math.abs(p.ua[i]) < 18 && Math.abs(p.fa[i] - p.ua[i]) < 30 && Math.abs(p.uz[i]) < 8);
+  if (hanging) {
+    const swing = Math.max(-22, Math.min(22, (p.th[0] - p.th[1]) * 0.22));
+    q.ua = [p.ua[0] - swing, p.ua[1] + swing];
+    q.fa = [q.ua[0] + 14 + 10 * drop, q.ua[1] + 14 + 10 * drop];
+    q.uz = [p.uz[0] + 7, p.uz[1] + 7];
+  }
+  // 4. 呼吸：很小的起伏，停住的時候也不會像靜止畫面
+  q.T += 0.9 * Math.sin((ms / 3200) * Math.PI * 2);
+  return q;
+}
+
 function demoPose(id, ms) {
   const spec = ANIM[id];
   if (!spec || spec.foot) return null;
@@ -551,8 +587,8 @@ function demoPose(id, ms) {
   let t = ms % total, i = 0;
   while (t > fr[i].t + fr[i].hold) { t -= fr[i].t + fr[i].hold; i++; }
   const prev = fr[(i - 1 + fr.length) % fr.length].p, cur = fr[i].p;
-  const k = t >= fr[i].t ? 1 : ease(t / fr[i].t);
-  const p = mixPose(prev, cur, k);
+  const u = t >= fr[i].t ? 1 : t / fr[i].t;
+  const p = naturalize(mixStaggered(prev, cur, u), spec, ms);
   const base = place(mixPose(fr[0].p, fr[0].p, 0), spec);
   return { spec, W: place(p, spec, base._ref), base, say: demoCaption(spec, i), loop };
 }
